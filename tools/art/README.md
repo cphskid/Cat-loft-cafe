@@ -31,3 +31,4 @@ Backgrounds were repainted from screenshots of the old canvas-drawn floors so th
 
 ## 貓咪室內樂園 歐洲風（s3eu*）
 `web/assets/s3eu1/2/3/5/6.webp` repaint the palace floors (s3bg*) as a European palace with gen2.py, using each s3bg image plus the style reference and a "redecoration only, keep every structural element in place" prompt, then resized to the s3bg sizes (2880x1200, 5F 1920x1200). A shop-3 save with `decor: 'eu'` uses them (`bgName` / `S3BG` in index.html).
+Staff in a European shop 3 wear `s3e<role>_0/1/2` (cook, server, cashier, feeder, sitter; server2 shares s3eserver): painted with gen2.py from each role's three s3 sprites on white plus the style reference ("same person and poses, change only the clothes to a European cafe uniform"), cut with cut.py (threshold 235) and scaled like `pack.py people` (stand 300 px tall, sit 228 px).
