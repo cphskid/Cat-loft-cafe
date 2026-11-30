@@ -956,9 +956,10 @@ function seatSync() {
   S.cushions = keep(S.cushions, CUSHION_POS.concat(furnCushions(), expandCushions(), toySeats(), decoSeats()), p => ({ ...p, cust: null }));
   S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.deco) c.f = src.f; });
 }
-const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? ['s3bg1', 's3bg2', 's3bg3', 's3bg5', 's3bg6', ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's3' + r + '_0')] : [];
+const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
+const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's3' + r + '_0')] : [];
 const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
-const bgName = f => (G && G.at === 3 ? 's3bg' : G && G.at === 2 && f !== 3 ? 's2bg' : 'bg') + f; // painted background of floor f
+const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
 const topLv = () => Math.max(...G.owned.map(id => shopLv(shopRec(id).exp)));
 // ---- weather: one per day (both shops share the sky); rain closes the courtyard seats and keeps cats off the roof
@@ -1143,11 +1144,11 @@ function freshG() {
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {} };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '' };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -1897,7 +1898,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[23]\w+)_\d|acc_\w+|s[23]bg\d|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[23]\w+)_\d|acc_\w+|s[23]bg\d|s3eu\d|toy_\w+|fx_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -5334,7 +5335,7 @@ function decodeSave(code) {
       sched: Object.fromEntries(Object.keys(s.sched || {}).filter(r => validKey(r) && s.sched[r]).map(r => [r, { shift: SHIFTS[s.sched[r].shift] ? s.sched[r].shift : 'all', brk: [0, ...BREAK_HOURS].includes(s.sched[r].brk) ? s.sched[r].brk : defSched(r).brk }])),
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
-      place: readPlace(s.place),
+      place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
       garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
         return { s: st, g: st === 2 ? 1 : st ? clamp(num(g.g, 0), 0, 1) : 0, wet: 0 }; }) : [],
@@ -6082,7 +6083,7 @@ async function begin(newG) {
   CLOUD.claim = !!newG._guest; delete newG._guest; // a guest game opened now: its first save moves it into the account's slot
   const outfit = [0, 1, 2].map(i => (OUTFITS.find(o => o.id === newG.outfit) || OUTFITS[0]).spr + (newG.mgrSex === 'm' ? 'm' : '') + '_' + i);
   if (newG.at === 2) outfit.push('s2bg1', 's2bg2', 's2bg4');
-  if (newG.at === 3) outfit.push('s3bg1', 's3bg2', 's3bg3', 's3bg5', 's3bg6');
+  if (newG.at === 3) outfit.push(...S3BG(newG.decor));
   for (const k of newG.staff) { const r = roleOf(k), own = staffDef(r, newG.at).spr, n = slotSpr(r, slotOf(k), own); if (LAZY_ART.test(n + '_0')) outfit.push(n + '_0'); }
   outfit.forEach(n => art(n));
   if (![...CORE_ART, ...outfit].every(artOk)) {
