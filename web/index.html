@@ -957,7 +957,7 @@ function seatSync() {
   S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.deco) c.f = src.f; });
 }
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
-const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's3' + r + '_0')] : [];
+const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
 const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
 const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
@@ -1007,7 +1007,9 @@ const rolesHere = () => Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r
 const ROLES2 = { cook: '阿翔', server: '小葵', cashier: '阿德', feeder: '小綠', sitter: '阿樂', server2: '小柔' };
 // 貓咪室內樂園's crew wear palace-style uniforms (sprites s3cook ...); its second server keeps the first shop's look
 const ROLES3 = { cook: '阿福', server: '小蓮', cashier: '阿文', feeder: '小桃', sitter: '阿寶', server2: '小雪' };
-const staffDef = (role, at = G ? G.at : 1) => at === 3 ? { ...ROLES[role], name: ROLES3[role], spr: role === 'server2' ? 'server' : 's3' + role, title: role === 'server2' ? '二號送餐人員' : ROLES[role].title, desc: role === 'server2' ? '店很大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間' : ROLES[role].desc } : at === 2 ? { ...ROLES[role], name: ROLES2[role], spr: role === 'server2' ? 'server' : 's2' + role, desc: role === 'feeder' ? '顧好 2F 的貓碗和貓砂盆，也會上頂樓菜園種菜、澆水、收成' : ROLES[role].desc } : { ...ROLES[role], spr: role };
+// 貓咪室內樂園換成歐洲風（decor 'eu'）時，全部店員穿同一套歐洲風制服 s3e*（二號送餐也一樣）
+const shopDecor = at => { const r = G && (at === G.at ? G : G.shops && G.shops[at]); return r ? r.decor : ''; };
+const staffDef = (role, at = G ? G.at : 1, decor = shopDecor(at)) => at === 3 ? { ...ROLES[role], name: ROLES3[role], spr: decor === 'eu' ? 's3e' + (role === 'server2' ? 'server' : role) : role === 'server2' ? 'server' : 's3' + role, title: role === 'server2' ? '二號送餐人員' : ROLES[role].title, desc: role === 'server2' ? '店很大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間' : ROLES[role].desc } : at === 2 ? { ...ROLES[role], name: ROLES2[role], spr: role === 'server2' ? 'server' : 's2' + role, desc: role === 'feeder' ? '顧好 2F 的貓碗和貓砂盆，也會上頂樓菜園種菜、澆水、收成' : ROLES[role].desc } : { ...ROLES[role], spr: role };
 const roleName = role => (G && G.hired && G.hired[role] ? G.hired[role].name : staffDef(role).name);
 // up to 3 people per job (Chuck, 2026-10-26: one each could not keep up). The first keeps the plain role id
 // ('cook') so older saves still work; the 2nd and 3rd are 'cook#2' and 'cook#3', each with their own hire info and shifts.
@@ -6084,7 +6086,7 @@ async function begin(newG) {
   const outfit = [0, 1, 2].map(i => (OUTFITS.find(o => o.id === newG.outfit) || OUTFITS[0]).spr + (newG.mgrSex === 'm' ? 'm' : '') + '_' + i);
   if (newG.at === 2) outfit.push('s2bg1', 's2bg2', 's2bg4');
   if (newG.at === 3) outfit.push(...S3BG(newG.decor));
-  for (const k of newG.staff) { const r = roleOf(k), own = staffDef(r, newG.at).spr, n = slotSpr(r, slotOf(k), own); if (LAZY_ART.test(n + '_0')) outfit.push(n + '_0'); }
+  for (const k of newG.staff) { const r = roleOf(k), own = staffDef(r, newG.at, newG.decor).spr, n = slotSpr(r, slotOf(k), own); if (LAZY_ART.test(n + '_0')) outfit.push(n + '_0'); }
   outfit.forEach(n => art(n));
   if (![...CORE_ART, ...outfit].every(artOk)) {
     $('loadOv').hidden = false;
