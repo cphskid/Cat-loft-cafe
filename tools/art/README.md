@@ -28,3 +28,6 @@ Backgrounds were repainted from screenshots of the old canvas-drawn floors so th
 
 ## 更多傢俱（fx_*）
 `web/assets/fx_<id>.webp` (the 20 pieces in `DECOR`, index.html) were painted in three gen2.py sheets on white, with existing props (lamp, cattree, petbed, beanbag, plant, bookshelf) as the style reference, cut with cut.py and packed at 2.2× their scene width (`DECOR[id].w`). The cloud cat tree is mostly white, so it was painted again on a mint backdrop and cut with threshold -40 to keep its edges. Where each one stands, the floors it may go on, and the stairs and painted walls it keeps clear of are in `web/deco.js` (`STAIR_ZONES`, `PAINTED`).
+
+## 貓咪室內樂園 歐洲風（s3eu*）
+`web/assets/s3eu1/2/3/5/6.webp` repaint the palace floors (s3bg*) as a European palace with gen2.py, using each s3bg image plus the style reference and a "redecoration only, keep every structural element in place" prompt, then resized to the s3bg sizes (2880x1200, 5F 1920x1200). A shop-3 save with `decor: 'eu'` uses them (`bgName` / `S3BG` in index.html).
