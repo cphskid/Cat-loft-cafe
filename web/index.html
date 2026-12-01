@@ -938,7 +938,7 @@ const decoN = fx => decoOn().filter(d => d.D.fx === fx).length; // how many of t
 const decoSeats = () => DECO_PIECES.flatMap(d => d.seats);
 function applyPlace() {
   const P = (G && G.place) || {};
-  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; }
+  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik && TOYS[o.ik]) o.f = toyF(o.ik); }
   if (window.DECO) DECO.refresh();
 }
 const hid = p => { // put away in 佈置 (a newer piece that was never placed counts as put away)
@@ -949,6 +949,8 @@ const flipped = p => !!(p && p.ik && G.place && G.place[p.ik] && G.place[p.ik].f
 const onF = (id, p) => ownF(id) && !hid(p);
 // the older pieces that 佈置 can carry to another floor: where they start, and where they are now (G.place[key].f)
 const OLD_F = { plant: 1, lamp: 1, chalk: 1, record: 1, cattree: 2, books: 2, bed: 2, wallwalk: 2, mural: 2 };
+// 室內樂園的 2F 貓咪玩具也能搬到 3F、4F（客人坐的地方），座位跟著搬
+const toyF = t => { const f = G && G.place && G.place[t] && G.place[t].f; return [5, 6].includes(f) ? f : 2; };
 const oldF = k => { const f = G && G.place && G.place[k] && G.place[k].f; return f && floorsHere().includes(f) ? f : OLD_F[k]; };
 // after 佈置 moves, hides or brings back a seat: update today's tables and cushions in place (the same objects, so guests keep theirs)
 function seatSync() {
@@ -957,7 +959,7 @@ function seatSync() {
   S.tables = keep(S.tables, TABLE_POS.slice(0, G.tables).concat(hasF('bar') ? BAR_SEATS.map(p => ({ ...p, bar: true })) : []), p => ({ ...p, cust: null, dirty: false, busy: false }));
   S.tables.forEach(t => t.out = isOut(t) && !t.bar);
   S.cushions = keep(S.cushions, CUSHION_POS.concat(furnCushions(), expandCushions(), toySeats(), decoSeats()), p => ({ ...p, cust: null }));
-  S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.deco) c.f = src.f; });
+  S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && (src.deco || TOYS[src.ik])) c.f = src.f; });
 }
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
 const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
@@ -3444,13 +3446,13 @@ function funSpots() {
   for (const id of toysHere()) {
     if (hid(TOYS[id])) continue;
     const T = TOYS[id], [iw, ih] = TOY_PX[id], sc = T.w / iw, X = sx => T.x - T.w / 2 + sx * sc, Y = sy => T.y - ih * sc + sy * sc, toy = { toy: id, lift: T.y - (T.y < 520 ? 20 : 0) + 1 };
-    if (id === 'toySpin') L.push({ id, f: 2, ground: { x: T.x - 46, y: 514 }, stages: [st([], 'play', [5, 8], '追羽毛！')] });
-    if (id === 'toyBalls') L.push({ id, f: 2, ground: { x: T.x - 48, y: 514 }, stages: [st([], 'play', [5, 8], '叮叮噹噹～')] });
-    if (id === 'toySofa') L.push({ id, f: 2, ground: { x: T.x - 84, y: 596 }, ...toy, stages: [st([], 'scratch', [3, 4], '抓抓抓！'), st([{ x: T.x, y: Y(88), jump: true }], 'nap', [10, 14])] });
-    if (id === 'toyTunnel') L.push({ id, f: 2, ground: { x: T.x - 92, y: 594 }, ...toy, stages: [st([{ x: X(40), y: Y(300) }], 'hide', [2.5, 4], '鑽進去囉！')],
+    if (id === 'toySpin') L.push({ id, f: toyF(id), ground: { x: T.x - 46, y: 514 }, stages: [st([], 'play', [5, 8], '追羽毛！')] });
+    if (id === 'toyBalls') L.push({ id, f: toyF(id), ground: { x: T.x - 48, y: 514 }, stages: [st([], 'play', [5, 8], '叮叮噹噹～')] });
+    if (id === 'toySofa') L.push({ id, f: toyF(id), ground: { x: T.x - 84, y: 596 }, ...toy, stages: [st([], 'scratch', [3, 4], '抓抓抓！'), st([{ x: T.x, y: Y(88), jump: true }], 'nap', [10, 14])] });
+    if (id === 'toyTunnel') L.push({ id, f: toyF(id), ground: { x: T.x - 92, y: 594 }, ...toy, stages: [st([{ x: X(40), y: Y(300) }], 'hide', [2.5, 4], '鑽進去囉！')],
       back: [{ x: X(100), y: Y(55), warp: true }, { x: T.x + 54, y: 596, jump: true }] });
-    if (id === 'toyCastle') L.push({ id, f: 2, ground: { x: T.x - 92, y: 596 }, ...toy, stages: [st([{ x: X(55), y: Y(18), jump: true }], 'sit', [7, 11], '我是城堡的國王喵！')] });
-    if (id === 'toyTower') L.push({ id, f: 2, ground: { x: T.x - 62, y: 508 }, ...toy, stages: [st([{ x: X(52), y: Y(290), jump: true }, { x: X(43), y: Y(206), jump: true }, { x: X(218), y: Y(140), jump: true }], Math.random() < .4 ? 'nap' : 'sit', [8, 13], '皇宮最高的地方！')] });
+    if (id === 'toyCastle') L.push({ id, f: toyF(id), ground: { x: T.x - 92, y: 596 }, ...toy, stages: [st([{ x: X(55), y: Y(18), jump: true }], 'sit', [7, 11], '我是城堡的國王喵！')] });
+    if (id === 'toyTower') L.push({ id, f: toyF(id), ground: { x: T.x - 62, y: 508 }, ...toy, stages: [st([{ x: X(52), y: Y(290), jump: true }, { x: X(43), y: Y(206), jump: true }, { x: X(218), y: Y(140), jump: true }], Math.random() < .4 ? 'nap' : 'sit', [8, 13], '皇宮最高的地方！')] });
   }
   for (const d of decoOn()) if (d.D.perch) { // the newer cat trees and beds: one jump up (or in)
     const { x, y, f } = d.P, D = d.D, bed = D.cat === 'bed';
@@ -4225,7 +4227,7 @@ function drawWorld() {
 function drawPalace(f, items) {
   for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
   if (f !== 2) for (const c of expandCushions()) if (c.f === f && !hid(c)) cushion(c.x, c.y, '#E3B0A0');
-  if (f === 2) for (const t of toysHere()) { const T = TOYS[t]; if (hid(T)) continue; items.push({ y: T.y - (T.y < 520 ? 20 : 0), d: () => { if (!propArt(T.img, T.x, T.y, T.w)) { rrect(T.x - T.w / 2, T.y - 60, T.w, 60, 8, '#F1D9B5', INK, 1.3); text(T.name, T.x, T.y - 28, 10, '#8D4A3A'); } } }); }
+  for (const t of toysHere()) { const T = TOYS[t]; if (hid(T) || toyF(t) !== f) continue; items.push({ y: T.y - (T.y < 520 ? 20 : 0), d: () => { if (!propArt(T.img, T.x, T.y, T.w)) { rrect(T.x - T.w / 2, T.y - 60, T.w, 60, 8, '#F1D9B5', INK, 1.3); text(T.name, T.x, T.y - 28, 10, '#8D4A3A'); } } }); }
 }
 // clouds and rain show through the windows (behind everyone) and over the open-air parts: the courtyard and the roof
 function drawWeather(f, back) {

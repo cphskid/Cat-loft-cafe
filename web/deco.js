@@ -53,7 +53,7 @@
     EXPANSIONS.slice(0, G.expand).forEach((e, i) => e.cushions.forEach((p, j) => seat(p, 'xc' + i + '_' + j, '坐墊', 'cushion', 7, 62, p.f || 2)));
     if (G.at === 3) CUSHION_POS.forEach((p, i) => seat(p, 'c' + i, '坐墊', 'cushion', 7, 62, p.f || 2));
     for (const t of toysHere()) { const T = TOYS[t];
-      add({ key: t, f: 2, name: T.name, ref: T, refs: [T, T.seat], mode: T.by > 500 ? 'floor' : 'wall', price: BIG, fun: true, calls: () => [{ n: T.img, x: T.x, y: T.y, w: T.w }] }); }
+      add({ key: t, f: toyF(t), name: T.name, ref: T, refs: [T, T.seat], mode: T.by > 500 ? 'floor' : 'wall', price: BIG, fun: true, calls: () => [{ n: T.img, x: T.x, y: T.y, w: T.w }] }); }
     // the newer furniture (bought from the shop's categories): each piece on its own, any floor; never placed = put away
     for (const d of DECO_PIECES) { const { P, D, seats } = d;
       L.push({ key: d.key, get f() { return P.f; }, name: D.name, ref: P, refs: [P, ...seats], bx: 0, by: 0, deco: true, mode: D.mode, seat: !!seats.length, flip: !seats.length,
@@ -63,8 +63,9 @@
   let ITEMS = [];
   const rec = k => G.place[k] || {};
   const here = (f = S.view) => ITEMS.filter(it => it.f === f);
-  const decoFloors = it => it.seat ? (G.at === 3 ? [2, 5, 6] : [2]) : floorsHere().filter(f => f !== 4); // seats only where guests sit on cushions
-  const carry = it => !!(it.deco || OLD_F[it.key]); // can go to another floor (the older seats and the toys stay where they are)
+  const decoFloors = it => it.seat || TOYS[it.key] ? (G.at === 3 ? [2, 5, 6] : [2]) : floorsHere().filter(f => f !== 4); // seats only where guests sit on cushions
+  const carry = it => !!(it.deco || OLD_F[it.key] || TOYS[it.key]); // can go to another floor (the older seats stay where they are)
+  const home = it => OLD_F[it.key] || 2; // the floor an older piece or toy starts on
   // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
   const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
   const forward = it => it.mode === 'wall' && !it.seat && !TOYS[it.key];
@@ -123,7 +124,7 @@
     if (b.x0 < 4 || b.x1 > fw(f) - 4) return '超出店外了';
     if (onStairs(it, b, f)) return '這裡是樓梯，不能擋住';
     const away = it.mode === 'wall' && y > wallY(it, f) + 40; // pulled out onto the floor, clear of the wall
-    if ((it.deco || (OLD_F[it.key] && f !== OLD_F[it.key])) && !away && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
+    if ((it.deco || (carry(it) && f !== home(it))) && !away && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
     if (it.mode !== 'hang') {
       for (const p of blockers(f)) { const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < (it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
       if (f === 1 && y < COUNTER.front + 30 && b.x1 > COUNTER.x - 10 && b.x0 < COUNTER.x + COUNTER.w + 10) return '這裡是櫃台，不能擋住';
@@ -175,12 +176,12 @@
   function clean(k) { const r = G.place[k]; if (r) { for (const f of ['dx', 'dy', 'f']) if (!r[f]) delete r[f]; if (!r.flip) delete r.flip; if (!r.hide) delete r.hide; if (!r.col) delete r.col; if (!Object.keys(r).length) delete G.place[k]; } }
   // 換樓層: carry a piece to floor f (it lands on a free spot there and the view follows it)
   function carryTo(it, f) {
-    const b = busy(it); if (b) return toast(b);
+    const b = busy(it) || (TOYS[it.key] && S.cushions.some(c => c.toy === it.key && c.cust) ? '有客人在玩，等客人離開再搬' : ''); if (b) return toast(b);
     const sp = spotOn(it, f);
     if (!sp) return toast(`${fname(f)} 沒有空位了，先挪開一點再搬過去`);
     const r = G.place[it.key] = G.place[it.key] || {};
     if (it.deco) Object.assign(r, { dx: sp.x, dy: sp.y, f });
-    else { r.dx = Math.round(sp.x - it.bx); r.dy = Math.round(sp.y - it.by); r.f = f === OLD_F[it.key] ? 0 : f; }
+    else { r.dx = Math.round(sp.x - it.bx); r.dy = Math.round(sp.y - it.by); r.f = f === home(it) ? 0 : f; }
     catsOff(it); clean(it.key); applyPlace(); seatSync();
     S.view = f; S.edit.sel = it.key; S.edit.fl = false; CAM.x = sp.x - cv.clientWidth / V.s / 2; CAM.hold = 0;
     sfx('build'); toast(`「${it.name}」搬到 ${fname(f)} 了`); render();
@@ -269,7 +270,7 @@
       const it2 = ITEMS.find(o => o.key === it.key), w = it2 && why(it2, it2.ref.x, it2.ref.y);
       if (w) { Object.assign(G.place[it.key] = G.place[it.key] || {}, old); clean(it.key); applyPlace(); return toast('原本的位置' + w.replace(/^這裡是/, '是') + '，先挪開旁邊的傢俱'); }
       moved(it2 || it);
-      if (old.f && S.view !== OLD_F[it.key]) { S.view = OLD_F[it.key]; S.edit.sel = null; CAM.snap = true; }
+      if (old.f && S.view !== home(it)) { S.view = home(it); S.edit.sel = null; CAM.snap = true; }
     }
     if (kind === 'colors') { S.edit.colors = !S.edit.colors; S.edit.fl = false; }
     if (kind === 'floor') { S.edit.fl = !S.edit.fl; S.edit.colors = false; }
