@@ -915,7 +915,9 @@ const TOY_BASE = JSON.parse(JSON.stringify(TOYS));
 let PLACED = [];
 function tagPlaces(id) {
   PLACED = [];
-  const tag = (o, ik, pk) => { if (!o) return; if (ik) o.ik = ik; o.pk = pk || ik; o.bx = o.x; o.by = o.y; PLACED.push(o); };
+  // bx/by are set once, from the layout; tagging again (after buying newer furniture) must not take a moved piece's spot as its start,
+  // or every moved piece jumps by its offset again (a 滾球塔 ended up past the floor's right edge, 2026-12-01)
+  const tag = (o, ik, pk) => { if (!o) return; if (ik) o.ik = ik; o.pk = pk || ik; o.bx = o.bx ?? o.x; o.by = o.by ?? o.y; PLACED.push(o); };
   TABLE_POS.forEach((p, i) => tag(p, 't' + i));
   BAR_SEATS.forEach((p, i) => tag(p, 'bar', 'bar' + i));
   tag(SHOWCASE, 'showcase'); tag(MURAL, 'mural'); tag(WALLWALK, 'wallwalk');
@@ -938,6 +940,11 @@ const decoN = fx => decoOn().filter(d => d.D.fx === fx).length; // how many of t
 const decoSeats = () => DECO_PIECES.flatMap(d => d.seats);
 function applyPlace() {
   const P = (G && G.place) || {};
+  // a piece saved outside the shop (from the old re-tag bug) comes back: an older one to where it started, a newer one put away
+  const maxX = Math.max(...floorsHere().map(fw));
+  for (const o of PLACED) { const r = o.ik && P[o.ik]; if (!r || r.dx == null) continue;
+    const x = o.deco ? r.dx : o.bx + (r.dx || 0); if (x >= 20 && x <= maxX - 20) continue;
+    delete r.dx; delete r.dy; delete r.f; if (!Object.keys(r).length) delete P[o.ik]; }
   for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik && TOYS[o.ik]) o.f = toyF(o.ik); }
   if (window.DECO) DECO.refresh();
 }
