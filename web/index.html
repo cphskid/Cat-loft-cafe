@@ -947,6 +947,9 @@ const hid = p => { // put away in 佈置 (a newer piece that was never placed co
 };
 const flipped = p => !!(p && p.ik && G.place && G.place[p.ik] && G.place[p.ik].flip);
 const onF = (id, p) => ownF(id) && !hid(p);
+// the older pieces that 佈置 can carry to another floor: where they start, and where they are now (G.place[key].f)
+const OLD_F = { plant: 1, lamp: 1, chalk: 1, record: 1, cattree: 2, books: 2, bed: 2, wallwalk: 2, mural: 2 };
+const oldF = k => { const f = G && G.place && G.place[k] && G.place[k].f; return f && floorsHere().includes(f) ? f : OLD_F[k]; };
 // after 佈置 moves, hides or brings back a seat: update today's tables and cushions in place (the same objects, so guests keep theirs)
 function seatSync() {
   if (!S) return;
@@ -2351,21 +2354,6 @@ function drawFurn1() {
   const bx = (BAR_SEATS[0].x + BAR_SEATS[1].x) / 2 - 11;
   if (onF('bar', BAR_SEATS[0]) && !propArt('winbar', bx, BAR_SEATS[0].y + 2, 100)) { const by = BAR_SEATS[0].y - 32; wood(bx - 38, by, 92, 8, '#B98B5F', 1.4); line(bx - 32, by + 8, bx - 32, by + 32, INK, 2.5); line(bx + 48, by + 8, bx + 48, by + 32, INK, 2.5); }
   if (onF('showcase', SHOWCASE) && !propArt('showcase', SHOWCASE.x, SHOWCASE.y, 70)) { wood(SHOWCASE.x - 34, SHOWCASE.y - 36, 68, 36, '#A9774B', 1.3); rrect(SHOWCASE.x - 32, SHOWCASE.y - 70, 64, 34, 6, 'rgba(235,246,250,.8)', INK, 1.2); }
-  // the window counter takes the plant's spot, so the plant moves to the entrance
-  const plant = plantSpot();
-  if (onF('plant', PROP.plant) && !propArt('plant', plant.x, plant.y, 44)) { rect(plant.x - 10, plant.y - 18, 20, 18, '#C98B62', INK, 1.1); ell(plant.x, plant.y - 30, 16, 14, '#7FA66A', INK, 1.1); }
-  if (onF('lamp', PROP.lamp)) { const { x, y } = PROP.lamp; g.globalAlpha = .25 + Math.sin(S.t * 1.5) * .05; ell(x, y - 118, 40, 30, '#FFE7A8'); g.globalAlpha = 1;
-    if (!propArt('lamp', x, y, 40)) { line(x, y, x, y - 110, INK, 2); poly([[x - 16, y - 108], [x + 16, y - 108], [x + 11, y - 132], [x - 11, y - 132]], '#FFF1D2', INK, 1.2); } }
-  if (onF('chalk', PROP.chalk) && !propArt('chalkboard', PROP.chalk.x, PROP.chalk.y, 50)) { rect(PROP.chalk.x - 22, PROP.chalk.y - 60, 44, 52, '#3F5E4A', INK, 1.3); pawPrint(PROP.chalk.x, PROP.chalk.y - 36, .4, '#F4F0E8'); }
-  const R = PROP.record, rx = R.x - 721, ry = R.y - 480;
-  if (onF('record', R) && propArt('record', R.x, R.y, 64)) { if (S.phase === 'open' && G.music !== 'off') { const t = S.t % 2; g.globalAlpha = 1 - t / 2; text('♪', 752 + rx + t * 6, 372 + ry - t * 16, 15, '#B07E52'); g.globalAlpha = 1; } }
-  else if (onF('record', R)) { g.save(); g.translate(rx, ry); // low cabinet + gramophone between the menu board and the restroom
-    wood(690, 438, 62, 40, '#A9774B', 1.3); line(721, 442, 721, 474, 'rgba(70,45,30,.3)', 1);
-    rect(694, 426, 46, 12, '#7A5238', INK, 1.1); ell(712, 426, 14, 3.6, '#2E2826', INK, 1); ell(712, 426, 3.5, 1.2, '#D9773E');
-    line(732, 426, 738, 408, INK, 1.4); poly([[736, 410], [748, 384], [760, 382], [756, 396], [740, 412]], '#E2B573', INK, 1.1);
-    if (S.phase === 'open' && G.music !== 'off') { const t = S.t % 2; g.globalAlpha = 1 - t / 2; text('♪', 752 + t * 6, 372 - t * 16, 15, '#B07E52'); g.globalAlpha = 1; }
-    g.restore();
-  }
   if (hasF('warmer')) { // warm glass box on top of the oven cabinet
     const { x, y } = WARMER;
     if (!propArt('warmer', x, y, 54)) { rrect(x - 25, y - 36, 50, 36, 5, 'rgba(255,226,180,.85)', INK, 1.3); line(x - 25, y - 18, x + 25, y - 18, INK, .8); }
@@ -2379,17 +2367,38 @@ function drawFurn1() {
   }
 }
 function drawFurn2() {
-  if (onF('wallwalk', WALLWALK) && !propArt('wallwalk', WALLWALK.x, WALLWALK.y, 140)) for (let i = 0; i < 3; i++) wood(WALLWALK.x - 66 + i * 46, WALLWALK.y - 60 + i * 22, 40, 7, '#B98B5F', 1.2);
-  if (onF('mural', MURAL) && !propArt('mural', MURAL.x, MURAL.y, 60)) { wood(MURAL.x - 30, MURAL.y - 104, 60, 104, '#D9B98E', 1.3); rect(MURAL.x - 24, MURAL.y - 98, 48, 92, '#FBEFD9', INK, 1); pawPrint(MURAL.x, MURAL.y - 52, .5, '#D9773E'); }
   if (hasF('beanbag')) for (const p of BEANBAG_SEATS) if (!hid(p) && !propArt('beanbag', p.x, p.y + 6, 62)) { ell(p.x, p.y - 12, 30, 20, '#F1E6D2', INK, 1.3); ell(p.x, p.y - 16, 14, 6, '#E3D4BC', null); }
   if (hasF('hammock')) for (const p of HAMMOCK_SEATS) if (!hid(p) && !propArt('eggchair', p.x, p.y + 4, 54)) { line(p.x - 20, p.y, p.x - 20, p.y - 92, '#B98B5F', 3); ell(p.x + 4, p.y - 40, 20, 30, '#E8D3AE', INK, 1.3); }
-  if (onF('cattree', PROP.cattree) && !propArt('cattree', PROP.cattree.x, PROP.cattree.y, 92)) { const { x, y } = PROP.cattree; rect(x - 6, y - 150, 12, 150, '#E3CDA4', INK, 1.2); for (const h of [50, 100, 150]) ell(x, y - h, 30, 7, '#D9C3A0', INK, 1.2); }
-  if (onF('books', PROP.books) && !propArt('bookshelf', PROP.books.x, PROP.books.y, 90)) { const { x, y } = PROP.books; wood(x - 42, y - 80, 84, 80, '#A9774B', 1.3); for (let i = 0; i < 8; i++) rect(x - 36 + i * 9, y - 72, 7, 30, ['#C96B5B', '#6E8FB3', '#E2B573', '#7FA66A'][i % 4], INK, .8); }
   if (hasF('cushion')) for (const c of CUSHION_EXTRA) if (!hid(c)) cushion(c.x, c.y, '#EAD3C6');
   for (const c of expandCushions()) if ((c.f || 2) === 2 && !hid(c)) cushion(c.x, c.y, '#D9E2D0');
-  if (onF('bed', PROP.bed)) { const { x, y } = PROP.bed; if (!propArt('petbed', x, y, 60)) { ell(x, y - 8, 27, 9, '#E3A99A', INK, 1.3); ell(x, y - 11, 19, 5, '#FBEDE6', null); } text('暖暖貓窩', x, y - 20, 9, '#B0705F', 'center', FONT, 700); }
   if (hasF('deodor') && propArt('deodor', 457, 552, 30)) { ell(457, 530, 3, 3, G.litterDirt >= 3 ? '#D9A23A' : '#7FB36A'); }
   else if (hasF('deodor')) { rrect(446, 520, 22, 30, 5, '#E8EEF0', INK, 1.2); ell(457, 530, 4, 4, G.litterDirt >= 3 ? '#D9A23A' : '#7FB36A'); for (let i = 0; i < 3; i++) line(450 + i * 4, 542, 450 + i * 4, 547, 'rgba(90,64,50,.4)', 1); }
+}
+// 佈置 can move the older pieces to any floor of the shop (G.place[key].f) and pull the standing ones forward off the wall,
+// so they are drawn among the people and the newer furniture, in front-to-back order (hang = always at the back)
+function oldPieces(f, items) {
+  const put = (k, y, d) => { if (oldF(k) === f) items.push({ y, d }); };
+  const plant = plantSpot();
+  if (onF('plant', PROP.plant)) put('plant', plant.y - 1, () => { if (!propArt('plant', plant.x, plant.y, 44)) { rect(plant.x - 10, plant.y - 18, 20, 18, '#C98B62', INK, 1.1); ell(plant.x, plant.y - 30, 16, 14, '#7FA66A', INK, 1.1); } });
+  if (onF('lamp', PROP.lamp)) { const { x, y } = PROP.lamp; put('lamp', y - 1, () => { g.globalAlpha = .25 + Math.sin(S.t * 1.5) * .05; ell(x, y - 118, 40, 30, '#FFE7A8'); g.globalAlpha = 1;
+    if (!propArt('lamp', x, y, 40)) { line(x, y, x, y - 110, INK, 2); poly([[x - 16, y - 108], [x + 16, y - 108], [x + 11, y - 132], [x - 11, y - 132]], '#FFF1D2', INK, 1.2); } }); }
+  if (onF('chalk', PROP.chalk)) put('chalk', PROP.chalk.y - 1, () => { if (!propArt('chalkboard', PROP.chalk.x, PROP.chalk.y, 50)) { rect(PROP.chalk.x - 22, PROP.chalk.y - 60, 44, 52, '#3F5E4A', INK, 1.3); pawPrint(PROP.chalk.x, PROP.chalk.y - 36, .4, '#F4F0E8'); } });
+  if (onF('record', PROP.record)) put('record', PROP.record.y - 1, () => {
+    const R = PROP.record, rx = R.x - 721, ry = R.y - 480;
+    if (onF('record', R) && propArt('record', R.x, R.y, 64)) { if (S.phase === 'open' && G.music !== 'off') { const t = S.t % 2; g.globalAlpha = 1 - t / 2; text('♪', 752 + rx + t * 6, 372 + ry - t * 16, 15, '#B07E52'); g.globalAlpha = 1; } }
+    else if (onF('record', R)) { g.save(); g.translate(rx, ry); // low cabinet + gramophone between the menu board and the restroom
+      wood(690, 438, 62, 40, '#A9774B', 1.3); line(721, 442, 721, 474, 'rgba(70,45,30,.3)', 1);
+      rect(694, 426, 46, 12, '#7A5238', INK, 1.1); ell(712, 426, 14, 3.6, '#2E2826', INK, 1); ell(712, 426, 3.5, 1.2, '#D9773E');
+      line(732, 426, 738, 408, INK, 1.4); poly([[736, 410], [748, 384], [760, 382], [756, 396], [740, 412]], '#E2B573', INK, 1.1);
+      if (S.phase === 'open' && G.music !== 'off') { const t = S.t % 2; g.globalAlpha = 1 - t / 2; text('♪', 752 + t * 6, 372 - t * 16, 15, '#B07E52'); g.globalAlpha = 1; }
+      g.restore();
+    }
+  });
+  if (onF('wallwalk', WALLWALK)) put('wallwalk', -1, () => { if (!propArt('wallwalk', WALLWALK.x, WALLWALK.y, 140)) for (let i = 0; i < 3; i++) wood(WALLWALK.x - 66 + i * 46, WALLWALK.y - 60 + i * 22, 40, 7, '#B98B5F', 1.2); });
+  if (onF('mural', MURAL)) put('mural', -1, () => { if (!propArt('mural', MURAL.x, MURAL.y, 60)) { wood(MURAL.x - 30, MURAL.y - 104, 60, 104, '#D9B98E', 1.3); rect(MURAL.x - 24, MURAL.y - 98, 48, 92, '#FBEFD9', INK, 1); pawPrint(MURAL.x, MURAL.y - 52, .5, '#D9773E'); } });
+  if (onF('cattree', PROP.cattree)) put('cattree', PROP.cattree.y - 1, () => { if (!propArt('cattree', PROP.cattree.x, PROP.cattree.y, 92)) { const { x, y } = PROP.cattree; rect(x - 6, y - 150, 12, 150, '#E3CDA4', INK, 1.2); for (const h of [50, 100, 150]) ell(x, y - h, 30, 7, '#D9C3A0', INK, 1.2); } });
+  if (onF('books', PROP.books)) put('books', PROP.books.y - 1, () => { if (!propArt('bookshelf', PROP.books.x, PROP.books.y, 90)) { const { x, y } = PROP.books; wood(x - 42, y - 80, 84, 80, '#A9774B', 1.3); for (let i = 0; i < 8; i++) rect(x - 36 + i * 9, y - 72, 7, 30, ['#C96B5B', '#6E8FB3', '#E2B573', '#7FA66A'][i % 4], INK, .8); } });
+  if (onF('bed', PROP.bed)) put('bed', PROP.bed.y - 1, () => { const { x, y } = PROP.bed; if (!propArt('petbed', x, y, 60)) { ell(x, y - 8, 27, 9, '#E3A99A', INK, 1.3); ell(x, y - 11, 19, 5, '#FBEDE6', null); } text('暖暖貓窩', x, y - 20, 9, '#B0705F', 'center', FONT, 700); });
 }
 function drawBowl() {
   const { x, y } = BOWL;
@@ -3419,18 +3428,18 @@ function funSpots() {
   if (onF('cattree', PROP.cattree)) {
     const { x, y } = PROP.cattree, s = 92 / 200, X = sx => x - 46 + sx * s, Y = sy => y - 181 + sy * s;
     const box = { x: X(115), y: Y(280), jump: true }, low = { x: X(56), y: Y(212), jump: true }, mid = { x: X(125), y: Y(115), jump: true }, top = { x: X(75), y: Y(22), jump: true };
-    L.push({ id: 'cattree', f: 2, ground: { x: x + 40, y: 508 }, stages: Math.random() < .5
+    L.push({ id: 'cattree', f: oldF('cattree'), ground: { x: x + 40, y: Math.max(508, y + 28) }, stages: Math.random() < .5
       ? [st([box, low, mid, top], 'sit', [6, 9], pick(['爬到最高了！', '喵～看得好遠']))]
       : [st([box, low, mid], 'nap', [10, 16], '在這裡睡一下…')] });
   }
   if (onF('wallwalk', WALLWALK)) {
     const { x, y } = WALLWALK, s = 140 / 320, X = sx => x - 70 + sx * s, Y = sy => y - 69 + sy * s;
-    L.push({ id: 'wallwalk', f: 2, ground: { x: x + 72, y: 510 }, stages: [st([{ x: X(265), y: Y(112), jump: true }, { x: X(150), y: Y(76) }, { x: X(50), y: Y(10) }], 'sit', [6, 10], pick(['走過吊橋了！', '喵～好高喔']))] });
+    L.push({ id: 'wallwalk', f: oldF('wallwalk'), ground: { x: x + 72, y: 510 }, stages: [st([{ x: X(265), y: Y(112), jump: true }, { x: X(150), y: Y(76) }, { x: X(50), y: Y(10) }], 'sit', [6, 10], pick(['走過吊橋了！', '喵～好高喔']))] });
   }
-  if (onF('bed', PROP.bed)) { const { x, y } = PROP.bed; L.push({ id: 'bed', f: 2, ground: { x: x + 38, y: Math.max(512, y + 46) }, stages: [st([{ x, y: y - 9, jump: true }], 'nap', [12, 20], '暖呼呼的…')] }); }
+  if (onF('bed', PROP.bed)) { const { x, y } = PROP.bed; L.push({ id: 'bed', f: oldF('bed'), ground: { x: x + 38, y: Math.max(512, y + 46) }, stages: [st([{ x, y: y - 9, jump: true }], 'nap', [12, 20], '暖呼呼的…')] }); }
   if (onF('books', PROP.books)) {
     const { x, y } = PROP.books;
-    L.push({ id: 'books', f: 2, ground: { x: x + 44, y: 508 }, stages: [st([{ x: x + 17, y: y - 87, jump: true }], Math.random() < .5 ? 'sit' : 'nap', [8, 14], '書櫃上面視野最好')] });
+    L.push({ id: 'books', f: oldF('books'), ground: { x: x + 44, y: Math.max(508, y + 28) }, stages: [st([{ x: x + 17, y: y - 87, jump: true }], Math.random() < .5 ? 'sit' : 'nap', [8, 14], '書櫃上面視野最好')] });
   }
   for (const id of toysHere()) {
     if (hid(TOYS[id])) continue;
@@ -4192,11 +4201,12 @@ function drawWorld() {
   if (f === 4) G.garden.forEach((p, i) => items.push({ y: PLOTS[i].y, d: () => drawPlot(p, i) }));
   if (f === 4) items.push({ y: VEG_STALL.y - 20, d: drawVegCrate });
   if (G.at === 3) drawPalace(f, items);
+  oldPieces(f, items);
   for (const d of DECO_PIECES) if (d.P.f === f && !hid(d.P)) { const { x, y } = d.P, D = d.D, oy = D.seats ? 6 : 0;
     items.push({ y: D.mode === 'hang' ? -1 : y - 1, d: () => { if (!propArt('fx_' + d.id, x, y + oy, D.w)) rrect(x - D.w / 2, y + oy - D.h, D.w, D.h, 8, '#F1D9B5', INK, 1.2); } }); }
   if (S.mgr.floor === f && !S.out) items.push({ y: S.mgr.y, d: drawMgr });
   S.staff.forEach(s => { if (s.floor === f) items.push({ y: s.y, d: () => drawStaff(s) }); });
-  S.cats.forEach(k => { if (k.floor === f) items.push({ y: k.onBed ? 0 : k.lift ?? k.y, d: () => drawCat(k) }); });
+  S.cats.forEach(k => { if (k.floor === f) items.push({ y: k.onBed ? 0 : k.lift ?? (k.fun ? Math.max(k.y, k.fun.spot.ground.y) : k.y), d: () => drawCat(k) }); });
   S.customers.forEach(c => { if (c.floor === f) items.push({ y: c.y + (c.table ? 1 : 0), d: () => drawCustomer(c) }); });
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
   for (const e of S.effects) if (e.f === f) { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; }
