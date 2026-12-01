@@ -1,6 +1,8 @@
 // 佈置（Chuck 2026-11-15）：左邊「佈置」按鈕打開佈置模式，任何時間都可以（開店中遊戲會先暫停）。
 // 按住傢俱拖到想放的地方：綠色可以放，紅色不行（樓梯、門口、櫃台、烤箱、飯碗、貓砂這些店員要走的地方，或疊到別的傢俱）。
-// 靠牆的傢俱（貓跳台、書櫃、燈…）只能左右移，桌子和坐墊可以前後左右移，牆上的掛飾可以上下左右移。
+// 靠牆的傢俱（貓跳台、書櫃、燈…）可以左右移，也可以往前拉到地板上（座位和玩具除外）；不同深度的傢俱可以前後疊著擺（Chuck 2026-12-01）。
+// 「換樓層」：新傢俱和舊的盆栽、燈、黑板、唱片機、貓跳台、書櫃、貓窩、步道、壁畫都能搬到同一家店的任何一層（記在 G.place[key].f）。
+// 原本：桌子和坐墊可以前後左右移，牆上的掛飾可以上下左右移。
 // 收起來的傢俱沒有效果，擺出來才有。每件傢俱也可以左右翻轉（座位不行）、收起來、放回原位、換顏色（原色免費，其他顏色每次 ¥100 或 ¥200）。
 // 三家店各自記在 G.place（每家店的存檔欄位），格式 { 傢俱: { dx, dy, flip, col, hide } }，位置是跟原本擺法差多少。
 // 客人坐著的位子、還沒收的桌子不能搬；貓咪正在爬的傢俱一搬，貓就跳下來。
@@ -26,7 +28,7 @@
   function items() {
     const L = [], add = o => L.push({ refs: [o.ref], seat: false, flip: true, price: SMALL, ...o, bx: o.bx ?? o.ref.bx, by: o.by ?? o.ref.by });
     const one = (key, f, name, n, w, price, more) => { const r = more && more.ref || (key === 'plant' ? plantSpot() : PROP[key]);
-      add({ key, f, name, ref: r, calls: () => [{ n, x: r.x, y: r.y, w }], mode: r.by > 500 ? 'floor' : 'wall', price, ...more }); };
+      add({ key, f: OLD_F[key] ? oldF(key) : f, name, ref: r, calls: () => [{ n, x: r.x, y: r.y, w }], mode: r.by > 500 ? 'floor' : 'wall', price, ...more }); };
     // 1F
     TABLE_POS.slice(0, G.tables).forEach((p, i) => add({ key: 't' + i, f: 1, name: '原木矮桌', ref: p, mode: 'floor', seat: true, flip: false, price: BIG,
       calls: () => [{ n: 'table', x: p.x + 6, y: p.y + 1, w: 72 }, { n: 'cushion', x: p.x - 44, y: p.y + 8, w: 62 }] }));
@@ -62,6 +64,10 @@
   const rec = k => G.place[k] || {};
   const here = (f = S.view) => ITEMS.filter(it => it.f === f);
   const decoFloors = it => it.seat ? (G.at === 3 ? [2, 5, 6] : [2]) : floorsHere().filter(f => f !== 4); // seats only where guests sit on cushions
+  const carry = it => !!(it.deco || OLD_F[it.key]); // can go to another floor (the older seats and the toys stay where they are)
+  // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
+  const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
+  const forward = it => it.mode === 'wall' && !it.seat && !TOYS[it.key];
 
   // the painted box of a piece (from its images), for tapping and outlines
   function box(it, dx = 0, dy = 0) {
@@ -99,17 +105,15 @@
     if (it.mode === 'hang' && f !== 1) return false;
     return ((STAIR_ZONES[G.at] || {})[f] || []).some(([a, z]) => { const x0 = a < 0 ? fw(f) + a : a, x1 = z <= 0 && a < 0 ? fw(f) + z : z; return b.x0 < x1 && b.x1 > x0; });
   }
-  // what is painted on the walls (oven cabinet, menu board, doors, windows...): the newer pieces don't stand in front of or hang over these
+  // what is painted on the walls that nothing may stand in front of or hang over: the oven cabinet, doors, the elevator,
+  // the cat tree painted on 2F and the second shop's open courtyard. Windows, menu boards and empty wall are free to use (Chuck 2026-12-01).
   const PAINTED = {
-    1: { 1: { wall: [[296, 425], [765, 856], [905, 960]], hang: [[0, 262], [300, 420], [452, 668], [686, 742], [765, 860], [898, 960]] },
-         2: { wall: [[140, 270], [512, 602]], hang: [[32, 112], [140, 270], [512, 602], [652, 882], [888, 960]] } },
-    2: { 1: { wall: [[296, 422], [762, 844], [1095, 1440]], hang: [[0, 255], [302, 412], [450, 654], [684, 725], [762, 844], [912, 1078], [1095, 1440]] },
-         2: { wall: [[140, 270], [515, 598]], hang: [[140, 270], [515, 598], [654, 876], [1074, 1214], [1205, 1440]] } },
-    3: { 1: { wall: [[296, 422], [460, 652], [763, 844], [1085, 1440]], hang: [[0, 290], [302, 412], [460, 652], [684, 725], [763, 844], [922, 1012], [1085, 1440]] },
-         2: { wall: [[140, 270], [502, 594]], hang: [[140, 270], [502, 594], [732, 1000], [1104, 1440]] } },
+    1: { 1: [[296, 425], [765, 856]], 2: [[140, 270], [512, 602]] },
+    2: { 1: [[296, 422], [762, 844], [1095, 1440]], 2: [[140, 270], [515, 598]] },
+    3: { 1: [[296, 422], [460, 652], [763, 844]], 2: [[140, 270], [502, 594]] },
   };
   function onPaint(it, b, f) {
-    const z = ((PAINTED[G.at] || {})[f] || {})[it.mode === 'hang' ? 'hang' : it.mode === 'wall' ? 'wall' : ''] || [];
+    const z = it.mode === 'floor' ? [] : (PAINTED[G.at] || {})[f] || [];
     if (it.mode === 'hang' && LAYOUT.ELEV && LAYOUT.ELEV[f] && b.x0 < LAYOUT.ELEV[f].x + 64 && b.x1 > LAYOUT.ELEV[f].x - 64) return true;
     return z.some(([a, c]) => b.x0 < c && b.x1 > a);
   }
@@ -118,17 +122,17 @@
     const dx = x - it.ref.x, dy = y - it.ref.y, b = box(it, dx, dy);
     if (b.x0 < 4 || b.x1 > fw(f) - 4) return '超出店外了';
     if (onStairs(it, b, f)) return '這裡是樓梯，不能擋住';
-    if (it.deco && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
+    const away = it.mode === 'wall' && y > wallY(it, f) + 40; // pulled out onto the floor, clear of the wall
+    if ((it.deco || (OLD_F[it.key] && f !== OLD_F[it.key])) && !away && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
     if (it.mode !== 'hang') {
       for (const p of blockers(f)) { const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < (it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
       if (f === 1 && y < COUNTER.front + 30 && b.x1 > COUNTER.x - 10 && b.x0 < COUNTER.x + COUNTER.w + 10) return '這裡是櫃台，不能擋住';
     }
     for (const o of here(f)) {
-      if (o !== it && it.deco && it.mode === 'hang' && o.mode !== 'hang' && !hid(o.refs[0])) { const ob = box(o); // a new wall hanging doesn't cover a tall piece
-        if (b.x0 < ob.x1 && b.x1 > ob.x0 && b.y0 < ob.y1 && b.y1 > ob.y0) return '會擋到「' + o.name + '」'; }
       if (o === it || hid(o.refs[0]) || (o.mode === 'hang') !== (it.mode === 'hang')) continue;
       const ob = box(o), w = Math.min(b.x1 - b.x0, ob.x1 - ob.x0), over = Math.min(b.x1, ob.x1) - Math.max(b.x0, ob.x0);
-      const near = it.mode === 'hang' ? Math.min(b.y1, ob.y1) - Math.max(b.y0, ob.y0) > 10 : Math.abs(o.ref.y - y) < 26;
+      // pieces may stand one in front of the other (the front one is drawn over), just not at the same depth; seats keep more room for the guests
+      const near = it.mode === 'hang' ? Math.min(b.y1, ob.y1) - Math.max(b.y0, ob.y0) > 10 : Math.abs(o.ref.y - y) < (it.seat || o.seat ? 26 : 10);
       if (near && over > w * .3) return '會疊到「' + o.name + '」';
     }
     return '';
@@ -155,7 +159,7 @@
   // a free spot for a newer piece on floor f (scans along the wall / floor), or null
   function spotOn(it, f) {
     if (!decoFloors(it).includes(f)) return null;
-    const ys = it.mode === 'hang' ? [340, 400, 300] : it.mode === 'floor' ? [560, 590, 530, 604] : [G.at === 3 && f >= 5 ? 494 : 480];
+    const ys = it.mode === 'hang' ? [340, 400, 300] : it.mode === 'floor' ? [560, 590, 530, 604] : [wallY(it, f)];
     for (const y of ys) for (let x = 80; x <= fw(f) - 80; x += 16) if (!why(it, x, y, f) && roomy(it, x, y, f)) return { x, y };
     return null;
   }
@@ -168,7 +172,19 @@
     return null;
   }
   function moved(it) { applyPlace(); seatSync(); catsOff(it); }
-  function clean(k) { const r = G.place[k]; if (r) { for (const f of ['dx', 'dy']) if (!r[f]) delete r[f]; if (!r.flip) delete r.flip; if (!r.hide) delete r.hide; if (!r.col) delete r.col; if (!Object.keys(r).length) delete G.place[k]; } }
+  function clean(k) { const r = G.place[k]; if (r) { for (const f of ['dx', 'dy', 'f']) if (!r[f]) delete r[f]; if (!r.flip) delete r.flip; if (!r.hide) delete r.hide; if (!r.col) delete r.col; if (!Object.keys(r).length) delete G.place[k]; } }
+  // 換樓層: carry a piece to floor f (it lands on a free spot there and the view follows it)
+  function carryTo(it, f) {
+    const b = busy(it); if (b) return toast(b);
+    const sp = spotOn(it, f);
+    if (!sp) return toast(`${fname(f)} 沒有空位了，先挪開一點再搬過去`);
+    const r = G.place[it.key] = G.place[it.key] || {};
+    if (it.deco) Object.assign(r, { dx: sp.x, dy: sp.y, f });
+    else { r.dx = Math.round(sp.x - it.bx); r.dy = Math.round(sp.y - it.by); r.f = f === OLD_F[it.key] ? 0 : f; }
+    catsOff(it); clean(it.key); applyPlace(); seatSync();
+    S.view = f; S.edit.sel = it.key; S.edit.fl = false; CAM.x = sp.x - cv.clientWidth / V.s / 2; CAM.hold = 0;
+    sfx('build'); toast(`「${it.name}」搬到 ${fname(f)} 了`); render();
+  }
   function place(it, x, y) { const r = G.place[it.key] = G.place[it.key] || {}; r.dx = Math.round(x - it.bx); r.dy = Math.round(y - it.by); clean(it.key); moved(it); }
 
   // ---------- recoloured images (pixel tint, so it works on every phone) ----------
@@ -213,8 +229,8 @@
   function down(e) {
     const p = toCanvas(e);
     const hit = here().filter(it => !hid(it.refs[0])).sort((a, b) => b.ref.y - a.ref.y).find(it => { const b = box(it); return p.x > b.x0 - 6 && p.x < b.x1 + 6 && p.y > b.y0 - 6 && p.y < b.y1 + 8; });
-    if (!hit) { if (S.edit.sel) { S.edit.sel = null; S.edit.colors = false; render(); } return false; }
-    if (S.edit.sel !== hit.key) { S.edit.sel = hit.key; S.edit.colors = false; render(); }
+    if (!hit) { if (S.edit.sel) { S.edit.sel = null; S.edit.colors = false; S.edit.fl = false; render(); } return false; }
+    if (S.edit.sel !== hit.key) { S.edit.sel = hit.key; S.edit.colors = false; S.edit.fl = false; render(); }
     D = { it: hit, ox: p.x - hit.ref.x, oy: p.y - hit.ref.y, x: hit.ref.x, y: hit.ref.y, id: e.pointerId, moved: false, err: '', x0: e.clientX, y0: e.clientY };
     cv.setPointerCapture(e.pointerId); return true;
   }
@@ -225,7 +241,7 @@
     D.ev = { clientX: e.clientX, clientY: e.clientY };
     const p = toCanvas(e), it = D.it;
     let x = Math.round(p.x - D.ox), y = Math.round(p.y - D.oy);
-    if (it.mode === 'wall') y = it.ref.y;
+    if (it.mode === 'wall') { const wy = wallY(it, it.f); y = forward(it) ? (y < wy + 14 ? wy : Math.min(FLOOR_Y[1], y)) : it.ref.y; }
     else if (it.mode === 'floor') y = Math.max(FLOOR_Y[0], Math.min(FLOOR_Y[1], y));
     else y = Math.max(HANG_Y[0], Math.min(HANG_Y[1], y));
     D.x = x; D.y = y; D.err = why(it, x, y); return true;
@@ -249,12 +265,14 @@
     if (kind === 'reset') {
       if (it.deco) return;
       const b = busy(it); if (b) { clean(it.key); return toast(b); }
-      const old = { dx: r.dx, dy: r.dy, flip: r.flip }; delete r.dx; delete r.dy; delete r.flip; clean(it.key); applyPlace();
+      const old = { dx: r.dx, dy: r.dy, flip: r.flip, f: r.f }; delete r.dx; delete r.dy; delete r.flip; delete r.f; clean(it.key); applyPlace();
       const it2 = ITEMS.find(o => o.key === it.key), w = it2 && why(it2, it2.ref.x, it2.ref.y);
       if (w) { Object.assign(G.place[it.key] = G.place[it.key] || {}, old); clean(it.key); applyPlace(); return toast('原本的位置' + w.replace(/^這裡是/, '是') + '，先挪開旁邊的傢俱'); }
       moved(it2 || it);
+      if (old.f && S.view !== OLD_F[it.key]) { S.view = OLD_F[it.key]; S.edit.sel = null; CAM.snap = true; }
     }
-    if (kind === 'colors') S.edit.colors = !S.edit.colors;
+    if (kind === 'colors') { S.edit.colors = !S.edit.colors; S.edit.fl = false; }
+    if (kind === 'floor') { S.edit.fl = !S.edit.fl; S.edit.colors = false; }
     sfx('ui_click'); render();
   }
   function unhide(key) {
@@ -306,10 +324,15 @@
         <button data-d="colors" ${it ? '' : 'disabled'} class="${S.edit.colors ? 'on' : ''}"><i>🎨</i>換顏色</button>
         <button data-d="flip" ${it && it.flip ? '' : 'disabled'}><i>↔️</i>翻轉</button>
         <button data-d="hide" ${it ? '' : 'disabled'}><i>📦</i>收起來</button>
-        <button data-d="reset" ${it && !it.deco && (r.dx || r.dy || r.flip) ? '' : 'disabled'}><i>↩️</i>放回原位</button>
+        <button data-d="floor" ${it && carry(it) && decoFloors(it).length > 1 ? '' : 'disabled'} class="${S.edit.fl ? 'on' : ''}"><i>⇅</i>換樓層</button>
+      <button data-d="reset" ${it && !it.deco && (r.dx || r.dy || r.flip || r.f) ? '' : 'disabled'}><i>↩️</i>放回原位</button>
       </div>
       <button class="primary ddone" data-d="done">完成</button>`;
     const pal = $('decoPal');
+    if (it && S.edit.fl && carry(it)) { pal.hidden = false;
+      pal.innerHTML = `<div class="dph"><b>${it.name}</b><small>搬到哪一層？會放在那層的空位，再拖到想放的地方</small></div><div class="dsw">` +
+        decoFloors(it).map(f => `<button data-mf="${f}" ${f === it.f ? 'disabled' : ''} class="${f === it.f ? 'on' : ''}"><b style="font-size:18px">${fname(f)}</b>${f === it.f ? '現在這層' : '搬過去'}</button>`).join('') + '</div>';
+      return; }
     pal.hidden = !(it && S.edit.colors);
     if (!pal.hidden) pal.innerHTML = `<div class="dph"><b>${it.name}</b><small>原色免費，換其他顏色每次 ${yen(it.price)}・手上 ${yen(G.cash)}</small></div><div class="dsw">` +
       [['', '原色'], ...Object.entries(COLORS).map(([k, c]) => [k, c.name])].map(([k, nm]) =>
@@ -317,6 +340,7 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('#decoUi button'); if (!b || b.disabled) return;
+    if (b.dataset.mf) { const it = sel(); if (it) carryTo(it, +b.dataset.mf); return; }
     if (b.dataset.d) act(b.dataset.d); else if (b.dataset.un) unhide(b.dataset.un); else if (b.dataset.col !== undefined) paint(b.dataset.col);
   });
   // drawn over the scene while arranging: outlines, the red no-go spots and the piece being dragged
