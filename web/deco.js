@@ -28,12 +28,12 @@
   function items() {
     const L = [], add = o => L.push({ refs: [o.ref], seat: false, flip: true, price: SMALL, ...o, bx: o.bx ?? o.ref.bx, by: o.by ?? o.ref.by });
     const one = (key, f, name, n, w, price, more) => { const r = more && more.ref || (key === 'plant' ? plantSpot() : PROP[key]);
-      add({ key, f: OLD_F[key] ? oldF(key) : f, name, ref: r, calls: () => [{ n, x: r.x, y: r.y, w }], mode: r.by > 500 ? 'floor' : 'wall', price, ...more }); };
+      add({ key, f: OLD_F[key] ? oldF(key) : r.ik ? r.f || f : f, name, ref: r, calls: () => [{ n, x: r.x, y: r.y, w }], mode: r.by > 500 ? 'floor' : 'wall', price, ...more }); };
     // 1F
-    TABLE_POS.slice(0, G.tables).forEach((p, i) => add({ key: 't' + i, f: 1, name: '原木矮桌', ref: p, mode: 'floor', seat: true, flip: false, price: BIG,
+    TABLE_POS.slice(0, G.tables).forEach((p, i) => add({ key: 't' + i, f: p.f || 1, name: '原木矮桌', ref: p, mode: 'floor', seat: true, flip: false, price: BIG,
       calls: () => [{ n: 'table', x: p.x + 6, y: p.y + 1, w: 72 }, { n: 'cushion', x: p.x - 44, y: p.y + 8, w: 62 }] }));
     if (ownF('bar')) { const b = BAR_SEATS, v = { get x() { return (b[0].x + b[1].x) / 2 - 11; }, get y() { return b[0].y + 2; } };
-      add({ key: 'bar', f: 1, name: '窗邊吧檯椅', ref: v, refs: b, bx: (b[0].bx + b[1].bx) / 2 - 11, by: b[0].by + 2, mode: 'wall', seat: true, flip: false, price: BIG,
+      add({ key: 'bar', f: b[0].f || 1, name: '窗邊吧檯椅', ref: v, refs: b, bx: (b[0].bx + b[1].bx) / 2 - 11, by: b[0].by + 2, mode: 'wall', seat: true, flip: false, price: BIG,
         calls: () => [{ n: 'winbar', x: v.x, y: v.y, w: 100 }, ...b.map(s => ({ n: 'cushion', x: s.x - 44, y: s.y + 9, w: 62 }))] }); }
     if (ownF('showcase')) one('showcase', 1, '甜點展示櫃', 'showcase', 70, BIG, { ref: SHOWCASE });
     if (ownF('plant')) one('plant', 1, '綠意盆栽', 'plant', 44, SMALL, { bx: PROP.plant.bx, by: PROP.plant.by });
@@ -46,7 +46,7 @@
     if (ownF('bed')) one('bed', 2, '暖暖貓窩', 'petbed', 60, SMALL, { fun: true });
     if (ownF('wallwalk')) one('wallwalk', 2, '貓咪壁掛步道', 'wallwalk', 140, BIG, { ref: WALLWALK, mode: 'hang', fun: true });
     if (ownF('mural')) one('mural', 2, '貓咪主題壁畫', 'mural', 60, BIG, { ref: MURAL, mode: 'hang' });
-    const seat = (p, key, name, n, oy, w, f = 2) => add({ key, f: SEAT_KEY.test(key) ? toyF(key) : f, name, ref: p, mode: 'floor', seat: true, flip: false, calls: () => [{ n, x: p.x, y: p.y + oy, w }] });
+    const seat = (p, key, name, n, oy, w, f = 2) => add({ key, f: p.f || f, name, ref: p, mode: 'floor', seat: true, flip: false, calls: () => [{ n, x: p.x, y: p.y + oy, w }] });
     if (ownF('beanbag')) BEANBAG_SEATS.forEach((p, i) => seat(p, 'bb' + i, '懶骨頭沙發', 'beanbag', 6, 62));
     if (ownF('hammock')) HAMMOCK_SEATS.forEach((p, i) => seat(p, 'hm' + i, '藤編吊椅', 'eggchair', 4, 54));
     if (ownF('cushion')) CUSHION_EXTRA.forEach((p, i) => seat(p, 'ce' + i, '貓咪坐墊', 'cushion', 7, 62));
@@ -63,9 +63,9 @@
   let ITEMS = [];
   const rec = k => G.place[k] || {};
   const here = (f = S.view) => ITEMS.filter(it => it.f === f);
-  const decoFloors = it => it.seat || TOYS[it.key] ? (G.at === 3 ? [2, 5, 6] : [2]) : floorsHere().filter(f => f !== 4); // seats only where guests sit on cushions
-  const carry = it => !!(it.deco || OLD_F[it.key] || TOYS[it.key] || SEAT_KEY.test(it.key)); // can go to another floor (tables, the window bar and the painted cushions stay)
-  const home = it => OLD_F[it.key] || 2; // the floor an older piece or toy starts on
+  const decoFloors = () => floorsHere().filter(f => f !== 4); // any floor but the rooftop garden
+  const carry = () => true; // every piece can go to any floor (Chuck 2026-12-03)
+  const home = it => it.key === 'bar' ? 1 : it.ref && it.ref.ik ? HOME_F(it.ref) : OLD_F[it.key] || 2; // the floor an older piece starts on
   // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
   const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
   const forward = it => it.mode === 'wall' && !it.seat && !TOYS[it.key];

@@ -597,8 +597,11 @@ const BOWL = { x: 300, y: 556, staff: { x: 342, y: 562 } };
 const LITTER = { x: 412, y: 578, staff: { x: 462, y: 582 } };
 // ---- staff room (its own scene, "floor 3"), entered through the door on 2F
 const ROOM_DOOR2 = { x: 556, y: 488 }, ROOM_IN = { x: 150, y: 540 };
-const SOFA_SEATS = [{ x: 440, y: 520 }, { x: 505, y: 520 }, { x: 570, y: 520 }, { x: 706, y: 566 }, { x: 790, y: 566 }];
-const COFFEE = { x: 850, y: 512 };
+// the staff room: sofa seats (then the two floor cushions), the coffee machine, its steam, and the tap areas; 貓咪室內樂園 has its own (LAYOUTS[3].ROOM)
+const ROOM1 = { sofa: [{ x: 440, y: 520 }, { x: 505, y: 520 }, { x: 570, y: 520 }, { x: 706, y: 566 }, { x: 790, y: 566 }], coffee: { x: 850, y: 512 }, steam: { x: 855, y: 330 },
+  coffeeBox: [820, 950, 330, 480], sitBoxes: [[376, 640, 436, 530], [670, 826, 526, 578]] };
+const ART_V = { s3bg3: 2, s3eu3: 2 }; // redrawn images: a new number so phones don't keep the old one cached
+let ROOM = ROOM1, SOFA_SEATS = ROOM1.sofa, COFFEE = ROOM1.coffee;
 // the floor button cycles through this shop's floors (1F, 2F, and the rooftop in the second shop)
 const nextFloor = () => { const fl = floorsHere(), i = fl.indexOf(S.view); return i < 0 ? 2 : fl[(i + 1) % fl.length]; };
 // 貓咪室內樂園 has five floors: the two buttons go one floor down and one floor up
@@ -866,12 +869,15 @@ const LAYOUTS = {
          { f: 5, x: 560, y: 546 }, { f: 5, x: 680, y: 586 }, { f: 5, x: 800, y: 546 },
          { f: 6, x: 600, y: 556 }, { f: 6, x: 760, y: 586 }, { f: 6, x: 920, y: 556 }, { f: 6, x: 1080, y: 586 }],
        BEDS: {},
+       // 5F staff room (redrawn smaller 2026-12-03 so the sofa fits the staff): the bench/sofa, the two floor cushions, the coffee counter on the right
+       ROOM: { sofa: [{ x: 402, y: 504 }, { x: 452, y: 504 }, { x: 502, y: 504 }, { x: 562, y: 552 }, { x: 645, y: 552 }], coffee: { x: 724, y: 530 }, steam: { x: 700, y: 368 },
+               coffeeBox: [640, 800, 330, 480], sitBoxes: [[350, 552, 420, 516], [520, 690, 524, 572]] },
        EXTRA_BEDS: [ // cat tree and shelves as in the first shop; the 5F ones (f: 3) are where tired cats go up to sleep
          { f: 2, x: 206, y: 230, ground: { x: 236, y: 522 } }, { f: 2, x: 452, y: 206, ground: { x: 452, y: 508 } }, { f: 2, x: 338, y: 144, ground: { x: 338, y: 520 } },
-         { f: 3, x: 210, y: 160, ground: { x: 220, y: 540 } }, { f: 1, x: 112, y: 96, ground: { x: 168, y: 528 } }, { f: 6, x: 200, y: 196, ground: { x: 200, y: 522 } },
+         { f: 3, x: 232, y: 246, ground: { x: 232, y: 540 } }, { f: 1, x: 112, y: 96, ground: { x: 168, y: 528 } }, { f: 6, x: 200, y: 196, ground: { x: 200, y: 522 } },
          { f: 5, x: 300, y: 496, ground: { x: 300, y: 514 }, basket: '#D8C2A0' }, { f: 2, x: 210, y: 334, ground: { x: 250, y: 524 } }, { f: 3, x: 880, y: 584, ground: { x: 880, y: 590 }, basket: '#E3B7A0' },
          { f: 6, x: 420, y: 196, ground: { x: 420, y: 522 } }, { f: 2, x: 352, y: 496, ground: { x: 352, y: 514 }, basket: '#D8C2A0' }, { f: 5, x: 1000, y: 494, ground: { x: 1000, y: 512 }, basket: '#C9A27E' },
-         { f: 1, x: 36, y: 186, ground: { x: 170, y: 520 } }, { f: 3, x: 300, y: 160, ground: { x: 300, y: 540 } }, { f: 6, x: 1150, y: 494, ground: { x: 1150, y: 512 }, basket: '#C9A27E' },
+         { f: 1, x: 36, y: 186, ground: { x: 170, y: 520 } }, { f: 3, x: 296, y: 246, ground: { x: 296, y: 540 } }, { f: 6, x: 1150, y: 494, ground: { x: 1150, y: 512 }, basket: '#C9A27E' },
          { f: 2, x: 566, y: 122, ground: { x: 566, y: 512 } }, { f: 2, x: 640, y: 494, ground: { x: 640, y: 512 }, basket: '#C9A27E' }, { f: 5, x: 1200, y: 494, ground: { x: 1200, y: 512 }, basket: '#B8C4B0' },
          { f: 1, x: 1040, y: 494, ground: { x: 1040, y: 512 }, basket: '#C9A27E' }, { f: 6, x: 380, y: 500, ground: { x: 380, y: 516 }, basket: '#E3C9A0' }, { f: 2, x: 1065, y: 494, ground: { x: 1065, y: 512 }, basket: '#B8C4B0' },
          { f: 5, x: 640, y: 494, ground: { x: 640, y: 512 }, basket: '#E3C9A0' }, { f: 1, x: 1300, y: 492, ground: { x: 1300, y: 510 }, basket: '#B8C4B0' }, { f: 2, x: 850, y: 494, ground: { x: 850, y: 512 }, basket: '#D8C2A0' },
@@ -900,6 +906,7 @@ function applyLayout(id) {
   const C = JSON.parse(JSON.stringify({ PROP: L.PROP, SHOWCASE: L.SHOWCASE, CUSHION_EXTRA: L.CUSHION_EXTRA, BAR_SEATS: L.BAR_SEATS, BEANBAG_SEATS: L.BEANBAG_SEATS, HAMMOCK_SEATS: L.HAMMOCK_SEATS, MURAL: L.MURAL, TABLE_POS: L.TABLE_POS, CUSHION_POS: L.CUSHION_POS, EXPANSIONS: L.EXPANSIONS }));
   ({ PROP, SHOWCASE, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, CUSHION_POS, EXPANSIONS } = C);
   ({ WARMER, MAX_TABLES, TABLE_CAPS, BEDS, EXTRA_BEDS, OUT_X } = L);
+  ROOM = L.ROOM || ROOM1; SOFA_SEATS = ROOM.sofa; COFFEE = ROOM.coffee;
   WALLWALK = { x: 82, y: 304 }; PROP.record = PROP.record || { x: 721, y: 480 }; PROP.bed = PROP.bed || { x: 206, y: 466 };
   for (const t of TOY_IDS) { TOYS[t].x = TOY_BASE[t].x; TOYS[t].y = TOY_BASE[t].y; TOYS[t].seat = { ...TOY_BASE[t].seat }; }
   tagPlaces(id); applyPlace();
@@ -917,7 +924,7 @@ function tagPlaces(id) {
   PLACED = [];
   // bx/by are set once, from the layout; tagging again (after buying newer furniture) must not take a moved piece's spot as its start,
   // or every moved piece jumps by its offset again (a 滾球塔 ended up past the floor's right edge, 2026-12-01)
-  const tag = (o, ik, pk) => { if (!o) return; if (ik) o.ik = ik; o.pk = pk || ik; o.bx = o.bx ?? o.x; o.by = o.by ?? o.y; PLACED.push(o); };
+  const tag = (o, ik, pk) => { if (!o) return; if (ik) o.ik = ik; o.pk = pk || ik; o.bx = o.bx ?? o.x; o.by = o.by ?? o.y; o.f0 = o.f0 ?? (o.f || 0); PLACED.push(o); };
   TABLE_POS.forEach((p, i) => tag(p, 't' + i));
   BAR_SEATS.forEach((p, i) => tag(p, 'bar', 'bar' + i));
   tag(SHOWCASE, 'showcase'); tag(MURAL, 'mural'); tag(WALLWALK, 'wallwalk');
@@ -945,7 +952,7 @@ function applyPlace() {
   for (const o of PLACED) { const r = o.ik && P[o.ik]; if (!r || r.dx == null) continue;
     const x = o.deco ? r.dx : o.bx + (r.dx || 0); if (x >= 20 && x <= maxX - 20) continue;
     delete r.dx; delete r.dy; delete r.f; if (!Object.keys(r).length) delete P[o.ik]; }
-  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik && (TOYS[o.ik] || SEAT_KEY.test(o.ik))) o.f = toyF(o.ik); }
+  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik) o.f = placeF(o.ik, HOME_F(o)); }
   if (window.DECO) DECO.refresh();
 }
 const hid = p => { // put away in 佈置 (a newer piece that was never placed counts as put away)
@@ -957,17 +964,19 @@ const onF = (id, p) => ownF(id) && !hid(p);
 // the older pieces that 佈置 can carry to another floor: where they start, and where they are now (G.place[key].f)
 const OLD_F = { plant: 1, lamp: 1, chalk: 1, record: 1, cattree: 2, books: 2, bed: 2, wallwalk: 2, mural: 2 };
 // 室內樂園的 2F 貓咪玩具也能搬到 3F、4F（客人坐的地方），座位跟著搬
-const SEAT_KEY = /^(bb|hm|ce)\d+$/; // the older loft seats that 佈置 can carry to another guest floor
-const toyF = t => { const f = G && G.place && G.place[t] && G.place[t].f; return [5, 6].includes(f) ? f : 2; };
-const oldF = k => { const f = G && G.place && G.place[k] && G.place[k].f; return f && floorsHere().includes(f) ? f : OLD_F[k]; };
+// 佈置 can carry any piece to any floor of the shop (Chuck 2026-12-03: 傢俱都不要限定樓層), saved as G.place[key].f; the rooftop garden is not a room
+const HOME_F = o => o.f0 || OLD_F[o.ik] || (/^(t\d+|bar|showcase)$/.test(o.ik) ? 1 : 2); // the floor a piece starts on
+const placeF = (k, home) => { const f = G && G.place && G.place[k] && G.place[k].f; return f && f !== 4 && floorsHere().includes(f) ? f : home; };
+const oldF = k => placeF(k, OLD_F[k]);
+const toyF = t => placeF(t, 2);
 // after 佈置 moves, hides or brings back a seat: update today's tables and cushions in place (the same objects, so guests keep theirs)
 function seatSync() {
   if (!S) return;
-  const keep = (list, src, fresh) => src.filter(p => !hid(p)).map(p => { const o = list.find(t => t.pk && t.pk === p.pk) || fresh(p); o.x = p.x; o.y = p.y; return o; });
+  const keep = (list, src, fresh) => src.filter(p => !hid(p)).map(p => { const o = list.find(t => t.pk && t.pk === p.pk) || fresh(p); o.x = p.x; o.y = p.y; if (p.f) o.f = p.f; return o; });
   S.tables = keep(S.tables, TABLE_POS.slice(0, G.tables).concat(hasF('bar') ? BAR_SEATS.map(p => ({ ...p, bar: true })) : []), p => ({ ...p, cust: null, dirty: false, busy: false }));
   S.tables.forEach(t => t.out = isOut(t) && !t.bar);
   S.cushions = keep(S.cushions, CUSHION_POS.concat(furnCushions(), expandCushions(), toySeats(), decoSeats()), p => ({ ...p, cust: null }));
-  S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && (src.deco || TOYS[src.ik] || SEAT_KEY.test(src.ik))) c.f = src.f; });
+  S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.f) c.f = src.f; });
 }
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
 const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
@@ -982,7 +991,7 @@ const wxOf = day => { if (day <= 2) return 'sun'; const r = hash(day * 1.37, 91.
 const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : .9) : wx === 'sun' && at === 2 ? 1.1 : 1;
 // side rooms off 2F: the staff room (3) behind the curtain, and in the second shop the rooftop garden (4) up the stairs on the right
 const SIDE = { 3: { door: ROOM_DOOR2, inn: ROOM_IN }, 4: { door: ROOF_DOOR2, inn: ROOF_IN } };
-const isOut = t => t.x > OUT_X; // a courtyard seat
+const isOut = t => (t.f || 1) === 1 && t.x > OUT_X; // a courtyard seat
 // the floors guests and cats use (the staff room is not one of them; in 貓咪室內樂園 it is 5F, the top of the stack)
 const floorsHere = () => G && G.at === 3 ? [1, 2, 5, 6] : G && G.at === 2 ? [1, 2, 4] : [1, 2];
 const FNAME3 = { 1: '1F', 2: '2F', 5: '3F', 6: '4F', 3: '5F' };
@@ -1903,7 +1912,7 @@ const GUESTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c8']; // c6 is 小晴 in he
 function loadArtImg(n, tries) {
   const im = new Image(); im.decoding = 'async';
   im.onerror = () => { if (ART[n] === im) setTimeout(() => { if (ART[n] === im) loadArtImg(n, tries + 1); }, Math.min(15000, 600 * 2 ** Math.min(tries, 5))); };
-  im.src = `assets/${n}.webp` + (tries ? `?retry=${tries}` : '');
+  im.src = `assets/${n}.webp` + (ART_V[n] ? `?v=${ART_V[n]}` : '') + (tries ? `${ART_V[n] ? '&' : '?'}retry=${tries}` : '');
   ART[n] = im;
 }
 function retryMissingArt() {
@@ -1947,7 +1956,7 @@ function tag(t, x, y, size = 11) {
   rrect(x - w / 2, y - size * .8, w, size * 1.6, 7, 'rgba(255,252,246,.88)', 'rgba(106,75,58,.55)', 1); text(t, x, y, size, '#6B4A35', 'center', FONT, 700);
 }
 function bgLabels(f) {
-  if (G.at === 3 && LAYOUT.ELEV[f]) tag(G.elev ? '電梯' : '電梯（還沒裝）', LAYOUT.ELEV[f].x, f === 1 ? 222 : f === 3 ? 230 : 280);
+  if (G.at === 3 && LAYOUT.ELEV[f]) tag(G.elev ? '電梯' : '電梯（還沒裝）', LAYOUT.ELEV[f].x, f === 1 ? 222 : f === 3 ? 292 : 280);
   if (f === 1) { tag('烤箱', 390, 470); tag('↑ 2F', 150, 462); if (G.at === 2) tag('庭院', OUT_X + 90, 300); }
   else if (f === 2) { tag('↓ 1F', 66, 352); if (G.at !== 3) tag('員工休息室', 557, 290); if (G.at === 2) tag('↑ 3F 頂樓菜園', ROOF_DOOR2.x - 10, 300); if (G.at === 3) { tag('↑ 3F', ROOF_DOOR2.x - 10, 300); tag('2F 貓咪玩具館', 1000, 40, 15); } }
   else if (f === 4) { tag('↓ 2F', 1395, 312); text('頂樓菜園', 560, 40, 22, '#6B4A35', 'center', DFONT, 700); }
@@ -2361,9 +2370,6 @@ function drawRestroomState() {
   if (d >= 3) alertMark(809, 270);
 }
 function drawFurn1() {
-  const bx = (BAR_SEATS[0].x + BAR_SEATS[1].x) / 2 - 11;
-  if (onF('bar', BAR_SEATS[0]) && !propArt('winbar', bx, BAR_SEATS[0].y + 2, 100)) { const by = BAR_SEATS[0].y - 32; wood(bx - 38, by, 92, 8, '#B98B5F', 1.4); line(bx - 32, by + 8, bx - 32, by + 32, INK, 2.5); line(bx + 48, by + 8, bx + 48, by + 32, INK, 2.5); }
-  if (onF('showcase', SHOWCASE) && !propArt('showcase', SHOWCASE.x, SHOWCASE.y, 70)) { wood(SHOWCASE.x - 34, SHOWCASE.y - 36, 68, 36, '#A9774B', 1.3); rrect(SHOWCASE.x - 32, SHOWCASE.y - 70, 64, 34, 6, 'rgba(235,246,250,.8)', INK, 1.2); }
   if (hasF('warmer')) { // warm glass box on top of the oven cabinet
     const { x, y } = WARMER;
     if (!propArt('warmer', x, y, 54)) { rrect(x - 25, y - 36, 50, 36, 5, 'rgba(255,226,180,.85)', INK, 1.3); line(x - 25, y - 18, x + 25, y - 18, INK, .8); }
@@ -2376,8 +2382,13 @@ function drawFurn1() {
     text(G.shopName.slice(0, 4), 38, 362, 10, '#8D5A35', 'center', DFONT, 700);
   }
 }
+// the window bar and the dessert showcase start on 1F but can be carried to any floor
+function drawBarCase(f) {
+  if ((BAR_SEATS[0].f || 1) === f) { const bx = (BAR_SEATS[0].x + BAR_SEATS[1].x) / 2 - 11;
+  if (onF('bar', BAR_SEATS[0]) && !propArt('winbar', bx, BAR_SEATS[0].y + 2, 100)) { const by = BAR_SEATS[0].y - 32; wood(bx - 38, by, 92, 8, '#B98B5F', 1.4); line(bx - 32, by + 8, bx - 32, by + 32, INK, 2.5); line(bx + 48, by + 8, bx + 48, by + 32, INK, 2.5); } }
+  if ((SHOWCASE.f || 1) === f && onF('showcase', SHOWCASE) && !propArt('showcase', SHOWCASE.x, SHOWCASE.y, 70)) { wood(SHOWCASE.x - 34, SHOWCASE.y - 36, 68, 36, '#A9774B', 1.3); rrect(SHOWCASE.x - 32, SHOWCASE.y - 70, 64, 34, 6, 'rgba(235,246,250,.8)', INK, 1.2); }
+}
 function drawFurn2() {
-  for (const c of expandCushions()) if ((c.f || 2) === 2 && !hid(c)) cushion(c.x, c.y, '#D9E2D0');
   if (hasF('deodor') && propArt('deodor', 457, 552, 30)) { ell(457, 530, 3, 3, G.litterDirt >= 3 ? '#D9A23A' : '#7FB36A'); }
   else if (hasF('deodor')) { rrect(446, 520, 22, 30, 5, '#E8EEF0', INK, 1.2); ell(457, 530, 4, 4, G.litterDirt >= 3 ? '#D9A23A' : '#7FB36A'); for (let i = 0; i < 3; i++) line(450 + i * 4, 542, 450 + i * 4, 547, 'rgba(90,64,50,.4)', 1); }
 }
@@ -2386,6 +2397,7 @@ function drawOldSeats(f) {
   if (hasF('beanbag')) for (const p of BEANBAG_SEATS) if ((p.f || 2) === f && !hid(p) && !propArt('beanbag', p.x, p.y + 6, 62)) { ell(p.x, p.y - 12, 30, 20, '#F1E6D2', INK, 1.3); ell(p.x, p.y - 16, 14, 6, '#E3D4BC', null); }
   if (hasF('hammock')) for (const p of HAMMOCK_SEATS) if ((p.f || 2) === f && !hid(p) && !propArt('eggchair', p.x, p.y + 4, 54)) { line(p.x - 20, p.y, p.x - 20, p.y - 92, '#B98B5F', 3); ell(p.x + 4, p.y - 40, 20, 30, '#E8D3AE', INK, 1.3); }
   if (hasF('cushion')) for (const c of CUSHION_EXTRA) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#EAD3C6');
+  for (const c of expandCushions()) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, G.at === 3 && f !== 2 ? '#E3B0A0' : '#D9E2D0');
 }
 // 佈置 can move the older pieces to any floor of the shop (G.place[key].f) and pull the standing ones forward off the wall,
 // so they are drawn among the people and the newer furniture, in front-to-back order (hang = always at the back)
@@ -2909,7 +2921,7 @@ function serveTask(c, from) {
       if (c.state !== 'waitFood') return false;
       if (S.display[d] <= 0) { if (isMgr(w)) toast(`展示櫃沒有${MENU[d].short}了，先去烤`); return false; }
       S.display[d]--; w.carry = d; sfx('order', 1); } },
-    { pos: () => c.table ? { f: 1, x: Math.min(fw(1) - 15, c.table.x + 40), y: c.table.y - 2 } : { f: 1, ...from }, dur: .4, fn: w => {
+    { pos: () => c.table ? { f: c.table.f || 1, x: Math.min(fw(c.table.f || 1) - 15, c.table.x + 40), y: c.table.y - 2 } : { f: 1, ...from }, dur: .4, fn: w => {
       w.carry = null;
       if (c.state !== 'waitFood') { S.display[d]++; return; }
       if (c.wait > 25) { c.stars -= 1; c.notes.push('等餐太久'); }
@@ -2919,7 +2931,7 @@ function serveTask(c, from) {
 }
 function clearTask(t) {
   t.busy = true;
-  return { label: '收桌子', steps: [{ f: 1, x: Math.min(fw(1) - 15, t.x + 40), y: t.y - 2, dur: .6, fn: () => { t.dirty = false; sfx('clear', 1); } }], onEnd: () => t.busy = false };
+  return { label: '收桌子', steps: [{ f: t.f || 1, x: Math.min(fw(t.f || 1) - 15, t.x + 40), y: t.y - 2, dur: .6, fn: () => { t.dirty = false; sfx('clear', 1); } }], onEnd: () => t.busy = false };
 }
 function bowlTask() {
   return { label: '補貓糧', kind: 'bowl', steps: [{ f: 2, ...BOWL.staff, dur: 1,
@@ -3314,7 +3326,7 @@ function takeOrder(quiet, w) {
     const t = S.tables.find(t => !t.cust && !t.dirty && !(t.out && S.rain));
     if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? '屋裡沒有乾淨的空桌（下雨天庭院的座位不能坐），先收拾桌子' : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
-    t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, 1, t.x - 44, t.y + 2);
+    t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
   } else if (o.loft) { S.queue.shift(); c.slot = null; goLoft(c); }
   else if (!o.beans) { S.queue.shift(); c.slot = null; sayFor(c, o.say || '下次再來'); leave(c); return true; }
   else { S.queue.shift(); c.slot = null; leave(c); }
@@ -4206,11 +4218,12 @@ function drawWorld() {
   drawWeather(f, true);
   if (f === 1) { if (G.at !== 3) drawMenuBoard(); drawOvenGlow(); drawRestroomState(); doorSign(); drawFurn1(); }
   else if (f === 2) { drawFurn2(); drawBowl(); drawLitter(); }
-  else if (f === 3) { g.globalAlpha = .4; for (let i = 0; i < 3; i++) ell(855 + Math.sin(S.t * 2 + i) * 3, 330 - i * 10 - (S.t * 8 % 10), 5 + i * 2, 3, '#FFFFFF', '#C9B8A8', .8); g.globalAlpha = 1; }
-  drawOldSeats(f);
+  else if (f === 3) { g.globalAlpha = .4; for (let i = 0; i < 3; i++) ell(ROOM.steam.x + Math.sin(S.t * 2 + i) * 3, ROOM.steam.y - i * 10 - (S.t * 8 % 10), 5 + i * 2, 3, '#FFFFFF', '#C9B8A8', .8); g.globalAlpha = 1; }
+  drawOldSeats(f); drawBarCase(f);
   for (const k of S.cats) { const b = k.bed; if (b.basket && b.f === f && propArt('basket', b.x, b.y + 12, 66)) continue; if (b.basket && b.f === f) { ell(b.x, b.y + 4, 30, 9, b.basket, INK, 1.3); ell(b.x, b.y - 1, 24, 6, '#F4EBDD', null); for (let i = -2; i <= 2; i++) line(b.x + i * 11, b.y + 2, b.x + i * 11 + 2, b.y + 11, 'rgba(90,60,40,.35)', 1); } }
   const items = [];
-  if (f === 1) { items.push({ y: COUNTER.front, d: drawCounter }); S.tables.forEach(t => items.push({ y: t.y, d: () => drawTable(t) })); }
+  if (f === 1) items.push({ y: COUNTER.front, d: drawCounter });
+  S.tables.forEach(t => { if ((t.f || 1) === f) items.push({ y: t.y, d: () => drawTable(t) }); });
   if (f === 1 && S.stray) items.push({ y: S.stray.y, d: drawStray });
   if (f === 4) G.garden.forEach((p, i) => items.push({ y: PLOTS[i].y, d: () => drawPlot(p, i) }));
   if (f === 4) items.push({ y: VEG_STALL.y - 20, d: drawVegCrate });
@@ -4238,7 +4251,6 @@ function drawWorld() {
 // 貓咪室內樂園: the painted floors carry no cushions, so the loft seats are drawn here; 2F also shows the toys you bought
 function drawPalace(f, items) {
   for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
-  if (f !== 2) for (const c of expandCushions()) if (c.f === f && !hid(c)) cushion(c.x, c.y, '#E3B0A0');
   for (const t of toysHere()) { const T = TOYS[t]; if (hid(T) || toyF(t) !== f) continue; items.push({ y: T.y - (T.y < 520 ? 20 : 0), d: () => { if (!propArt(T.img, T.x, T.y, T.w)) { rrect(T.x - T.w / 2, T.y - 60, T.w, 60, 8, '#F1D9B5', INK, 1.3); text(T.name, T.x, T.y - 28, 10, '#8D4A3A'); } } }); }
 }
 // clouds and rain show through the windows (behind everyone) and over the open-air parts: the courtyard and the roof
@@ -4331,12 +4343,12 @@ function hitTest(x, y) {
   for (const k of S.cats) if (k.floor === f && Math.abs(x - k.x) < 32 && y < k.y + 8 && y > k.y - 46) return { act: () => actPet(k) };
   for (const s of S.staff) if (s.floor === f && !s.hidden && hitPerson(s, x, y)) return { act: () => { toast(`${s.name}（${s.title}）體力 ${Math.round(s.stamina)}${s.task ? '・正在' + s.task.label : ''}`); if (!s.resting && !(s.chatting > 0)) walkChat(s); } };
   if (LAYOUT.LINKS && f !== 1) { const h = tapStairs(f, x, y); if (h) return h; }
+  for (const t of S.tables) if ((t.f || 1) === f && x > t.x - 76 && x < t.x + 46 && y > t.y - 60 && y < t.y + 12) {
+    if (t.cust && t.cust.state === 'waitFood') return { act: () => actServe(t.cust) };
+    if (t.dirty) return { act: () => actClear(t) };
+  }
   if (f === 1) {
     if (S.phase === 'closing' && !S.close.sign && x < 96 && y > 505 && y < 566) return { act: actFlipSign };
-    for (const t of S.tables) if (x > t.x - 76 && x < t.x + 46 && y > t.y - 60 && y < t.y + 12) {
-      if (t.cust && t.cust.state === 'waitFood') return { act: () => actServe(t.cust) };
-      if (t.dirty) return { act: () => actClear(t) };
-    }
     if (x > 300 && x < 430 && y > 360 && y < 500) return { act: chooseBake };
     if (x > 440 && x < 636 && y > 300 && y < 520) return { act: actOrder };
     if (x > 766 && x < 852 && y > 280 && y < 500) return { act: actRestroom };
@@ -4345,8 +4357,9 @@ function hitTest(x, y) {
   } else if (f === 3) {
     for (const s of S.staff) if (s.floor === 3 && s.resting && hitPerson(s, x, y, true)) return { act: () => actCheer(s) };
     if (x < 150 && y > 280) return { act: () => addTask('回 2F', [{ f: 2, x: ROOM_DOOR2.x, y: ROOM_DOOR2.y + 30, dur: 0 }]) };
-    if (x > 820 && x < 950 && y > 330 && y < 480) return { act: actCoffee };
-    if ((x > 376 && x < 640 && y > 436 && y < 530) || (x > 670 && x < 826 && y > 526 && y < 578)) return { act: () => actSit(x) };
+    const inB = ([x0, x1, y0, y1]) => x > x0 && x < x1 && y > y0 && y < y1;
+    if (inB(ROOM.coffeeBox)) return { act: actCoffee };
+    if (ROOM.sitBoxes.some(inB)) return { act: () => actSit(x) };
   } else if (f === 2) {
     if (Math.abs(x - BOWL.x) < 40 && y > BOWL.y - 50 && y < BOWL.y + 20) return { act: actBowl };
     if (Math.abs(x - LITTER.x) < 44 && y > LITTER.y - 50 && y < LITTER.y + 16) return { act: actLitter };
@@ -4522,13 +4535,13 @@ function nearbyActions() {
   const add = (x, y, label, fn) => list.push({ label, fn, d: Math.hypot(m.x - x, (m.y - y) * 1.6) });
   const hk = heldCat();
   if (hk && (f !== 3 || LAYOUT.LINKS)) return [{ label: '放下' + hk.name, fn: () => putDown(hk), d: 0 }]; // holding a cat: the action button only puts it down
+  for (const t of S.tables) if ((t.f || 1) === f) {
+    if (t.cust && t.cust.state === 'waitFood' && !t.cust.assigned) { add(t.x, t.y, '送餐', () => actServe(t.cust)); list[list.length - 1].d *= .4; } // serving reaches ~2.5x as far and beats chatting or petting nearby
+    else if (t.dirty) add(t.x, t.y, '收桌子', () => actClear(t));
+  }
   if (f === 1) {
     add(OVEN_SPOT.x, OVEN_SPOT.y, '廚房（甜點・正餐）', chooseBake);
     if (S.queue.length) { add(MGR_COUNTER.x, MGR_COUNTER.y, '幫客人點餐', actOrder); add(QUEUE[0].x, QUEUE[0].y, '幫客人點餐', actOrder); }
-    for (const t of S.tables) {
-      if (t.cust && t.cust.state === 'waitFood' && !t.cust.assigned) { add(t.x, t.y, '送餐', () => actServe(t.cust)); list[list.length - 1].d *= .4; } // serving reaches ~2.5x as far and beats chatting or petting nearby
-      else if (t.dirty) add(t.x, t.y, '收桌子', () => actClear(t));
-    }
     if (S.restroomDirt > 0) add(WC.door.x, WC.door.y, '打掃洗手間', actRestroom);
     if (S.phase === 'closing' && !S.close.sign) add(SIGN_SPOT.x, SIGN_SPOT.y, '把門牌翻成「打烊」', actFlipSign);
     if (S.stray && G.stray && G.stray.last !== G.day) add(S.stray.x - 40, S.stray.y + 10, '餵流浪貓肉泥', actStray);
