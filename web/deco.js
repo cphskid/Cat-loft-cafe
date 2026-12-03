@@ -46,7 +46,7 @@
     if (ownF('bed')) one('bed', 2, '暖暖貓窩', 'petbed', 60, SMALL, { fun: true });
     if (ownF('wallwalk')) one('wallwalk', 2, '貓咪壁掛步道', 'wallwalk', 140, BIG, { ref: WALLWALK, mode: 'hang', fun: true });
     if (ownF('mural')) one('mural', 2, '貓咪主題壁畫', 'mural', 60, BIG, { ref: MURAL, mode: 'hang' });
-    const seat = (p, key, name, n, oy, w, f = 2) => add({ key, f, name, ref: p, mode: 'floor', seat: true, flip: false, calls: () => [{ n, x: p.x, y: p.y + oy, w }] });
+    const seat = (p, key, name, n, oy, w, f = 2) => add({ key, f: SEAT_KEY.test(key) ? toyF(key) : f, name, ref: p, mode: 'floor', seat: true, flip: false, calls: () => [{ n, x: p.x, y: p.y + oy, w }] });
     if (ownF('beanbag')) BEANBAG_SEATS.forEach((p, i) => seat(p, 'bb' + i, '懶骨頭沙發', 'beanbag', 6, 62));
     if (ownF('hammock')) HAMMOCK_SEATS.forEach((p, i) => seat(p, 'hm' + i, '藤編吊椅', 'eggchair', 4, 54));
     if (ownF('cushion')) CUSHION_EXTRA.forEach((p, i) => seat(p, 'ce' + i, '貓咪坐墊', 'cushion', 7, 62));
@@ -64,7 +64,7 @@
   const rec = k => G.place[k] || {};
   const here = (f = S.view) => ITEMS.filter(it => it.f === f);
   const decoFloors = it => it.seat || TOYS[it.key] ? (G.at === 3 ? [2, 5, 6] : [2]) : floorsHere().filter(f => f !== 4); // seats only where guests sit on cushions
-  const carry = it => !!(it.deco || OLD_F[it.key] || TOYS[it.key]); // can go to another floor (the older seats stay where they are)
+  const carry = it => !!(it.deco || OLD_F[it.key] || TOYS[it.key] || SEAT_KEY.test(it.key)); // can go to another floor (tables, the window bar and the painted cushions stay)
   const home = it => OLD_F[it.key] || 2; // the floor an older piece or toy starts on
   // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
   const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
@@ -160,7 +160,8 @@
   // a free spot for a newer piece on floor f (scans along the wall / floor), or null
   function spotOn(it, f) {
     if (!decoFloors(it).includes(f)) return null;
-    const ys = it.mode === 'hang' ? [340, 400, 300] : it.mode === 'floor' ? [560, 590, 530, 604] : [wallY(it, f)];
+    // a standing piece looks along the wall first, then (when the wall is full) out on the floor in front of it
+    const ys = it.mode === 'hang' ? [340, 400, 300] : it.mode === 'floor' ? [560, 590, 530, 604] : forward(it) ? [wallY(it, f), 530, 560, 590] : [wallY(it, f)];
     for (const y of ys) for (let x = 80; x <= fw(f) - 80; x += 16) if (!why(it, x, y, f) && roomy(it, x, y, f)) return { x, y };
     return null;
   }
