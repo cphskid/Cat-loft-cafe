@@ -361,7 +361,7 @@ function updateCam(dt) {
     return;
   }
   const hv = h - (S && S.edit && window.DECO ? DECO.barH() : 0); // 佈置: keep the floor above its tool bar
-  const s = viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = H - vh;
+  const s = S && S.edit && window.DECO ? DECO.scale(w, hv) : viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = H - vh;
   const m = S && S.mgr, follow = m && m.floor === S.view && !DRAG.moved && performance.now() > CAM.hold && !S.edit;
   const k = CAM.snap ? 1 : Math.min(1, dt * 5);
   if (maxX <= 0) CAM.x = maxX / 2;
