@@ -5975,6 +5975,38 @@ async function initCloud() {
 // ---- 🏆 排行榜 (supabase/catloft_board.sql) ----
 // 全部玩家: everyone who has finished at least one day, ranked by 累計營收 from their save (catloft_board_all).
 // 今天: every close sends that day's revenue; keeps each player's best day for today's Taiwan date (catloft_board_today).
+const TOP_N = 100; // the boards list only the top 100 (catloft_board.sql / catloft_decor_likes.sql); below that you just see 「未上榜」
+// 電腦店家 (Chuck 2026-12-25 「我想做假電腦」): computer shops that make the 全部玩家 / 今天 boards livelier.
+// Client-side only, nothing is written to the database, always tagged 「電腦」 so nobody takes them for real players.
+// Numbers are deterministic from the Taiwan date, so every player sees the same computer shops with the same totals.
+const BOTS = ['喵嗚咖啡屋', '毛毛小館', '午睡貓食堂', '肉球甜點舖', '貓尾巴茶房', '小虎斑咖啡', '月光貓館', '奶茶貓', '雲朵喵喵屋', '橘子貓廚房',
+  '暖暖貓窩', '三花小棧', '貓掌心咖啡', '晴天喵食堂', '布丁貓甜品', '黑糖貓咖', '咕嚕咕嚕館', '貓咪書房', '小鈴鐺咖啡', '花貓早午餐'];
+const BOT_START = Date.UTC(2026, 9, 10); // the game went live 2026-10-10
+function botRand(seed) { let x = seed | 0; x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; }
+const BOTS_ON = false; // paused 2026-12-25: waiting on Chuck whether to add them and whether to tag them 「電腦」
+function botRows(tab) {
+  if (!BOTS_ON) return [];
+  const tw = new Date(Date.now() + 8 * 3600e3), days = Math.max(1, Math.floor((tw - BOT_START) / 864e5)), dkey = Math.floor(tw / 864e5);
+  const hour = tw.getUTCHours() + tw.getUTCMinutes() / 60, dayPart = clamp((hour - 10) / 11, 0, 1); // computer shops close one by one between 10:00 and 21:00
+  return BOTS.map((name, i) => {
+    const speed = 0.25 + botRand(i * 7 + 1) * 1.6, joined = Math.floor(botRand(i * 7 + 2) * 40); // how good the shop is, and how many days after launch it opened
+    const played = Math.max(1, days - joined), perDay = Math.round(800 + speed * 9000);
+    const day = Math.max(1, Math.round(played * (0.6 + botRand(i * 7 + 3) * 0.4)));
+    const earned = Math.round(day * perDay * (1 + day / 120)), lv = clamp(1 + Math.floor(day / 9), 1, 7);
+    const closesAt = botRand(dkey * 31 + i); // this computer shop's turn to close today
+    const today = closesAt < dayPart && botRand(dkey * 17 + i) < 0.75 ? Math.round(perDay * (1 + day / 120) * (0.6 + botRand(dkey * 13 + i) * 0.8)) : null;
+    return { bot: true, shop_name: name, earned, revenue: today, today, day, lv };
+  }).filter(r => tab === 'all' || r.revenue != null);
+}
+function boardMerge(tab, rows) { // real rows are the server's top 100 + me; put the computer shops in and rank again
+  const key = r => Number(tab === 'all' ? r.earned : r.revenue) || 0, bots = botRows(tab);
+  const me = rows.find(r => r.is_me), meReal = me ? Number(me.rank) : 0;
+  const all = rows.filter(r => !r.is_me || meReal <= TOP_N).concat(bots).sort((a, b) => key(b) - key(a) || (a.bot ? 1 : 0) - (b.bot ? 1 : 0));
+  all.forEach((r, i) => { r.rank = i + 1; });
+  const top = all.slice(0, TOP_N);
+  if (me && !top.includes(me)) top.push(Object.assign(me, { off: true })); // 未上榜
+  return top;
+}
 const BOARD = { tab: 'all', all: { rows: null, err: false, at: 0, busy: false }, today: { rows: null, err: false, at: 0, busy: false } };
 function boardSubmit(revenue, day) {
   if (!CLOUD.sb || CLOUD.db) return;
@@ -5988,7 +6020,7 @@ async function boardLoad(tab) {
   try {
     const { data, error } = await CLOUD.sb.rpc(tab === 'all' ? 'catloft_board_all' : 'catloft_board_today');
     if (error) throw error;
-    B.rows = data || []; B.err = false;
+    B.rows = boardMerge(tab, data || []); B.err = false;
   } catch { B.err = true; }
   B.busy = false; B.at = Date.now();
   if (!$('phoneOv').hidden && phoneApp === 'rank') renderPhone();
@@ -5999,14 +6031,16 @@ function boardHtml() {
   let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : [])].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
   h += tab === 'all'
-    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。</p>`
-    : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。</p>`;
+    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
+    : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。只列出前 100 名。</p>`;
   if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
   if (!B.rows.length) return h + `<p class="muted">${tab === 'all' ? '還沒有店上榜，營業完一天第一名就是你的！' : '今天還沒有店打烊，第一名就是你的！'}</p>`;
   const medal = ['🥇', '🥈', '🥉'];
   h += B.rows.map(r => {
+    if (r.off) return `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 ${TOP_N} 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${cleanName(r.shop_name, '貓咪咖啡廳', 12)}（你的店）</span><b>未上榜</b></div><div class="sub">${tab === 'all' ? '累計營收' : '今天'} ${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}・再加油就能擠進前 ${TOP_N} 名！</div></div>`;
     const today = tab === 'all' && r.today != null ? `・今天 ${yen(Number(r.today) || 0)}` : '';
-    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div></div>`;
+    const bot = r.bot ? ' <span class="sub" style="border:1px solid #bbb;border-radius:6px;padding:0 4px">電腦</span>' : '';
+    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${bot}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div></div>`;
   }).join('');
   if (!B.rows.some(r => r.is_me)) h += `<p class="muted">${tab === 'all' ? '你還沒營業完一天，打烊之後就會上榜。' : '你今天還沒打烊過，營業完一天就會上榜。'}</p>`;
   return h;
