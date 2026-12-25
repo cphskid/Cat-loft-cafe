@@ -1165,7 +1165,7 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} },
+           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {} };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
@@ -1578,6 +1578,7 @@ const PG = { run: false, sel: null, x: 150, items: [], score: 0, t: 0, spawn: 0,
 function pgStart() {
   const cvs = $('pgame'); if (!cvs) return;
   const game = PG.sel || mgToday();
+  if (window.MG2 && MG2.teach(game)) return; // first time: how-to card (minigames.js)
   Object.assign(PG, { run: true, game, x: 150, items: [], score: 0, t: 30, spawn: 0, last: performance.now(), ctx: cvs.getContext('2d'), fx: [], end: 0 });
   if (game === 'latte') Object.assign(PG, { cup: 0, fill: 0, hold: false, rest: 0, art: null, zone: rand(.58, .82) });
   if (game === 'memo') { const k = [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5].map(v => [v, Math.random()]).sort((a, b) => a[1] - b[1]); Object.assign(PG, { t: 60, cards: k.map(([v]) => ({ kind: v, open: false, done: false })), flip: [], wait: 0 }); }
@@ -5020,7 +5021,7 @@ function renderPhone() {
       h += `<div class="row" style="margin:0 0 6px;gap:6px;flex-wrap:wrap">${MINIGAMES.map(m => `<button data-mg="${m.id}" ${m.id === M.id ? 'class="primary"' : ''}>${m.icon} ${m.name}${m.id === mgToday() ? ' ⭐' : ''}${paid[m.id] ? ' ✓' : ''}</button>`).join('')}</div>
         <p class="muted">${M.help}每款小遊戲每天第一次玩都有零用錢，⭐ 是今日推薦，零用錢雙倍。最高紀錄 ${G.stats[M.best] || 0} 分。</p>
         <canvas id="pgame" width="300" height="360" style="width:100%;max-width:300px;align-self:center;border-radius:14px;border:1px solid var(--line);touch-action:none"></canvas>
-        <p id="pgOut" style="text-align:center;margin:6px 0"></p><div class="row" style="margin:0;justify-content:center"><button class="primary" id="pgStart">開始</button></div>`;
+        <p id="pgOut" style="text-align:center;margin:6px 0"></p><div class="row" style="margin:0;justify-content:center"><button class="primary" id="pgStart">開始</button></div>${window.MG2 ? MG2.html(M.id) : ''}`;
     } else if (phoneApp === 'cats' && window.DIARY && DIARY.cur) {
       h += DIARY.phone();
     } else if (phoneApp === 'cats') {
@@ -5210,7 +5211,7 @@ function renderPhone() {
   if (phoneApp === 'ig' && IG_TAB === 'all' && window.IGPUB) IGPUB.bind(sc);
   if (q('#pgame')) {
     const cvs = q('#pgame'); cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture(e.pointerId); pgPointer(e); }); ['pointermove', 'pointerup', 'pointercancel'].forEach(t => cvs.addEventListener(t, pgPointer));
-    q('#pgStart').onclick = pgStart;
+    q('#pgStart').onclick = pgStart; if (window.MG2) MG2.bind(sc);
     sc.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { PG.run = false; PG.sel = b.dataset.mg; renderPhone(); });
     const M = mgOf(PG.sel || mgToday()), c = cvs.getContext('2d'), saved = g; g = c; mgBg(c); text(`${M.icon} ${M.name}`, 150, 160, 22, INK, 'center', DFONT, 700); text('按「開始」', 150, 196, 14, '#8B776B'); g = saved;
   } else PG.run = false;
@@ -5357,6 +5358,14 @@ function readPlace(o) {
   return out;
 }
 // 貓咪小日記 (diary.js) in a save: read pages as a 7-bit mask per cat, and the last 14 nightly lines per cat
+function cleanMg(o) {
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), out = { tut: [], pz: 0, pzd: 0, fish: {} };
+  if (!o || typeof o !== 'object') return out;
+  if (Array.isArray(o.tut)) out.tut = [...new Set(o.tut.filter(id => typeof id === 'string' && /^[a-z]{2,10}$/.test(id)))].slice(0, 20);
+  out.pz = clamp(Math.floor(num(o.pz, 0)), 0, 20); out.pzd = clamp(Math.floor(num(o.pzd, 0)), 0, 999999);
+  if (o.fish && typeof o.fish === 'object') for (const [k, v] of Object.entries(o.fish)) if (/^[a-z]{2,10}$/.test(k)) { const n = clamp(Math.floor(num(v, 0)), 0, 999999); if (n) out.fish[k] = n; }
+  return out;
+}
 function cleanDiary(o, day) {
   const r = {}, l = {}, num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   if (o && typeof o === 'object') {
@@ -5446,6 +5455,7 @@ function decodeSave(code) {
     bpaid: Array.isArray(o.bpaid) ? [...new Set(o.bpaid.filter(id => BADGES.some(b => b.id === id)))] : [],
     sign: { n: clamp(Math.floor(num(o.sign?.n, 0)), 0, 99999), last: typeof o.sign?.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.sign.last) ? o.sign.last : '' },
     diary: cleanDiary(o.diary, Math.floor(num(o.day, 1))),
+    mg: cleanMg(o.mg), // 小遊戲：看過的教學、拼圖關卡與拼好幾幅、魚圖鑑 (minigames.js)
     letters: Array.isArray(o.letters) ? o.letters.filter(l => l && CAT_DEFS[l.id]).slice(-LETTER_KEEP).map(l => ({ id: l.id, nm: cleanName(l.nm, CAT_DEFS[l.id].name, 6), fam: cleanName(l.fam, '新家', 8), d: Math.max(1, Math.floor(num(l.d, 1))) })) : [],
     ig: Array.isArray(o.ig) ? o.ig.filter(p => p && typeof p.id === 'string').slice(0, IG_KEEP).map(p => ({ id: p.id.replace(/[^a-z0-9]/g, '').slice(0, 12), d: Math.max(1, Math.floor(num(p.d, 1))), t: clamp(num(p.t, 0), 0, 1440), f: clamp(Math.floor(num(p.f, 1)), 1, 3), cap: cleanName(p.cap, '', 40), likes: Math.max(0, Math.floor(num(p.likes, 0))), ...(num(p.sid, 0) > 0 ? { sid: Math.floor(p.sid), rl: Math.max(0, Math.floor(num(p.rl, 0))) } : {}), com: (Array.isArray(p.com) ? p.com : []).slice(0, 6).map(c => [cleanName(c?.[0], '路人', 12), cleanName(c?.[1], '', 40)]) })) : [],
     stats: Object.fromEntries(Object.keys(base.stats).map(k => [k, Math.max(0, Math.floor(num(o.stats?.[k], 0)))])),
@@ -5887,7 +5897,7 @@ async function initCloud() {
 // ---- 🏆 排行榜 (supabase/catloft_board.sql) ----
 // 全部玩家: everyone who has finished at least one day, ranked by 累計營收 from their save (catloft_board_all).
 // 今天: every close sends that day's revenue; keeps each player's best day for today's Taiwan date (catloft_board_today).
-const BOARD = { tab: 'all', all: { rows: null, err: false, at: 0, busy: false }, today: { rows: null, err: false, at: 0, busy: false } };
+const BOARD = { tab: 'all', all: { rows: null, err: false, at: 0, busy: false }, today: { rows: null, err: false, at: 0, busy: false }, puzzle: { rows: null, err: false, at: 0, busy: false } };
 function boardSubmit(revenue, day) {
   if (!CLOUD.sb || CLOUD.db) return;
   (sbSaving || Promise.resolve()).then(() => CLOUD.uid && CLOUD.sb.rpc('catloft_board_submit', { p_revenue: Math.round(revenue), p_day: day, p_lv: shopLv(), p_shop: G.shopName }))
@@ -5898,7 +5908,7 @@ async function boardLoad(tab) {
   if (B.busy) return;
   B.busy = true;
   try {
-    const { data, error } = await CLOUD.sb.rpc(tab === 'all' ? 'catloft_board_all' : 'catloft_board_today');
+    const { data, error } = await CLOUD.sb.rpc({ all: 'catloft_board_all', today: 'catloft_board_today', puzzle: 'catloft_board_puzzle' }[tab]);
     if (error) throw error;
     B.rows = data || []; B.err = false;
   } catch { B.err = true; }
@@ -5908,8 +5918,17 @@ async function boardLoad(tab) {
 function boardHtml() {
   const tab = BOARD.tab, B = BOARD[tab];
   if (B && Date.now() - B.at > 30000) boardLoad(tab);
-  let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : [])].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
+  if (tab === 'puzzle') { // 拼圖: total puzzles finished, all time (minigames.js keeps G.mg.pzd)
+    h += `<p class="muted" style="margin:0">比一比誰拼好最多幅拼圖（小遊戲「拼拼圖」）。永遠累計，不是只算今天，沒上線也看得到。</p>`;
+    if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
+    if (!B.rows.length) return h + '<p class="muted">還沒有人拼完拼圖，第一名就是你的！</p>';
+    const md = ['🥇', '🥈', '🥉'];
+    h += B.rows.map(r => `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${md[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>🧩 ${Number(r.done) || 0} 幅</b></div><div class="sub">拼圖第 ${(Number(r.lv) || 0) + 1} 關</div></div>`).join('');
+    if (!B.rows.some(r => r.is_me)) h += '<p class="muted">拼完一幅拼圖就會上榜。</p>';
+    return h;
+  }
   h += tab === 'all'
     ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。</p>`
     : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。</p>`;
