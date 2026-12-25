@@ -107,7 +107,7 @@ as $$
     from s
     where jsonb_typeof(s.mg -> 'pzd') = 'number' and (s.mg ->> 'pzd')::int > 0
   )
-  select * from r where r.rank <= 300 or r.is_me order by r.rank;
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
 $$;
 
 revoke all on function public.catloft_board_puzzle() from public;

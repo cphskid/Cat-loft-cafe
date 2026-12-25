@@ -6011,11 +6011,13 @@ function boardHtml() {
   let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
   if (tab === 'puzzle') { // 拼圖: total puzzles finished, all time (minigames.js keeps G.mg.pzd)
-    h += `<p class="muted" style="margin:0">比一比誰拼好最多幅拼圖（小遊戲「拼拼圖」）。永遠累計，不是只算今天，沒上線也看得到。</p>`;
+    h += `<p class="muted" style="margin:0">比一比誰拼好最多幅拼圖（小遊戲「拼拼圖」）。永遠累計，不是只算今天，沒上線也看得到。只列出前 100 名。</p>`;
     if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
     if (!B.rows.length) return h + '<p class="muted">還沒有人拼完拼圖，第一名就是你的！</p>';
     const md = ['🥇', '🥈', '🥉'];
-    h += B.rows.map(r => `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${md[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>🧩 ${Number(r.done) || 0} 幅</b></div><div class="sub">拼圖第 ${(Number(r.lv) || 0) + 1} 關</div></div>`).join('');
+    h += B.rows.filter(r => Number(r.rank) <= 100 || r.is_me).map(r => Number(r.rank) > 100
+      ? `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 100 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${cleanName(r.shop_name, '貓咪咖啡廳', 12)}（你的店）</span><b>未上榜</b></div><div class="sub">已經拼好 🧩 ${Number(r.done) || 0} 幅・再加油就能擠進前 100 名！</div></div>`
+      : `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${md[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>🧩 ${Number(r.done) || 0} 幅</b></div><div class="sub">拼圖第 ${(Number(r.lv) || 0) + 1} 關</div></div>`).join('');
     if (!B.rows.some(r => r.is_me)) h += '<p class="muted">拼完一幅拼圖就會上榜。</p>';
     return h;
   }
