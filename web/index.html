@@ -395,6 +395,8 @@ const MENU = {
   pancake: { name: '肉球鬆餅',     short: '鬆餅',   base: 50, batch: 4, bake: 4, lv: 3 },
   mochi:   { name: '雪球大福',     short: '大福',   base: 45, batch: 5, bake: 3, lv: 4 },
   cake:    { name: '三花貓蛋糕',   short: '蛋糕',   base: 80, batch: 3, bake: 5, lv: 7 },
+  // ice dessert: made from 剉冰配料 (its own box in 商店 → 食材), sold in every shop
+  shaveice: { name: '雪山貓貓剉冰', short: '剉冰', base: 55, batch: 5, bake: 3, lv: 2, res: 'ice' },
   // main meals: cooked from 正餐食材 instead of flour
   omurice: { name: '貓臉蛋包飯',   short: '蛋包飯', base: 90,  batch: 3, bake: 5, lv: 1, meal: true },
   curry:   { name: '肉球咖哩飯',   short: '咖哩飯', base: 100, batch: 3, bake: 5, lv: 2, meal: true },
@@ -409,7 +411,7 @@ const MENU = {
   honey:     { name: '蜂蜜貓耳厚片', short: '蜂蜜厚片', base: 70, batch: 4, bake: 4, lv: 5, shop: 2, res: 'garden' },
 };
 const RES = d => MENU[d].res || (MENU[d].meal ? 'food' : 'flour');
-const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果' };
+const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果', ice: '剉冰配料' };
 const dishHere = d => !MENU[d].shop || MENU[d].shop === (G ? G.at : 1); // sold in the shop you are in
 const DISHES = Object.keys(MENU);
 // shop level: experience needed to reach Lv.2, Lv.3 ... (customers' stars, perfect bakes, petting cats, each closed day)
@@ -501,6 +503,7 @@ const baseOf = (id, at = G ? G.at : 1) => Math.round((id === 'loft' ? LOFT_BASE 
 const SHOP = [
   { id: 'flour',   name: '麵粉', desc: '一袋 10 份，烤甜點用',   price: 40, amt: 10, unit: '份' },
   { id: 'food',    name: '正餐食材', desc: '一箱 6 份（米、蛋、肉、蔬菜），做正餐用', price: 90, amt: 6, unit: '份' },
+  { id: 'ice',     name: '剉冰配料', desc: '一箱 8 份（冰塊、紅豆、芋圓、煉乳、芒果），做剉冰用', price: 70, amt: 8, unit: '份' },
   { id: 'catfood', name: '貓糧', desc: '一包可以裝滿貓碗一次',   price: 20, amt: 1,  unit: '包' },
   { id: 'litter',  name: '貓砂', desc: '一包可以換 3 次貓砂',     price: 15, amt: 3,  unit: '次' },
   { id: 'treat',   name: '貓咪肉泥', desc: '一盒 10 條，2F 客人買來親手餵貓（每條成本 ¥6）', price: 60, amt: 10, unit: '條' },
@@ -1160,7 +1163,7 @@ let started = false;
 
 function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
-  return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
+  return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
            exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {} };
@@ -1171,7 +1174,7 @@ function freshG() {
 const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
-  return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
+  return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
            bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '' };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
@@ -2297,7 +2300,19 @@ function drawHoney(x, y, s = 1) {
   poly([[x + 2 * s, y - 7 * s], [x + 6 * s, y - 13 * s], [x + 8 * s, y - 6 * s]], '#E5BD7C', INK, 1);
   rrect(x - 10 * s, y - 8 * s, 20 * s, 15 * s, 3 * s, '#EFCB8A', INK, 1.1); poly([[x - 7 * s, y - 7 * s], [x + 7 * s, y - 7 * s], [x + 4 * s, y + 1 * s], [x - 3 * s, y + 3 * s]], '#F2B33D', null);
 }
-const DISH_DRAW = { cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake,
+function drawShaveice(x, y, s = 1) {
+  // glass bowl with a snowy cat-head mound: mango ears, red beans, taro balls, condensed milk on top
+  poly([[x - 11 * s, y - 1 * s], [x + 11 * s, y - 1 * s], [x + 6 * s, y + 6 * s], [x - 6 * s, y + 6 * s]], 'rgba(214,236,242,.95)', INK, 1);
+  line(x - 3 * s, y + 6 * s, x + 3 * s, y + 6 * s, INK, 1.4);
+  poly([[x - 8 * s, y - 6 * s], [x - 8 * s, y - 14 * s], [x - 2 * s, y - 10 * s]], '#F4B93E', INK, 1);
+  poly([[x + 2 * s, y - 10 * s], [x + 8 * s, y - 14 * s], [x + 8 * s, y - 6 * s]], '#F4B93E', INK, 1);
+  ell(x, y - 3 * s, 10 * s, 7.5 * s, '#FFFFFF', INK, 1.1);
+  poly([[x - 7 * s, y - 7 * s], [x + 7 * s, y - 7 * s], [x + 5 * s, y - 4 * s], [x + 1 * s, y - 2 * s], [x - 4 * s, y - 4 * s]], '#FFF3D6', null);
+  ell(x - 5 * s, y + 0 * s, 1.6 * s, 1.4 * s, '#8A3B32'); ell(x - 2 * s, y + 1.5 * s, 1.5 * s, 1.3 * s, '#8A3B32'); ell(x + 5 * s, y + 0.5 * s, 1.6 * s, 1.4 * s, '#8A3B32');
+  ell(x + 2 * s, y + 1.2 * s, 1.8 * s, 1.6 * s, '#B99BD6');
+  ell(x - 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK);
+}
+const DISH_DRAW = { cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -3063,6 +3078,7 @@ const STOCK_WATCH = [
   { id: 'flour',   role: 'cook',    low: 3, name: '麵粉',     unit: '份', out: '沒辦法烤點心' },
   { id: 'food',    role: 'cook',    low: 1, name: '正餐食材', unit: '份', out: '沒辦法做正餐' },
   { id: 'garden',  role: 'cook',    low: 2, name: '庭院蔬果', unit: '份', out: '庭院餐點做不了' },
+  { id: 'ice',     role: 'cook',    low: 2, name: '剉冰配料', unit: '份', out: '沒辦法做剉冰' },
   { id: 'catfood', role: 'feeder',  low: 1, name: '貓糧',     unit: '包', out: '貓碗沒辦法補' },
   { id: 'litter',  role: 'feeder',  low: 1, name: '貓砂',     unit: '次', out: '貓砂盆沒辦法換' },
   // extras you sell: only watched once you've had some today
@@ -3793,6 +3809,7 @@ const COOK_STEPS = {
   pancake: [['tap', '打蛋', 2, '🥚'], ['tap', '倒入麵粉和牛奶', 3, '🥛'], ['hold', '攪拌麵糊', 1.4, '🥄'], ['time', '煎到冒泡時翻面', '🔥'], ['tap', '用果醬畫肉球', 4, '🍓']],
   mochi:   [['tap', '倒入糯米粉', 3, '🌾'], ['time', '蒸到 Q 彈時按下', '🔥'], ['hold', '揉成一團', 1.6, '🤲'], ['tap', '包進奶油餡', 3, '🍦'], ['tap', '捏出貓耳朵', 2, '🐾']],
   cake:    [['tap', '打蛋', 3, '🥚'], ['hold', '打發蛋白', 1.8, '🥄'], ['tap', '倒入麵粉', 3, '🌾'], ['time', '烤到膨起來時按下', '🔥'], ['tap', '抹上鮮奶油', 3, '🍦'], ['tap', '點上三花斑點', 3, '🐾']],
+  shaveice: [['tap', '冰塊放進剉冰機', 3, '🧊'], ['hold', '轉動剉冰機', 1.6, '❄️'], ['tap', '堆成貓頭的形狀', 2, '🐱'], ['tap', '鋪上紅豆和芋圓', 4, '🫘'], ['tap', '放上芒果當耳朵', 2, '🥭'], ['time', '煉乳淋到剛好時按下', '🥛']],
 };
 Object.assign(COOK_STEPS, {
   omurice: [['tap', '把白飯倒進鍋裡', 2, '🍚'], ['tap', '加番茄醬', 3, '🍅'], ['hold', '拌炒到粒粒分明', 1.4, '🍳'], ['tap', '打蛋', 2, '🥚'], ['time', '蛋煎到半熟時按下', '🔥'], ['tap', '用番茄醬畫貓臉', 3, '🐱']],
@@ -3837,7 +3854,8 @@ function cookPress() {
     const m = c.mk; c.tt = 0;
     c.grade = m >= .62 && m <= .82 ? 'perfect' : m >= .5 && m <= .94 ? 'ok' : 'burnt';
     sfx(c.grade === 'perfect' ? 'perfect' : c.grade === 'burnt' ? 'burnt' : 'plate_done');
-    c.flash = { perfect: '完美火候！', ok: '還不錯', burnt: m < .5 ? '太生了…' : '烤過頭了…' }[c.grade]; c.next = 1;
+    c.flash = c.dish === 'shaveice' ? { perfect: '淋得剛剛好！', ok: '還不錯', burnt: m < .5 ? '煉乳太少了…' : '淋太多了…' }[c.grade]
+                                    : { perfect: '完美火候！', ok: '還不錯', burnt: m < .5 ? '太生了…' : '烤過頭了…' }[c.grade]; c.next = 1;
   }
 }
 function cookRelease() { if (S && S.cook) S.cook.hold = false; }
@@ -3850,7 +3868,7 @@ function finishCook() {
   const c = S.cook, r = c.result; S.cook = null; S.baking[c.dish] = false; sfx(MENU[c.dish].meal ? 'plate_done' : 'oven_ding');
   G.stock[RES(c.dish)] -= r.used; S.display[c.dish] += r.n; if (r.n) markMade(c.dish);
   floatText(1, OVEN_SPOT.x, 360, `+${r.n} ${MENU[c.dish].short}`, '#6E9B4E');
-  if (c.grade === 'perfect') { gainExp(3); G.stats.perfect++; say(S.mgr, '烤得剛剛好！'); }
+  if (c.grade === 'perfect') { gainExp(3); G.stats.perfect++; say(S.mgr, c.dish === 'shaveice' ? '好漂亮的剉冰！' : '烤得剛剛好！'); }
 }
 function cancelCook() { const c = S.cook; if (!c || c.done) return; S.cook = null; S.baking[c.dish] = false; toast(`不做了，${RES_NAME[RES(c.dish)]}沒有用掉`); }
 function drawCook() {
@@ -3887,7 +3905,7 @@ function drawCook() {
   if (c.done) {
     const r = c.result;
     text(r.n ? `完成！+${r.n} 份${M.short}` : `${RES_NAME[RES(c.dish)]}不夠，沒做成`, cx, B.y + 330, 26, '#6E9B4E', 'center', DFONT, 700);
-    text(c.grade === 'perfect' ? '火候完美，多做了一份 ✨' : c.grade === 'burnt' ? '火候沒抓好，壞了幾個' : '放進展示櫃了', cx, B.y + 364, 15, c.grade === 'burnt' ? '#C65445' : '#B07E52');
+    text(c.grade === 'perfect' ? (c.dish === 'shaveice' ? '煉乳淋得剛好，多做了一份 ✨' : '火候完美，多做了一份 ✨') : c.grade === 'burnt' ? (c.dish === 'shaveice' ? '煉乳沒淋好，融掉了幾碗' : '火候沒抓好，壞了幾個') : '放進展示櫃了', cx, B.y + 364, 15, c.grade === 'burnt' ? '#C65445' : '#B07E52');
     return;
   }
   text(`步驟 ${c.i + 1}/${n}：${st.label}`, cx, B.y + 114, 19, INK, 'center', DFONT, 700);
@@ -4637,6 +4655,7 @@ function hudTick(dt) {
   $('inv').innerHTML =
     `<span class="${st.flour < 4 ? 'low' : ''}">麵粉 <b>${st.flour}</b> 份</span>` +
     `<span class="${st.food < 2 ? 'low' : ''}">正餐食材 <b>${st.food}</b> 份</span>` +
+    (unlockedDishes().includes('shaveice') ? `<span class="${st.ice < 2 ? 'low' : ''}">剉冰配料 <b>${st.ice}</b> 份</span>` : '') +
     `<span class="${st.catfood < 1 ? 'low' : ''}">貓糧 <b>${st.catfood}</b> 包</span>` +
     `<span class="${st.litter < 1 ? 'low' : ''}">貓砂 <b>${st.litter}</b> 次</span>` +
     `<span>咖啡豆 <b>${st.beans}</b> 包</span>` +
@@ -4704,9 +4723,9 @@ $('hudToggle').onclick = () => { const on = $('hudMore').hidden; if (on) closeDr
 
 function chooseBake() {
   const card = $('chooseCard');
-  card.innerHTML = `<h2>廚房</h2><p class="muted">現在有麵粉 ${G.stock.flour} 份、正餐食材 ${G.stock.food} 份${G.at === 2 ? `、庭院蔬果 ${G.stock.garden} 份` : ''}。一份材料做一份。${G.mgrName}店長會照食譜一步一步親手做，火候抓得完美會多做一份。</p>`;
+  card.innerHTML = `<h2>廚房</h2><p class="muted">現在有麵粉 ${G.stock.flour} 份、正餐食材 ${G.stock.food} 份、剉冰配料 ${G.stock.ice} 份${G.at === 2 ? `、庭院蔬果 ${G.stock.garden} 份` : ''}。一份材料做一份。${G.mgrName}店長會照食譜一步一步親手做，火候抓得完美會多做一份。</p>`;
   const row = document.createElement('div'); row.className = 'row'; row.style.flexDirection = 'column';
-  const groups = [['food', '🍳 正餐（用正餐食材）'], ['flour', '🧁 甜點（用麵粉）'], ['garden', '🌱 庭院餐點（用頂樓種的庭院蔬果）']];
+  const groups = [['food', '🍳 正餐（用正餐食材）'], ['flour', '🧁 甜點（用麵粉）'], ['ice', '🍧 冰品（用剉冰配料）'], ['garden', '🌱 庭院餐點（用頂樓種的庭院蔬果）']];
   for (const [res, title] of groups) for (const d of DISHES.filter(d => dishHere(d) && RES(d) === res)) {
     if (d === DISHES.find(d => dishHere(d) && RES(d) === res)) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
     const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt';
