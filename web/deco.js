@@ -57,7 +57,7 @@
     // the newer furniture (bought from the shop's categories): each piece on its own, any floor; never placed = put away
     for (const d of DECO_PIECES) { const { P, D, seats } = d;
       L.push({ key: d.key, get f() { return P.f; }, name: D.name, ref: P, refs: [P, ...seats], bx: 0, by: 0, deco: true, mode: D.mode, seat: !!seats.length, flip: !seats.length,
-        price: D.price >= 200 ? BIG : SMALL, fun: !!D.perch, calls: () => [{ n: 'fx_' + d.id, x: P.x, y: P.y + (seats.length ? 6 : 0), w: D.w, h: D.h }] }); }
+        price: (D.price0 || D.price) >= 200 ? BIG : SMALL, fun: !!D.perch, calls: () => [{ n: 'fx_' + d.id, x: P.x, y: P.y + (seats.length ? 6 : 0), w: D.w, h: D.h }] }); }
     return L;
   }
   let ITEMS = [];
@@ -232,7 +232,9 @@
     const p = toCanvas(e);
     const hit = here().filter(it => !hid(it.refs[0])).sort((a, b) => b.ref.y - a.ref.y).find(it => { const b = box(it); return p.x > b.x0 - 6 && p.x < b.x1 + 6 && p.y > b.y0 - 6 && p.y < b.y1 + 8; });
     if (!hit) { if (S.edit.sel) { S.edit.sel = null; S.edit.colors = false; S.edit.fl = false; render(); } return false; }
-    if (S.edit.sel !== hit.key) { S.edit.sel = hit.key; S.edit.colors = false; S.edit.fl = false; render(); }
+    // only the piece that is already picked can be dragged: a swipe that starts on any other piece picks it and pans the view,
+    // so scrolling around a crowded floor on a phone doesn't drag furniture away by accident (Chuck 2026-12-25)
+    if (S.edit.sel !== hit.key) { S.edit.sel = hit.key; S.edit.colors = false; S.edit.fl = false; render(); return false; }
     D = { it: hit, ox: p.x - hit.ref.x, oy: p.y - hit.ref.y, x: hit.ref.x, y: hit.ref.y, id: e.pointerId, moved: false, err: '', x0: e.clientX, y0: e.clientY };
     cv.setPointerCapture(e.pointerId); return true;
   }
@@ -255,8 +257,16 @@
     if (d.err) { toast(d.err); sfx('wrong'); return true; }
     place(d.it, d.x, d.y); sfx('build'); render(); return true;
   }
+  // 佈置 zoom: phones can see the whole floor at once (small) or zoom in (big); landscape phones start on the whole floor
+  const far = () => S.edit && (S.edit.far ?? (cv.clientWidth > cv.clientHeight));
+  function scale(w, hv) {
+    const all = Math.min(w / W, hv / H);
+    return far() ? all : Math.max(all, h0(w, hv));
+  }
+  const h0 = (w, hv) => hv > w ? Math.min(w / PORTRAIT_VIEW, hv / H) : viewScale(w, hv);
   const sel = () => S.edit && ITEMS.find(it => it.key === S.edit.sel);
   function act(kind) {
+    if (kind === 'zoom') { S.edit.far = !far(); render(); return; }
     const it = sel();
     if (kind === 'done') return close();
     if (kind === 'up' || kind === 'down') { const fl = floorsHere().filter(f => f !== 4), i = fl.indexOf(S.view); const n = fl[i + (kind === 'up' ? 1 : -1)]; if (n) { S.view = n; S.edit.sel = null; CAM.snap = true; render(); } return; }
@@ -318,9 +328,10 @@
     const ui = $('decoUi'); if (!ui || !S.edit) return;
     const it = sel(), fl = floorsHere().filter(f => f !== 4), i = fl.indexOf(S.view), r = it ? rec(it.key) : {};
     const away = ITEMS.filter(o => hid(o.refs[0]) && (o.deco || o.f === S.view));
-    $('decoTip').innerHTML = it ? `<b>${it.name}</b>　按住拖到綠色的地方` : `<b>佈置</b>　點一下傢俱選它，按住拖到想放的地方${S.phase === 'open' || S.phase === 'closing' ? '<small>遊戲暫停中</small>' : ''}`;
+    $('decoTip').innerHTML = it ? `<b>${it.name}</b>　按住拖到綠色的地方` : `<b>佈置</b>　先點傢俱選它，再按住拖${S.phase === 'open' || S.phase === 'closing' ? '<small>遊戲暫停中</small>' : ''}`;
     $('decoBar').innerHTML = `
-      <div class="dfl"><button data-d="up" ${fl[i + 1] ? '' : 'disabled'}>▲</button><b>${fname(S.view)}</b><button data-d="down" ${fl[i - 1] ? '' : 'disabled'}>▼</button></div>
+      <div class="dfl"><button data-d="up" ${fl[i + 1] ? '' : 'disabled'}>▲</button><b>${fname(S.view)}</b><button data-d="down" ${fl[i - 1] ? '' : 'disabled'}>▼</button>
+        <button class="dzoom" data-d="zoom">${far() ? '🔍 放大' : '🔍 看整層'}</button></div>
       ${away.length ? `<div class="daway"><small>收起來的</small>${away.map(o => `<button data-un="${o.key}">${o.name}</button>`).join('')}</div>` : ''}
       <div class="dbtns">
         <button data-d="colors" ${it ? '' : 'disabled'} class="${S.edit.colors ? 'on' : ''}"><i>🎨</i>換顏色</button>
@@ -348,8 +359,9 @@
   // drawn over the scene while arranging: outlines, the red no-go spots and the piece being dragged
   function draw(f) {
     if (D && D.moved && D.ev) { // dragging to the screen's edge scrolls the shop along (phones show only part of a floor)
-      const r = cv.getBoundingClientRect(), x = D.ev.clientX, dir = x < r.left + 48 ? -1 : x > r.right - 48 ? 1 : 0;
-      if (dir) { CAM.x += dir * 7 / V.s; CAM.hold = 0; move({ pointerId: D.id, clientX: x, clientY: D.ev.clientY }); }
+      const r = cv.getBoundingClientRect(), x = D.ev.clientX, y = D.ev.clientY, dir = x < r.left + 48 ? -1 : x > r.right - 48 ? 1 : 0;
+      const bot = r.bottom - barH(), dv = y < r.top + 48 ? -1 : y > bot - 40 && y < bot ? 1 : 0;
+      if (dir || dv) { CAM.x += dir * 7 / V.s; CAM.y += dv * 7 / V.s; CAM.hold = 0; move({ pointerId: D.id, clientX: x, clientY: y }); }
     }
     const list = here().filter(it => !hid(it.refs[0]));
     g.save();
@@ -381,7 +393,7 @@
   #decoBar{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));pointer-events:auto;background:rgba(253,248,238,.97);border-radius:18px;box-shadow:0 6px 20px rgba(40,25,15,.35);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px}
   #decoBar button{font:inherit;font-weight:700;font-size:13px;border:2px solid #E2CFB3;background:#fff;border-radius:12px;color:#4A3426;padding:4px 8px;cursor:pointer}
   #decoBar button:disabled{opacity:.4;cursor:default}#decoBar button.on{border-color:#D9773E;background:#FFF1E2}
-  #decoBar .dfl{display:flex;align-items:center;gap:6px}#decoBar .dfl b{min-width:44px;text-align:center;font-family:"LXGW WenKai TC",serif;font-size:16px}
+  #decoBar .dfl{display:flex;align-items:center;gap:6px}#decoBar .dfl .dzoom{margin-left:4px;padding:6px 10px}#decoBar .dfl b{min-width:44px;text-align:center;font-family:"LXGW WenKai TC",serif;font-size:16px}
   #decoBar .dbtns{display:flex;gap:6px;flex-wrap:wrap}#decoBar .dbtns button{display:flex;flex-direction:column;align-items:center;min-width:58px;line-height:1.2}#decoBar .dbtns i{font-style:normal;font-size:17px}
   #decoBar .daway{display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}#decoBar .daway small{color:#8A6A52;font-size:12px}#decoBar .daway button{background:#F3E6D2;font-size:12px}
   #decoBar .ddone{margin-left:auto;background:#D9773E;border-color:#D9773E;color:#fff;font-size:16px;padding:8px 20px}
@@ -398,5 +410,5 @@
   $('decoBtn').onclick = open;
 
   const barH = () => { const b = $('decoBar'); return b ? b.offsetHeight + 12 : 0; };
-  window.DECO = { barH, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
+  window.DECO = { barH, scale, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
 })();

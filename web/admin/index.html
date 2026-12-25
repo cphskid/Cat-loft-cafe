@@ -140,7 +140,8 @@ const acctEmail = name => 'u' + [...new TextEncoder().encode(name.trim().toLower
 const OUTFITS = [['basic', '咖啡廳圍裙'], ['mo1', '貓咪毛衣'], ['mo7', '貓耳連帽衫'], ['mo2', '草莓洋裝／草莓襯衫'], ['mo8', '格紋背心裙／格紋背心'], ['mo6', '草帽洋裝／草帽亞麻衫'],
   ['mo3', '夏日浴衣'], ['mo9', '咖啡師圍裙'], ['mo4', '甜點師白袍'], ['mo5', '聖誕毛衣'], ['mo10', '萬聖節小魔女／小巫師']];
 const outfitName = id => (OUTFITS.find(o => o[0] === id) || [id, id])[1];
-const LV_EXP = [0, 40, 110, 210, 340, 500, 700], lvOf = exp => LV_EXP.filter(e => (exp || 0) >= e).length;
+// same as the game: saves with xs 2 use the 2026-12-25 level curve, older ones the old one
+const LV_EXP = [0, 40, 110, 260, 600, 1200, 2200], LV_EXP_OLD = [0, 40, 110, 210, 340, 500, 700], lvOf = (exp, xs) => (xs === 2 ? LV_EXP : LV_EXP_OLD).filter(e => (exp || 0) >= e).length;
 const ROLE = { cook: '煮飯', server: '上收餐', cashier: '櫃檯', feeder: '餵食', sitter: '逗貓', server2: '庭院送餐' };
 const SHOP = { 1: '暖陽貓閣', 2: '貓咪庭院' };
 const STAFF_NAME = { 1: { cook: '阿杰', server: '小美', cashier: '阿哲', feeder: '小芸', sitter: '阿凱' }, 2: { cook: '阿翔', server: '小葵', cashier: '阿德', feeder: '小綠', sitter: '阿樂', server2: '小柔' } }; // 沒面試過的員工用遊戲預設的名字
@@ -312,7 +313,7 @@ async function openProg(p) {
   // 現在所在的店，資料直接在存檔最外層；其他店在 shops 裡
   const shops = (g.owned || [1]).map(id => id === g.at ? g : { ...(g.shops || {})[id], at: id });
   const shopHtml = (g.owned || [1]).map((id, i) => { const s = shops[i] || {};
-    return line((SHOP[id] || '分店 ' + id) + (id === g.at ? '（現在在這）' : ''), `Lv.${lvOf(s.exp)}・桌子 ${num(s.tables)} 張・擴建 ${num(s.expand)} 次・傢俱 ${num((s.furn || []).length)} 件・貓 ${num((s.duty || []).length)} 隻<br>員工：${(s.staff || []).map(r => esc((s.hired && s.hired[r] && s.hired[r].name) || (STAFF_NAME[id] || {})[r] || '') + '（' + (ROLE[r] || r) + '）').join('、') || '還沒雇人'}`); }).join('');
+    return line((SHOP[id] || '分店 ' + id) + (id === g.at ? '（現在在這）' : ''), `Lv.${lvOf(s.exp, g.xs)}・桌子 ${num(s.tables)} 張・擴建 ${num(s.expand)} 次・傢俱 ${num((s.furn || []).length)} 件・貓 ${num((s.duty || []).length)} 隻<br>員工：${(s.staff || []).map(r => esc((s.hired && s.hired[r] && s.hired[r].name) || (STAFF_NAME[id] || {})[r] || '') + '（' + (ROLE[r] || r) + '）').join('、') || '還沒雇人'}`); }).join('');
   $('progBody').innerHTML = `<div class="tbl"><table style="white-space:normal">
     ${line('店名／店長', `${esc(g.shopName)}／${esc(g.mgrName)}`)}${line('第幾天', `第 ${num(g.day)} 天`)}
     ${line('現金', yen(g.cash) + (g.debt ? `（欠款 ${yen(g.debt)}）` : ''))}${line('累計營收', yen(g.earned))}${line('粉絲', num(g.fans))}
