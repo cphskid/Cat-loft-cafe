@@ -7,6 +7,10 @@
 //   畫面左上角有一個火花，每天第一次是灰的，點一下就亮起來，顯示「連續 N 天」。點亮火花會一起簽到領獎勵（同一張卡）。
 //   漏掉一天：守火貓幫你守住一次，連勝不斷；用掉之後再連續點亮 7 天守火貓才回來。漏掉兩天以上就從 1 天重新開始。
 //   存在 G.streak = { n, best, last, days, guard }（「我的紀錄」也看這個），一樣用真實世界的日期。
+// 📆 每月簽到日曆（Chuck 2026-12-25「日曆一整個月，一個月會換一次，顯示今天哪一天，今天有上線就可以簽到，其他沒有的就會顯示沒有上線」）：
+//   放在「每日簽到」app 最上面，用真實世界的月份，每個月自動換新的一張；簽過的日子蓋 🐾，過去沒簽到的日子寫「沒上線」，今天那格點一下就簽到。
+//   簽到還是一天一次：日曆、七天獎勵、火花是同一個簽到，不用簽兩次。可以按 ‹ › 翻回之前的月份看。
+//   存在 G.sign.m = { 'YYYY-MM': 這個月簽到的日子（第 1 位 = 1 號）}；日曆之前的存檔用 sign.last 和連勝火花的天數補回最近的日子。
 // 用到 index.html 的全域：G、S、started、closeChoose、saveProgress、toast、sfx、yen、gainExp、CHARMS、renderPhone、$。
 (function () {
   const pad = n => String(n).padStart(2, '0');
@@ -40,6 +44,51 @@
       }
     }
   }
+  // ---------- 📆 每月簽到日曆 ----------
+  const ymKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  const parse = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+  // the month bits, filled in once on a save from before the calendar: the last sign-in and the days of the flame streak that ended on it
+  function marks() {
+    const sg = st();
+    if (sg.m) return sg.m;
+    const m = {}, put = t => { if (!t) return; const d = parse(t), k = ymKey(d); m[k] = (m[k] || 0) | (1 << (d.getDate() - 1)); };
+    put(sg.last);
+    const f = G.streak;
+    if (f && f.last && f.n > 0) { const d = parse(f.last); for (let i = 0; i < Math.min(f.n, 400); i++) { put(ymd(d)); d.setDate(d.getDate() - 1); } }
+    both(g => { g.sign = { ...(g.sign || { n: 0, last: '' }), m: { ...m } }; });
+    return st().m;
+  }
+  const signed = (d, m = marks()) => !!((m[ymKey(d)] || 0) & (1 << (d.getDate() - 1)));
+  // add today to the month bits of g.sign (keeps the last 60 months)
+  const markToday = sg => { const d = new Date(), k = ymKey(d), m = { ...(sg.m || {}) }; m[k] = (m[k] || 0) | (1 << (d.getDate() - 1));
+    const keys = Object.keys(m).sort(); while (keys.length > 60) delete m[keys.shift()]; return m; };
+  let calOff = 0; // 0 = this month, 1 = last month ...
+  const firstMonth = () => { const ks = Object.keys(marks()).sort(); return ks[0] || ymKey(new Date()); };
+  // the first day we know of: days before it stay plain instead of 沒上線 (the player hadn't started yet, or it was before the calendar)
+  const firstDay = () => { const m = marks(), k = Object.keys(m).sort()[0]; if (!k) return today(); const v = m[k]; let d = 1; while (!(v & (1 << (d - 1)))) d++; return `${k}-${pad(d)}`; };
+  function calendar() {
+    const now = new Date(), m = marks(), base = new Date(now.getFullYear(), now.getMonth() - calOff, 1);
+    const y = base.getFullYear(), mo = base.getMonth(), days = new Date(y, mo + 1, 0).getDate(), lead = base.getDay();
+    const tY = today(), t0 = firstDay(), canBack = ymKey(base) > firstMonth() && calOff < 24;
+    let got = 0, miss = 0, cells = '';
+    for (let i = 0; i < lead; i++) cells += '<div class="cald blank"></div>';
+    for (let d = 1; d <= days; d++) {
+      const day = new Date(y, mo, d), t = ymd(day), on = signed(day, m);
+      if (t === tY) {
+        if (on) { got++; cells += `<div class="cald today got"><span class="dn">${d}</span><span class="ck">🐾</span></div>`; }
+        else if (!can()) cells += `<div class="cald today"><span class="dn">${d}</span></div>`;
+        else cells += `<button class="cald today" id="calToday" aria-label="今天 ${mo + 1} 月 ${d} 日，點一下簽到"><span class="dn">${d}</span><span class="tg">簽到</span></button>`;
+      } else if (t < t0) cells += `<div class="cald fut"><span class="dn">${d}</span></div>`;
+      else if (t < tY) {
+        if (on) { got++; cells += `<div class="cald got" aria-label="${d} 日 有簽到"><span class="dn">${d}</span><span class="ck">🐾</span></div>`; }
+        else { miss++; cells += `<div class="cald miss" aria-label="${d} 日 沒有上線"><span class="dn">${d}</span><span class="no">沒上線</span></div>`; }
+      } else cells += `<div class="cald fut"><span class="dn">${d}</span></div>`;
+    }
+    const sum = calOff ? `${mo + 1} 月簽到 ${got} 天${miss ? `・沒上線 ${miss} 天` : ""}` : `這個月已經簽到 ${got} 天${miss ? `・沒上線 ${miss} 天` : ''}・還有 ${days - now.getDate()} 天`;
+    return `<div class="signcal"><div class="calhd"><button id="calPrev" ${canBack ? '' : 'disabled'} aria-label="上個月">‹</button><b>${y} 年 ${mo + 1} 月</b><button id="calNext" ${calOff ? '' : 'disabled'} aria-label="下個月">›</button></div>
+      <div class="calg">${['日', '一', '二', '三', '四', '五', '六'].map((w, i) => `<div class="calw${i % 6 ? '' : ' we'}">${w}</div>`).join('')}${cells}</div><div class="calsum">${sum}</div></div>`;
+  }
+
   const pos = () => { const n = st().n; return { k: n % 7, r: Math.floor(n / 7) }; };
 
   // the 7 squares of this round; `got` = already signed, `now` = the one to take today
@@ -89,8 +138,9 @@
   function claim() {
     if (!can()) return null;
     const { k, r } = pos(), R = reward(k, r);
-    R.give(G, true); if (S && S.startG) { R.give(S.startG, false); S.startG.sign = { n: st().n + 1, last: today() }; }
-    G.sign = { n: st().n + 1, last: today() };
+    const m = markToday({ m: marks() });
+    R.give(G, true); if (S && S.startG) { R.give(S.startG, false); S.startG.sign = { n: st().n + 1, last: today(), m: { ...m } }; }
+    G.sign = { n: st().n + 1, last: today(), m };
     const fire = light();
     saveProgress(); sfx(k === 6 ? 'badge' : 'wallet');
     return { k, R, fire };
@@ -99,11 +149,16 @@
 
   // ---------- phone app ----------
   function page() {
-    return grid() + `<div class="row" style="margin:8px 0 0;justify-content:center">${can() ? '<button class="primary" id="signGo">今天簽到</button>' : '<button disabled>今天簽到過了，明天再來</button>'}</div>` + note();
+    return calendar() + '<p class="kh" style="margin-top:0">七天簽到獎勵</p>' + grid() + `<div class="row" style="margin:8px 0 0;justify-content:center">${can() ? '<button class="primary" id="signGo">今天簽到</button>' : '<button disabled>今天簽到過了，明天再來</button>'}</div>` + note();
   }
   function bind(sc) {
-    const b = sc.querySelector('#signGo'); if (!b) return;
-    b.onclick = () => { const got = claim(); if (got) { toast(doneText(got)); if (got.fire) toast(`🔥 火花點亮了！連續 ${got.fire.n} 天`); } renderPhone(); };
+    const pv = sc.querySelector('#calPrev'), nx = sc.querySelector('#calNext');
+    if (pv) pv.onclick = () => { calOff++; renderPhone(); };
+    if (nx) nx.onclick = () => { calOff = Math.max(0, calOff - 1); renderPhone(); };
+    const b = sc.querySelector('#signGo'), c = sc.querySelector('#calToday');
+    if (c && b) c.onclick = () => b.click();
+    if (!b) return;
+    b.onclick = () => { calOff = 0; const got = claim(); if (got) { toast(doneText(got)); if (got.fire) toast(`🔥 火花點亮了！連續 ${got.fire.n} 天`); } renderPhone(); };
   }
   const sub = () => can() ? '今天還沒簽到！' : `已簽到 ${st().n} 天`;
 
@@ -161,5 +216,5 @@
   setInterval(paint, 3000);
   const wait = setInterval(() => { if (started) { clearInterval(wait); paint(); setTimeout(offer, 6000); } }, 2000);
 
-  window.CHECKIN = { page, bind, sub, can, lit, light, paint, card };
+  window.CHECKIN = { page, bind, calendar, sub, can, lit, light, paint, card };
 })();

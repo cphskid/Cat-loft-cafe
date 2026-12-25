@@ -87,6 +87,15 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .app-ic .ico .badge.sm{top:3px;right:3px;z-index:1;color:#fff}
 .app-ic span{font-size:13px;color:var(--ink);font-weight:700}
 .app-ic small{font-size:11px;color:var(--muted)}
+.app-ic.lock{opacity:.75}
+.app-ic.lock .ico{background:#B9B4AE!important;box-shadow:none}
+.app-ic.lock .ico img{filter:grayscale(1) brightness(1.05)}
+.app-ic.lock span:not(.ico):not(.lk){color:var(--muted)}
+.app-ic .ico .lk{position:absolute;right:1px;bottom:0;z-index:1;font-size:18px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.gtabs button.lock{color:var(--muted);filter:grayscale(1);opacity:.7}
+.gtabs button.lock small{margin-left:4px;font-size:11px}
+.phone{position:relative}
+.phone .ptoast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;width:max-content;max-width:86%;text-align:center;background:rgba(74,52,38,.92);color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.5;box-shadow:0 6px 16px rgba(60,40,30,.3);pointer-events:none}
 .item{background:rgba(255,255,255,.92)}
 .screen.home>p{background:rgba(253,251,247,.85);margin:0 12px 12px!important;border-radius:10px;padding:6px 10px!important}
 .gtabs{display:flex;flex-shrink:0;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -145,6 +154,29 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .signd.got{opacity:.5}
 .signd.got i{position:absolute;top:2px;right:6px;font-style:normal;color:var(--good);font-weight:700}
 .signd.now{border:2px solid #E0A040;background:#FFF6E3;opacity:1}
+/* 每月簽到日曆 (checkin.js) */
+.signcal{margin:4px 0 10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.calhd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.calhd b{font-size:16px;color:var(--wood-d)}
+.calhd button{min-width:34px;padding:2px 8px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.calw{font-size:11px;color:var(--muted);text-align:center;font-weight:700}
+.calw.we{color:#C0714F}
+.cald{position:relative;min-height:44px;border-radius:8px;background:#FAF6EF;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:2px 1px;font-size:12px;line-height:1.1}
+.cald.blank{background:none}
+.cald .dn{font-weight:700;color:var(--ink)}
+.cald .ck{font-size:18px;margin-top:2px}
+.cald .no{font-size:9.5px;color:#A89C8C;margin-top:4px}
+.cald.got{background:#E7F2DF}
+.cald.miss{background:#F1EEEA}
+.cald.miss .dn{color:#A89C8C}
+.cald.fut .dn{color:#B9AFA2;font-weight:400}
+.cald.today{outline:2px solid #E0A040;background:#FFF6E3}
+.cald.today .tg{font-size:9.5px;color:#C27A1E;font-weight:700;margin-top:3px}
+button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s ease-in-out infinite}
+@keyframes calpulse{50%{outline-color:#F3C77E}}
+@media (prefers-reduced-motion:reduce){button.cald.today{animation:none}}
+.calsum{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
 /* 每日連勝火花 (checkin.js) */
 .hudrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%}
 .hudrow .hudbar{white-space:nowrap}
@@ -361,7 +393,7 @@ function updateCam(dt) {
     return;
   }
   const hv = h - (S && S.edit && window.DECO ? DECO.barH() : 0); // 佈置: keep the floor above its tool bar
-  const s = viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = H - vh;
+  const s = S && S.edit && window.DECO ? DECO.scale(w, hv) : viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = H - vh;
   const m = S && S.mgr, follow = m && m.floor === S.view && !DRAG.moved && performance.now() > CAM.hold && !S.edit;
   const k = CAM.snap ? 1 : Math.min(1, dt * 5);
   if (maxX <= 0) CAM.x = maxX / 2;
@@ -415,7 +447,17 @@ const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果'
 const dishHere = d => !MENU[d].shop || MENU[d].shop === (G ? G.at : 1); // sold in the shop you are in
 const DISHES = Object.keys(MENU);
 // shop level: experience needed to reach Lv.2, Lv.3 ... (customers' stars, perfect bakes, petting cats, each closed day)
-const LV_EXP = [0, 40, 110, 210, 340, 500, 700];
+// 2026-12-25 (Chuck: 目標一下子就達成了): Lv.4 and up take longer; Lv.2 and Lv.3 are where they were, so days 1-3 feel the same.
+// Saves from before (no G.xs) have their exp moved onto the new scale once (xpUp), so nobody drops a level.
+const LV_EXP = [0, 40, 110, 260, 600, 1200, 2200];
+const LV_EXP_OLD = [0, 40, 110, 210, 340, 500, 700], XP_SCALE = 2;
+function xpUp(e, xs) {
+  if (xs === XP_SCALE) return e;
+  const O = LV_EXP_OLD, N = LV_EXP, top = O.length - 1;
+  if (e >= O[top]) return N[top] + (e - O[top]);
+  let l = 0; while (e >= O[l + 1]) l++;
+  return Math.floor(N[l] + (e - O[l]) / (O[l + 1] - O[l]) * (N[l + 1] - N[l]));
+}
 const MAX_LV = LV_EXP.length;
 // furniture unlocked by shop level, bought in the phone shop
 const FURN = {
@@ -586,8 +628,8 @@ let TABLE_POS = [{ x: 672, y: 524 }, { x: 790, y: 528 }, { x: 785, y: 594 }, { x
 const TABLE_PRICE = 150; let MAX_TABLES = TABLE_POS.length;
 // expanding the shop: each step needs a shop level and money, and makes room for more guests
 let EXPANSIONS = [
-  { lv: 3, price: 1500, name: '一樓座位區加大', desc: '1F 多一張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 700, y: 522 }, { x: 800, y: 524 }], flow: 1.2 },
-  { lv: 5, price: 4000, name: '打通隔壁、門口掛大招牌', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊、排隊不容易滿，客人上門速度 ×1.45', cushions: [{ x: 640, y: 596 }, { x: 836, y: 598 }], flow: 1.45 },
+  { lv: 3, price: 4000, name: '一樓座位區加大', desc: '1F 多一張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 700, y: 522 }, { x: 800, y: 524 }], flow: 1.2 },
+  { lv: 5, price: 15000, name: '打通隔壁、門口掛大招牌', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊、排隊不容易滿，客人上門速度 ×1.45', cushions: [{ x: 640, y: 596 }, { x: 836, y: 598 }], flow: 1.45 },
 ];
 let TABLE_CAPS = [5, 6, 8]; // how many tables fit before / after each expansion
 const maxTables = () => TABLE_CAPS[G.expand] || MAX_TABLES;
@@ -820,8 +862,8 @@ const LAYOUTS = {
        TABLE_POS: [{ x: 720, y: 526 }, { x: 860, y: 526 }, { x: 1272, y: 526 }, { x: 1400, y: 526 }, { x: 720, y: 596 }, { x: 860, y: 596 }, { x: 1272, y: 596 }, { x: 1400, y: 596 }, { x: 1000, y: 526 }, { x: 1000, y: 596 }],
        MAX_TABLES: 10, TABLE_CAPS: [6, 8, 10],
        EXPANSIONS: [
-         { lv: 3, price: 30000, name: '庭院鋪上石板步道', desc: '1F 再多 2 張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 1290, y: 600 }, { x: 680, y: 600 }], flow: 1.2 },
-         { lv: 5, price: 80000, name: '庭院搭起木頭涼棚、掛上燈串', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊，客人上門速度 ×1.45', cushions: [{ x: 900, y: 600 }, { x: 1120, y: 600 }], flow: 1.45 },
+         { lv: 3, price: 60000, name: '庭院鋪上石板步道', desc: '1F 再多 2 張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 1290, y: 600 }, { x: 680, y: 600 }], flow: 1.2 },
+         { lv: 5, price: 150000, name: '庭院搭起木頭涼棚、掛上燈串', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊，客人上門速度 ×1.45', cushions: [{ x: 900, y: 600 }, { x: 1120, y: 600 }], flow: 1.45 },
        ],
        CUSHION_POS: [{ x: 680, y: 546 }, { x: 790, y: 586 }, { x: 900, y: 546 }, { x: 1010, y: 586 }],
        BEDS: {},
@@ -1093,6 +1135,20 @@ const OUTFITS = [
   { id: 'mo10', ev: 'halloween', name: '萬聖節小魔女', nameM: '萬聖節小巫師', desc: '尖尖的魔女帽、紫色蝙蝠洋裝、小斗篷和橘黑條紋襪', descM: '尖尖的巫師帽、紫色蝙蝠外套和小斗篷', price: 36000, lv: 1, spr: 'mo10', hat: true },
 ];
 const outfitOf = id => OUTFITS.find(o => o.id === id) || OUTFITS[0];
+// ---- 2026-12-25 漲價 (Chuck: 東西價格買貴一點好了，員工的不變): things you buy cost more the higher the level they unlock at.
+// Lv.1-2 stay about where they were (days 1-3 unchanged). Staff wages, ingredients and the shops themselves are not touched.
+const PRICE_UP = [1, 1, 1.5, 2, 3, 5, 7, 10]; // by the item's unlock level
+const niceYen = n => n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10;
+(function raisePrices() {
+  const up = (o, mul) => { if (!(o.price > 0)) return; o.price0 = o.price; o.price = niceYen(o.price * mul); };
+  for (const T of [FURN, DECOR, TOOLS]) for (const o of Object.values(T)) up(o, PRICE_UP[o.lv] || 1);
+  for (const o of Object.values(TOYS)) up(o, 1.5);
+  for (const o of Object.values(CHARMS)) if (!o.ev) up(o, 1.5); // event charms keep their price
+  for (const o of OUTFITS) if (!o.ev) up(o, 1.5);
+  for (const o of Object.values(CAT_DEFS)) if (!o.real && !o.honmei) up(o, PRICE_UP[o.lv] || 1);
+})();
+// each extra table costs more than the one before (5th ×1, 6th ×2 …)
+const tablePrice = () => TABLE_PRICE * Math.max(1, G.tables - 3);
 // ---- 客人圖鑑: everyone who has visited, by rarity. Rarer guests come once the shop is bigger, tip and bring fans.
 const GUEST_DEX = [
   { id: 'c1', r: 0, name: '背包大學生', desc: '下課就來寫報告，一坐就是一下午' },
@@ -1166,7 +1222,7 @@ function freshG() {
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
            exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
-           at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {} };
+           at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
@@ -1328,7 +1384,14 @@ const DAILY = [
 function pickDaily() {
   let seed = G.day * 7919 % 9973; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const pool = DAILY.slice(), out = [];
-  while (out.length < 3) { const d = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push({ id: d.id, n: Math.round(d.n * (d.n > 1 ? 1 + Math.min(G.day, 20) * .05 : 1)), cash: 60 + out.length * 20, exp: 8, done: false, got: false }); }
+  while (out.length < 3) {
+    const d = pool.splice(Math.floor(rnd() * pool.length), 1)[0], n0 = Math.round(d.n * (d.n > 1 ? 1 + Math.min(G.day, 20) * .05 : 1));
+    // 2026-12-25: from day 4, quests that count customers or money aim a bit above what the shop did yesterday (G.qy), so a big shop
+    // isn't done by lunch; the cash reward grows with the target (up to ×5)
+    const y = G.day > 3 && G.qy ? G.qy[d.id] || 0 : 0;
+    const n = d.id === 'earn' ? Math.max(n0, Math.round(y * 1.1 / 100) * 100) : Math.max(n0, Math.round(y * 1.1));
+    out.push({ id: d.id, n, cash: Math.round((60 + out.length * 20) * clamp(n / n0, 1, 5) / 10) * 10, exp: 8, done: false, got: false });
+  }
   return out;
 }
 function checkDaily() {
@@ -1343,7 +1406,7 @@ function claimDaily(i) {
 const PROMOS = [
   { id: 'flyer',  name: '在巷口發傳單',  icon: '📄', cost: 40,  lv: 1, mul: 1.25, fans: 1, desc: '今天上門的客人多 25%' },
   { id: 'sample', name: '門口試吃活動',  icon: '🍪', cost: 0,   lv: 2, mul: 1.2,  fans: 2, desc: '拿展示櫃 3 份點心請路人試吃，今天客人多 20%' },
-  { id: 'paper',  name: '社區報紙廣告',  icon: '📰', cost: 150, lv: 3, mul: 1.5,  fans: 4, desc: '今天上門的客人多 50%' },
+  { id: 'paper',  name: '社區報紙廣告',  icon: '📰', cost: 300, lv: 3, mul: 1.5,  fans: 4, desc: '今天上門的客人多 50%' },
 ];
 function doPromo(id) {
   const P = PROMOS.find(p => p.id === id); if (!P || S.promos[id] || P.lv > shopLv()) return;
@@ -1526,12 +1589,20 @@ const BADGES = [
   { id: 'rehome',  icon: '💌', name: '幸福的新家', desc: '送養一隻貓到愛牠的新家',     ok: () => G.stats.rehome >= 1 },
   { id: 'stray',   icon: '🐈', name: '庭院的新朋友', desc: '收編一隻庭院的流浪貓',     ok: () => G.stats.stray >= 1 },
   { id: 'harvest', icon: '🥕', name: '頂樓小農夫', desc: '在頂樓菜園收成 10 次',        ok: () => G.stats.harvest >= 10 },
+  // 後期目標 (2026-12-25)
+  { id: 'land2',   icon: '🌳', name: '連鎖名店',   desc: '累計營收 ¥1,000,000',         ok: () => G.earned >= 1e6 },
+  { id: 'earn10m', icon: '👑', name: '貓咪咖啡帝國', desc: '累計營收 ¥10,000,000',      ok: () => G.earned >= 1e7 },
+  { id: 'rich3',   icon: '💎', name: '百萬富翁',   desc: '現金到 ¥1,000,000',            ok: () => G.cash >= 1e6 },
+  { id: 'fans5000', icon: '🎉', name: '大明星咖啡廳', desc: '粉絲到 5,000',             ok: () => G.fans >= 5000 },
+  { id: 'v5000',   icon: '🎡', name: '門庭若市',   desc: '累計接待 5,000 位客人',        ok: () => G.stats.guests >= 5000 },
+  { id: 'day200',  icon: '🎂', name: '兩百天紀念', desc: '撐過 200 天',                  ok: () => G.day >= 201 },
+  { id: 'lv7all',  icon: '🏯', name: '三店滿級',   desc: '三家店都升到 Lv.7',            ok: () => [1, 2, 3].every(id => G.owned.includes(id) && shopLv(shopRec(id).exp) >= MAX_LV) },
 ];
 // Chuck 2026-10-31「獲得一個徽章可以領取相對的現金」: harder badges pay more; taken in the phone 徽章 app (G.bpaid).
 // Badges earned before this also wait there to be taken.
 const BADGE_TIER = {
-  4: ['seenall', 'gall', 'gSSR', 'catSSR', 'b9999', 'cat100', 'dressall', 'shop3', 'day100', 'fans1000', 'v1000'],
-  3: ['gourmet', 'land', 'cat30', 'seen150', 'catSR', 'b1000', 'b400', 'gSR', 'rev500', 'shop2', 'day30', 'chef50'],
+  4: ['seenall', 'gall', 'gSSR', 'catSSR', 'b9999', 'cat100', 'dressall', 'shop3', 'day100', 'fans1000', 'v1000', 'earn10m', 'rich3', 'day200', 'lv7all'],
+  3: ['land2', 'fans5000', 'v5000', 'gourmet', 'land', 'cat30', 'seen150', 'catSR', 'b1000', 'b400', 'gSR', 'rev500', 'shop2', 'day30', 'chef50'],
   2: ['chef', 'change', 'family', 'team', 'fans', 'promo', 'week', 'clowder', 'cat10', 'seen50', 'catR', 'soul', 'friends5', 'fed50', 'g10', 'gR', 'regular', 'v100',
       'tips', 'rev100', 'fans200', 'lv3', 'lv5', 'expand2', 'rich2', 'change50', 'gamer', 'gamer60', 'dress3', 'harvest', 'fullhouse'],
 };
@@ -4788,6 +4859,18 @@ const PHONE_GROUPS = [ // [App 名稱, 裡面的分頁, 首頁小字, 首頁圖�
   ['任務', ['daily', 'sign', 'badge'], '任務・簽到・徽章'], ['我的店', ['myshop', 'map', 'music'], '擴建・分店・音樂'], ['行銷', ['promo', 'collab'], '宣傳・聯名'], ['喵錢包', ['wallet', 'bank'], '借錢・銀行'],
   ['圖鑑', ['guests', 'review', 'record'], '客人・評論・紀錄'], ['社群', ['friend', 'rank', 'quiz'], '好友・排行・測驗'], ['小遊戲', ['game']], ['設定', ['settings', 'save'], '設定・存檔碼'],
 ];
+// 新手先用基本的 App，其他的到店鋪等級才開放（Chuck 2026-12-25）。沒寫的 App 一開始就能用。
+// 看的是所有分店裡最高的等級；玩到第 8 天以後全部開放，老玩家不會被收回已經在用的功能。
+const APP_LV = { phone: 2, ig: 2, music: 2, badge: 2, guests: 2, review: 2, game: 2, photo: 3, promo: 3, rank: 3, record: 3, bank: 3, friend: 4, collab: 4, map: 4 };
+const APP_OPEN_DAY = 8;
+const appNeed = id => G.day >= APP_OPEN_DAY ? 0 : (APP_LV[id] || 0);
+const appOpen = id => appNeed(id) <= topLv();
+const appLockTag = id => `店鋪 Lv.${appNeed(id)} 開放`;
+function appLockToast(id) { // the game's toasts sit under the phone, so this note shows on the phone screen itself
+  sfx('ui_click'); const sc = $('phoneScreen'); const ph = sc.parentElement; ph.querySelectorAll('.ptoast').forEach(e => e.remove());
+  const d = document.createElement('div'); d.className = 'ptoast'; d.innerHTML = `🔒 <b>${appLockTag(id)}</b><br>現在是 Lv.${topLv()}，多接客人、拿好評就會升級！`;
+  ph.appendChild(d); setTimeout(() => d.remove(), 2600);
+}
 let PHONE_AVAIL = null; // ids shown on the home screen last time (some apps only exist when online)
 function phoneGroups(apps) {
   const by = Object.fromEntries(apps.map(a => [a[0], a])), used = new Set(), out = [];
@@ -4800,6 +4883,8 @@ function groupOf(id, titles) {
   const ids = g[1].filter(x => x === id || (PHONE_AVAIL ? PHONE_AVAIL.includes(x) : titles[x]));
   return ids.length > 1 ? { name: g[0], ids } : null;
 }
+const APP_NAMES = { phone: '電話', ig: '喵IG', music: '喵音樂', badge: '徽章', guests: '客人圖鑑', review: '喵評論', game: '小遊戲', photo: '喵喵寫真館', promo: '喵喵宣傳', rank: '排行榜', record: '我的紀錄', bank: '喵喵銀行', friend: '好友', collab: '聯名合作', map: '分店地圖' };
+const newApps = l => G.day >= APP_OPEN_DAY ? [] : Object.keys(APP_LV).filter(id => APP_LV[id] === l && (!PHONE_AVAIL || PHONE_AVAIL.includes(id))).map(id => APP_NAMES[id]);
 const appBadge = id => !!((id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
 // a one-time note for players who knew the old phone; new players (day 1) never see it
 const PHV_KEY = 'catloft-phone-v2';
@@ -4832,13 +4917,15 @@ function renderPhone() {
     if (window.CatFeedback && CLOUD.sb) apps.push(['report', '問題回報', FB.unread ? `${FB.unread} 則新回覆` : '壞掉了・想法', '#9A7FB0', '💬']);
     PHONE_AVAIL = apps.map(a => a[0]);
     h += `<div class="ahead"><h3>店長手機</h3><button id="pClose">關閉</button></div>` + phoneNewsCard() + `<div class="apps">` +
-      phoneGroups(apps).map(g => { const a = g.apps[0], hot = g.apps.find(x => appBadge(x[0])); // a group with something new shows that app's own line (e.g. 「2 則新公告」)
+      phoneGroups(apps).map(g => { const open = g.apps.filter(x => appOpen(x[0])), a = open[0] || g.apps.reduce((m, x) => appNeed(x[0]) < appNeed(m[0]) ? x : m), hot = open.find(x => appBadge(x[0])); // a group with something new shows that app's own line (e.g. 「2 則新公告」)
+        if (!open.length) return `<button class="app-ic lock" data-app="${a[0]}" data-lock="1"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()"><span class="lk">🔒</span></span><span>${g.name}</span><small>${appLockTag(a[0])}</small></button>`; // not reached yet: grey icon + the level it opens at
         return `<button class="app-ic" data-app="${a[0]}"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()">${hot ? '<span class="badge sm">!</span>' : ''}</span><span>${g.name}</span><small>${g.apps.length > 1 ? (hot && hot[2]) || g.sub : a[2]}</small></button>`; }).join('') + '</div>';
   } else {
     const titles = { report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館' };
     const grp = groupOf(phoneApp, titles);
     h += `<div class="ahead"><button id="pBack">‹ 返回</button><h3>${grp ? grp.name : titles[phoneApp]}</h3><button id="pClose">關閉</button></div>` +
-      (grp ? `<div class="gtabs">${grp.ids.map(id => `<button class="${id === phoneApp ? 'on' : ''}" data-app="${id}">${titles[id] || id}${id !== phoneApp && appBadge(id) ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>` : '') + `<div class="abody">`;
+      (grp ? `<div class="gtabs">${grp.ids.map(id => id !== phoneApp && !appOpen(id) ? `<button class="lock" data-app="${id}" data-lock="1">🔒 ${titles[id] || id}<small>Lv.${appNeed(id)}</small></button>`
+        : `<button class="${id === phoneApp ? 'on' : ''}" data-app="${id}">${titles[id] || id}${id !== phoneApp && appBadge(id) ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>` : '') + `<div class="abody">`;
     if (phoneApp === 'menu') {
       const rows = unlockedDishes().map(d => [d, MENU[d].name, baseOf(d)]).concat([['loft', '2F 吸貓入場費', baseOf('loft')], ['beans', '咖啡豆（一包）', baseOf('beans')], ['treat', '貓咪肉泥（一條）', baseOf('treat')]]);
       if (G.at === 2) h += `<p class="muted">貓咪庭院是大店，基準價是暖陽貓閣的 1.5 倍。</p>`;
@@ -4876,8 +4963,8 @@ function renderPhone() {
           for (const id of inCat(furnCat)) {
             if (id === 'table') {
               const full = G.tables >= maxTables();
-              h += `<div class="item"><div class="top"><span class="nm"><img class="thumb" src="assets/table.webp" alt="" onerror="this.remove()">原木矮桌＋坐墊</span><b>${yen(cost(TABLE_PRICE))}</b></div><div class="sub">1F 多一個座位，客人比較不用等空桌・目前 ${G.tables}/${maxTables()} 張${G.expand < EXPANSIONS.length ? `（擴大店面後可以放 ${TABLE_CAPS[G.expand + 1]} 張）` : ''}${G.at === 2 ? '・第 3、4、7、8 張在庭院，下雨天不能坐' : ''}</div>
-                <div class="row" style="margin:0">${full ? '<button disabled>店裡放不下了</button>' : btn('table', cost(TABLE_PRICE))}</div></div>`;
+              h += `<div class="item"><div class="top"><span class="nm"><img class="thumb" src="assets/table.webp" alt="" onerror="this.remove()">原木矮桌＋坐墊</span><b>${yen(cost(tablePrice()))}</b></div><div class="sub">1F 多一個座位，客人比較不用等空桌・目前 ${G.tables}/${maxTables()} 張${G.expand < EXPANSIONS.length ? `（擴大店面後可以放 ${TABLE_CAPS[G.expand + 1]} 張）` : ''}${G.at === 2 ? '・第 3、4、7、8 張在庭院，下雨天不能坐' : ''}</div>
+                <div class="row" style="margin:0">${full ? '<button disabled>店裡放不下了</button>' : btn('table', cost(tablePrice()))}</div></div>`;
             } else if (id.startsWith('d:')) {
               const d = id.slice(2), D = DECOR[d], n = (G.decos || {})[d] || 0, locked = D.lv > shopLv();
               h += `<div class="item${locked ? ' locked' : ''}"><div class="top"><span class="nm"><img class="thumb" src="assets/fx_${d}.webp" alt="" onerror="this.remove()">${locked ? '🔒 ' : ''}${D.name}<span class="newtag">新</span></span><b>${yen(cost(D.price))}</b></div><div class="sub">${D.desc}・已經有 ${n}/${DECO_MAX} 件</div>
@@ -5150,7 +5237,7 @@ function renderPhone() {
   if (phoneApp === 'photo') PHOTO.bind(sc);
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
-  sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
+  sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
   sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; renderPhone(); });
   sc.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ui.split(':'); UI[k] = v; saveUi(); applyUi(); renderPhone(); });
   const q = s => sc.querySelector(s);
@@ -5298,7 +5385,7 @@ function buy(id, credit) {
   let name, price;
   if (id === 'table') {
     if (G.tables >= maxTables()) return;
-    name = '原木矮桌'; price = TABLE_PRICE;
+    name = '原木矮桌'; price = tablePrice();
     G.tables++; const p = TABLE_POS[G.tables - 1]; S.tables.push({ ...p, cust: null, dirty: false, busy: false, out: isOut(p) });
   } else if (FURN[id]) {
     if (ownF(id) || FURN[id].lv > shopLv()) return;
@@ -5399,7 +5486,7 @@ function decodeSave(code) {
       tables: clamp(Math.floor(num(s.tables, 4)), 4, L.MAX_TABLES), expand: clamp(Math.floor(num(s.expand, 0)), 0, L.EXPANSIONS.length),
       staff: Array.isArray(s.staff) ? [...new Set(s.staff.filter(validKey))] : [],
       hired: Object.fromEntries(Object.keys(s.hired || {}).filter(r => validKey(r) && IV_A[s.hired[r]?.tier]).map(r => [r, { name: cleanName(s.hired[r].name, ROLES[roleOf(r)].name, 6), tier: s.hired[r].tier }])),
-      exp: Math.max(0, Math.floor(num(s.exp, 0))),
+      exp: xpUp(Math.max(0, Math.floor(num(s.exp, 0))), o.xs),
       furn: Array.isArray(s.furn) ? [...new Set(s.furn.filter(x => FURN[x] || (TOOLS[x] && TOOLS[x].keep)))] : [],
       keep: Object.fromEntries(DISHES.map(d => [d, Math.max(0, Math.floor(num(s.keep?.[d], 0)))])),
       shopName: cleanName(s.shopName, SHOP_DEFS[id].name, 10),
@@ -5418,7 +5505,8 @@ function decodeSave(code) {
     shops: Object.fromEntries(owned.filter(id => id !== at).map(id => [id, readShop(o.shops?.[id], id)])),
     nextShop: owned.includes(o.nextShop) && o.nextShop !== at ? o.nextShop : 0,
     stray: o.stray && CAT_DEFS[o.stray.id] ? { id: o.stray.id, feeds: clamp(Math.floor(num(o.stray.feeds, 0)), 0, 3), last: Math.max(0, Math.floor(num(o.stray.last, 0))) } : null,
-    earned: Math.max(0, num(o.earned, 0)),
+    earned: Math.max(0, num(o.earned, 0)), xs: XP_SCALE,
+    qy: o.qy && typeof o.qy === 'object' ? Object.fromEntries(['serve', 'five', 'loft', 'review', 'earn'].map(k => [k, Math.max(0, Math.floor(num(o.qy[k], 0)))])) : null,
     made: o.made && typeof o.made === 'object' ? Object.fromEntries(DISHES.filter(d => o.made[d]).map(d => [d, 1])) : null, // null: a save from before 2026-10-25, every dish counts as made
     ev: Object.fromEntries(Object.entries(o.ev && typeof o.ev === 'object' ? o.ev : {}).filter(([k]) => /^[a-z]+\d{4}$/.test(k)).map(([k, v]) => [k, Math.max(0, num(v, 0))])),
     acc: (() => { const a = o.acc || {}, own = Array.isArray(a.own) ? [...new Set(a.own.filter(id => CHARMS[id]))] : [], mgr = {}, cats = {};
@@ -5453,7 +5541,9 @@ function decodeSave(code) {
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
     bank: { n: clamp(Math.floor(num(o.bank?.n, 0)), 0, 15), last: ymdOk(o.bank?.last), sum: clamp(Math.floor(num(o.bank?.sum, 0)), 0, 15000), won: clamp(Math.floor(num(o.bank?.won, 0)), 0, 99999) },
     bpaid: Array.isArray(o.bpaid) ? [...new Set(o.bpaid.filter(id => BADGES.some(b => b.id === id)))] : [],
-    sign: { n: clamp(Math.floor(num(o.sign?.n, 0)), 0, 99999), last: typeof o.sign?.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.sign.last) ? o.sign.last : '' },
+    // m = 每月簽到日曆: { 'YYYY-MM': bits of the days signed (bit 0 = the 1st) }; left out on saves from before the calendar, so checkin.js can fill it in from last + streak
+    sign: { n: clamp(Math.floor(num(o.sign?.n, 0)), 0, 99999), last: typeof o.sign?.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.sign.last) ? o.sign.last : '',
+      ...(o.sign?.m && typeof o.sign.m === 'object' ? { m: Object.fromEntries(Object.entries(o.sign.m).filter(([k, v]) => /^\d{4}-\d\d$/.test(k) && Number.isInteger(v) && v > 0 && v < 2 ** 31).slice(-60)) } : {}) },
     diary: cleanDiary(o.diary, Math.floor(num(o.day, 1))),
     mg: cleanMg(o.mg), // 小遊戲：看過的教學、拼圖關卡與拼好幾幅、魚圖鑑 (minigames.js)
     letters: Array.isArray(o.letters) ? o.letters.filter(l => l && CAT_DEFS[l.id]).slice(-LETTER_KEEP).map(l => ({ id: l.id, nm: cleanName(l.nm, CAT_DEFS[l.id].name, 6), fam: cleanName(l.fam, '新家', 8), d: Math.max(1, Math.floor(num(l.d, 1))) })) : [],
@@ -6086,6 +6176,7 @@ function closeDay() {
   const night = gardenNight();
   const day = S.day;
   S.dyNight = window.DIARY ? DIARY.night(T, day) : null; // each cat writes tonight's line in its diary
+  G.qy = { serve: T.ratings.length, five: T.ratings.filter(r => r === 5).length, loft: T.loftN, review: T.reviews, earn: T.dessert + T.loft + T.beans + T.treat }; // tomorrow's 每日任務 aim from here
   G.day = day + 1;
   saveProgress();
   boardSubmit(revenue, day); window.FRIENDS?.sync();
@@ -6241,7 +6332,8 @@ function frame(now) {
         const l = ++S.lvShown; sfx('levelup');
         showPopup(`<h2>🎉 ${G.shopName} 升到 Lv.${l}！</h2><ul class="unl">` +
           DISHES.filter(d => MENU[d].lv === l && dishHere(d)).map(d => `<li>${MENU[d].meal ? '新正餐' : '新甜點'}：<b>${MENU[d].name}</b>（已經加進菜單，到廚房就能做）</li>`).join('') +
-          Object.keys(FURN).filter(f => FURN[f].lv === l).map(f => `<li>新傢俱：<b>${FURN[f].name}</b>，${FURN[f].desc}（手機「商店」購買）</li>`).join('') + '</ul>');
+          Object.keys(FURN).filter(f => FURN[f].lv === l).map(f => `<li>新傢俱：<b>${FURN[f].name}</b>，${FURN[f].desc}（手機「商店」購買）</li>`).join('') +
+          (topLv() === l ? newApps(l).map(n => `<li>手機新開放：<b>${n}</b></li>`).join('') : '') + '</ul>');
       } else if (S.landUp) {
         S.landUp = false; sfx('levelup');
         showPopup(`<h2>🌱 累計營收突破 ${yen(LAND_GOAL)}！</h2><p>可以開第二家店了！打開手機的「分店地圖」，準備 ${yen(SHOP_DEFS[2].price)} 現金就能開「貓咪庭院」：三層樓的大店，有露天庭院、更大的貓閣和頂樓菜園。</p>`);
