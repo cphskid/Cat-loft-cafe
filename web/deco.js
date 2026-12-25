@@ -57,7 +57,7 @@
     // the newer furniture (bought from the shop's categories): each piece on its own, any floor; never placed = put away
     for (const d of DECO_PIECES) { const { P, D, seats } = d;
       L.push({ key: d.key, get f() { return P.f; }, name: D.name, ref: P, refs: [P, ...seats], bx: 0, by: 0, deco: true, mode: D.mode, seat: !!seats.length, flip: !seats.length,
-        price: D.price >= 200 ? BIG : SMALL, fun: !!D.perch, calls: () => [{ n: 'fx_' + d.id, x: P.x, y: P.y + (seats.length ? 6 : 0), w: D.w, h: D.h }] }); }
+        price: (D.price0 || D.price) >= 200 ? BIG : SMALL, fun: !!D.perch, calls: () => [{ n: 'fx_' + d.id, x: P.x, y: P.y + (seats.length ? 6 : 0), w: D.w, h: D.h }] }); }
     return L;
   }
   let ITEMS = [];
