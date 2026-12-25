@@ -87,6 +87,15 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .app-ic .ico .badge.sm{top:3px;right:3px;z-index:1;color:#fff}
 .app-ic span{font-size:13px;color:var(--ink);font-weight:700}
 .app-ic small{font-size:11px;color:var(--muted)}
+.app-ic.lock{opacity:.75}
+.app-ic.lock .ico{background:#B9B4AE!important;box-shadow:none}
+.app-ic.lock .ico img{filter:grayscale(1) brightness(1.05)}
+.app-ic.lock span:not(.ico):not(.lk){color:var(--muted)}
+.app-ic .ico .lk{position:absolute;right:1px;bottom:0;z-index:1;font-size:18px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.gtabs button.lock{color:var(--muted);filter:grayscale(1);opacity:.7}
+.gtabs button.lock small{margin-left:4px;font-size:11px}
+.phone{position:relative}
+.phone .ptoast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;width:max-content;max-width:86%;text-align:center;background:rgba(74,52,38,.92);color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;line-height:1.5;box-shadow:0 6px 16px rgba(60,40,30,.3);pointer-events:none}
 .item{background:rgba(255,255,255,.92)}
 .screen.home>p{background:rgba(253,251,247,.85);margin:0 12px 12px!important;border-radius:10px;padding:6px 10px!important}
 .gtabs{display:flex;flex-shrink:0;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -4847,6 +4856,18 @@ const PHONE_GROUPS = [ // [App 名稱, 裡面的分頁, 首頁小字, 首頁圖�
   ['任務', ['daily', 'sign', 'badge'], '任務・簽到・徽章'], ['我的店', ['myshop', 'map', 'music'], '擴建・分店・音樂'], ['行銷', ['promo', 'collab'], '宣傳・聯名'], ['喵錢包', ['wallet', 'bank'], '借錢・銀行'],
   ['圖鑑', ['guests', 'review', 'record'], '客人・評論・紀錄'], ['社群', ['friend', 'rank', 'quiz'], '好友・排行・測驗'], ['小遊戲', ['game']], ['設定', ['settings', 'save'], '設定・存檔碼'],
 ];
+// 新手先用基本的 App，其他的到店鋪等級才開放（Chuck 2026-12-25）。沒寫的 App 一開始就能用。
+// 看的是所有分店裡最高的等級；玩到第 8 天以後全部開放，老玩家不會被收回已經在用的功能。
+const APP_LV = { phone: 2, ig: 2, music: 2, badge: 2, guests: 2, review: 2, game: 2, photo: 3, promo: 3, rank: 3, record: 3, bank: 3, friend: 4, collab: 4, map: 4 };
+const APP_OPEN_DAY = 8;
+const appNeed = id => G.day >= APP_OPEN_DAY ? 0 : (APP_LV[id] || 0);
+const appOpen = id => appNeed(id) <= topLv();
+const appLockTag = id => `店鋪 Lv.${appNeed(id)} 開放`;
+function appLockToast(id) { // the game's toasts sit under the phone, so this note shows on the phone screen itself
+  sfx('ui_click'); const sc = $('phoneScreen'); const ph = sc.parentElement; ph.querySelectorAll('.ptoast').forEach(e => e.remove());
+  const d = document.createElement('div'); d.className = 'ptoast'; d.innerHTML = `🔒 <b>${appLockTag(id)}</b><br>現在是 Lv.${topLv()}，多接客人、拿好評就會升級！`;
+  ph.appendChild(d); setTimeout(() => d.remove(), 2600);
+}
 let PHONE_AVAIL = null; // ids shown on the home screen last time (some apps only exist when online)
 function phoneGroups(apps) {
   const by = Object.fromEntries(apps.map(a => [a[0], a])), used = new Set(), out = [];
@@ -4859,6 +4880,8 @@ function groupOf(id, titles) {
   const ids = g[1].filter(x => x === id || (PHONE_AVAIL ? PHONE_AVAIL.includes(x) : titles[x]));
   return ids.length > 1 ? { name: g[0], ids } : null;
 }
+const APP_NAMES = { phone: '電話', ig: '喵IG', music: '喵音樂', badge: '徽章', guests: '客人圖鑑', review: '喵評論', game: '小遊戲', photo: '喵喵寫真館', promo: '喵喵宣傳', rank: '排行榜', record: '我的紀錄', bank: '喵喵銀行', friend: '好友', collab: '聯名合作', map: '分店地圖' };
+const newApps = l => G.day >= APP_OPEN_DAY ? [] : Object.keys(APP_LV).filter(id => APP_LV[id] === l && (!PHONE_AVAIL || PHONE_AVAIL.includes(id))).map(id => APP_NAMES[id]);
 const appBadge = id => !!((id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
 // a one-time note for players who knew the old phone; new players (day 1) never see it
 const PHV_KEY = 'catloft-phone-v2';
@@ -4891,13 +4914,15 @@ function renderPhone() {
     if (window.CatFeedback && CLOUD.sb) apps.push(['report', '問題回報', FB.unread ? `${FB.unread} 則新回覆` : '壞掉了・想法', '#9A7FB0', '💬']);
     PHONE_AVAIL = apps.map(a => a[0]);
     h += `<div class="ahead"><h3>店長手機</h3><button id="pClose">關閉</button></div>` + phoneNewsCard() + `<div class="apps">` +
-      phoneGroups(apps).map(g => { const a = g.apps[0], hot = g.apps.find(x => appBadge(x[0])); // a group with something new shows that app's own line (e.g. 「2 則新公告」)
+      phoneGroups(apps).map(g => { const open = g.apps.filter(x => appOpen(x[0])), a = open[0] || g.apps.reduce((m, x) => appNeed(x[0]) < appNeed(m[0]) ? x : m), hot = open.find(x => appBadge(x[0])); // a group with something new shows that app's own line (e.g. 「2 則新公告」)
+        if (!open.length) return `<button class="app-ic lock" data-app="${a[0]}" data-lock="1"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()"><span class="lk">🔒</span></span><span>${g.name}</span><small>${appLockTag(a[0])}</small></button>`; // not reached yet: grey icon + the level it opens at
         return `<button class="app-ic" data-app="${a[0]}"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()">${hot ? '<span class="badge sm">!</span>' : ''}</span><span>${g.name}</span><small>${g.apps.length > 1 ? (hot && hot[2]) || g.sub : a[2]}</small></button>`; }).join('') + '</div>';
   } else {
     const titles = { report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館' };
     const grp = groupOf(phoneApp, titles);
     h += `<div class="ahead"><button id="pBack">‹ 返回</button><h3>${grp ? grp.name : titles[phoneApp]}</h3><button id="pClose">關閉</button></div>` +
-      (grp ? `<div class="gtabs">${grp.ids.map(id => `<button class="${id === phoneApp ? 'on' : ''}" data-app="${id}">${titles[id] || id}${id !== phoneApp && appBadge(id) ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>` : '') + `<div class="abody">`;
+      (grp ? `<div class="gtabs">${grp.ids.map(id => id !== phoneApp && !appOpen(id) ? `<button class="lock" data-app="${id}" data-lock="1">🔒 ${titles[id] || id}<small>Lv.${appNeed(id)}</small></button>`
+        : `<button class="${id === phoneApp ? 'on' : ''}" data-app="${id}">${titles[id] || id}${id !== phoneApp && appBadge(id) ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>` : '') + `<div class="abody">`;
     if (phoneApp === 'menu') {
       const rows = unlockedDishes().map(d => [d, MENU[d].name, baseOf(d)]).concat([['loft', '2F 吸貓入場費', baseOf('loft')], ['beans', '咖啡豆（一包）', baseOf('beans')], ['treat', '貓咪肉泥（一條）', baseOf('treat')]]);
       if (G.at === 2) h += `<p class="muted">貓咪庭院是大店，基準價是暖陽貓閣的 1.5 倍。</p>`;
@@ -5209,7 +5234,7 @@ function renderPhone() {
   if (phoneApp === 'photo') PHOTO.bind(sc);
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
-  sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
+  sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
   sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; renderPhone(); });
   sc.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ui.split(':'); UI[k] = v; saveUi(); applyUi(); renderPhone(); });
   const q = s => sc.querySelector(s);
@@ -6286,7 +6311,8 @@ function frame(now) {
         const l = ++S.lvShown; sfx('levelup');
         showPopup(`<h2>🎉 ${G.shopName} 升到 Lv.${l}！</h2><ul class="unl">` +
           DISHES.filter(d => MENU[d].lv === l && dishHere(d)).map(d => `<li>${MENU[d].meal ? '新正餐' : '新甜點'}：<b>${MENU[d].name}</b>（已經加進菜單，到廚房就能做）</li>`).join('') +
-          Object.keys(FURN).filter(f => FURN[f].lv === l).map(f => `<li>新傢俱：<b>${FURN[f].name}</b>，${FURN[f].desc}（手機「商店」購買）</li>`).join('') + '</ul>');
+          Object.keys(FURN).filter(f => FURN[f].lv === l).map(f => `<li>新傢俱：<b>${FURN[f].name}</b>，${FURN[f].desc}（手機「商店」購買）</li>`).join('') +
+          (topLv() === l ? newApps(l).map(n => `<li>手機新開放：<b>${n}</b></li>`).join('') : '') + '</ul>');
       } else if (S.landUp) {
         S.landUp = false; sfx('levelup');
         showPopup(`<h2>🌱 累計營收突破 ${yen(LAND_GOAL)}！</h2><p>可以開第二家店了！打開手機的「分店地圖」，準備 ${yen(SHOP_DEFS[2].price)} 現金就能開「貓咪庭院」：三層樓的大店，有露天庭院、更大的貓閣和頂樓菜園。</p>`);
