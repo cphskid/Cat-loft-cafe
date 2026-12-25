@@ -1020,7 +1020,7 @@ function seatSync() {
   S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.f) c.f = src.f; });
 }
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
-const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 4 ? ['s4bg1', ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's4' + r + '_0')] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
+const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 4 ? ['s4bg1', ...Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r].only.includes(4)).map(r => 's4' + r + '_0')] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
 const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
 const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && G.at === 4 && f !== 3 ? 's4bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
@@ -1063,6 +1063,8 @@ const ROLES = {
   feeder:  { name: '小芸', title: '餵食人員',   wage: 80,  desc: '顧好 2F 的貓碗和貓砂盆（要有貓糧、貓砂）', apron: '#E3AE97', hair: '#4C3A30', shirt: '#FFFFFF', home: { f: 2, x: 372, y: 528 }, long: true },
   sitter:  { name: '阿凱', title: '逗貓人員',   wage: 80,  desc: '叫醒睡飽的貓，帶貓去陪 2F 的客人',         apron: '#D8C27A', hair: '#A0703F', shirt: '#F4F0E8', home: { f: 2, x: 760, y: 520 } },
   // 貓咪庭院 only: the room is big enough for a second server (a player asked for one, 2026-10-23); she wears the first shop's uniform
+  // 街坊秘密基地 only: answers the reservation phone on the counter (alley.js)
+  phone:   { name: '阿鈴', title: '電話人員', wage: 90, desc: '接吧檯的預約電話，幫街坊登記預約席', apron: '#7C95B8', hair: '#8A7A70', shirt: '#F4F0E8', home: { f: 1, x: 470, y: 484 }, only: [4] },
   server2: { name: '小柔', title: '庭院送餐人員', wage: 100, desc: '庭院比較大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間', apron: '#9FB8AD', hair: '#6B4A3A', shirt: '#FFFFFF', home: { f: 1, x: 1060, y: 560 }, long: true, only: [2, 3] },
 };
 const rolesHere = () => Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r].only.includes(G.at));
@@ -1072,7 +1074,7 @@ const ROLES2 = { cook: '阿翔', server: '小葵', cashier: '阿德', feeder: '�
 const ROLES3 = { cook: '阿福', server: '小蓮', cashier: '阿文', feeder: '小桃', sitter: '阿寶', server2: '小雪' };
 // 貓咪室內樂園換成歐洲風（decor 'eu'）時，全部店員穿同一套歐洲風制服 s3e*（二號送餐也一樣）
 const shopDecor = at => { const r = G && (at === G.at ? G : G.shops && G.shops[at]); return r ? r.decor : ''; };
-const ROLES4 = { cook: '阿樹', server: '小綾', cashier: '阿誠', feeder: '小米', sitter: '阿圓', server2: '小綾' };
+const ROLES4 = { cook: '阿樹', server: '小綾', cashier: '阿誠', feeder: '小米', sitter: '阿圓', server2: '小綾', phone: '阿鈴' };
 const staffDef = (role, at = G ? G.at : 1, decor = shopDecor(at)) => at === 4 ? { ...ROLES[role], name: ROLES4[role], spr: 's4' + (role === 'server2' ? 'server' : role), home: LAYOUTS[4].HOME[role] || ROLES[role].home, desc: role === 'feeder' ? '顧好貓咪角落的貓碗和貓砂盆（要有貓糧、貓砂）' : role === 'sitter' ? '叫醒睡飽的貓，帶貓去陪貓咪角落的客人' : ROLES[role].desc } : at === 3 ? { ...ROLES[role], name: ROLES3[role], spr: decor === 'eu' ? 's3e' + (role === 'server2' ? 'server' : role) : role === 'server2' ? 'server' : 's3' + role, title: role === 'server2' ? '二號送餐人員' : ROLES[role].title, desc: role === 'server2' ? '店很大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間' : ROLES[role].desc } : at === 2 ? { ...ROLES[role], name: ROLES2[role], spr: role === 'server2' ? 'server' : 's2' + role, desc: role === 'feeder' ? '顧好 2F 的貓碗和貓砂盆，也會上頂樓菜園種菜、澆水、收成' : ROLES[role].desc } : { ...ROLES[role], spr: role };
 const roleName = role => (G && G.hired && G.hired[role] ? G.hired[role].name : staffDef(role).name);
 // up to 3 people per job (Chuck, 2026-10-26: one each could not keep up). The first keeps the plain role id
@@ -1182,7 +1184,7 @@ const SHIFTS = {
 const SHIFT_SPLIT = 840; // 14:00, the morning shift goes home and the evening shift comes in
 const BREAK_HOURS = [10, 11, 12, 13, 15, 16, 17, 18, 19];
 // two people share each default break, so the break room is never empty for long
-const DEFAULT_SCHED = { cook: { shift: 'all', brk: 15 }, server: { shift: 'all', brk: 13 }, cashier: { shift: 'all', brk: 16 }, feeder: { shift: 'all', brk: 13 }, sitter: { shift: 'all', brk: 15 }, server2: { shift: 'all', brk: 14 } };
+const DEFAULT_SCHED = { phone: { shift: 'all', brk: 14 }, cook: { shift: 'all', brk: 15 }, server: { shift: 'all', brk: 13 }, cashier: { shift: 'all', brk: 16 }, feeder: { shift: 'all', brk: 13 }, sitter: { shift: 'all', brk: 15 }, server2: { shift: 'all', brk: 14 } };
 // the 2nd and 3rd person in a job take their break a little later, so the job is never left empty
 const defSched = key => { const d = DEFAULT_SCHED[roleOf(key)], n = slotOf(key); if (n === 1) return d;
   const i = BREAK_HOURS.indexOf(d.brk), h = BREAK_HOURS[(i + (n - 1) * 2) % BREAK_HOURS.length]; return { ...d, brk: h }; };
@@ -2648,7 +2650,7 @@ function drawStaff(s) {
 }
 function drawCustomer(c) {
   if (c.hidden) return;
-  const sit = c.state === 'waitFood' || c.state === 'eating' || c.state === 'petting';
+  const sit = (c.state === 'waitFood' && !c.order?.takeout) || c.state === 'eating' || c.state === 'petting';
   const lift = sit && c.cushion?.lift && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4 ? c.cushion.lift : 0;
   if (lift) { c.y -= lift; try { drawCustomer(c); } finally { c.y += lift; } return; }
   drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit, long: c.long });
@@ -2662,7 +2664,7 @@ function drawCustomer(c) {
 // where a customer's order bubble is drawn: shared by drawCustomer and the tap test, so tapping the dish serves it
 function headY(c, sit) { return c.y - ((sit ? 14 : 36) + 50) * PS; }
 function hitOrder(c, x, y) {
-  const sit = c.state === 'waitFood', lift = sit && c.cushion?.lift && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4 ? c.cushion.lift : 0;
+  const sit = c.state === 'waitFood' && !c.order?.takeout, lift = sit && c.cushion?.lift && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4 ? c.cushion.lift : 0;
   const by = headY(c, sit) - lift - 26;
   return Math.abs(x - c.x) < 34 && y > by - 26 && y < by + 22;
 }
@@ -2969,10 +2971,11 @@ function serveTask(c, from) {
       if (c.state !== 'waitFood') return false;
       if (S.display[d] <= 0) { if (isMgr(w)) toast(`展示櫃沒有${MENU[d].short}了，先去烤`); return false; }
       S.display[d]--; w.carry = d; sfx('order', 1); } },
-    { pos: () => c.table ? { f: c.table.f || 1, x: Math.min(fw(c.table.f || 1) - 15, c.table.x + 40), y: c.table.y - 2 } : { f: 1, ...from }, dur: .4, fn: w => {
+    { pos: () => c.table ? { f: c.table.f || 1, x: Math.min(fw(c.table.f || 1) - 15, c.table.x + 40), y: c.table.y - 2 } : c.order.takeout ? { f: 1, x: c.x + 36, y: c.y - 2 } : { f: 1, ...from }, dur: .4, fn: w => {
       w.carry = null;
       if (c.state !== 'waitFood') { S.display[d]++; return; }
       if (c.wait > 25) { c.stars -= 1; c.notes.push('等餐太久'); }
+      if (c.order.takeout) { sfx('serve', 1); say(w, '您的外帶，謝謝光臨～'); ALLEY.gotIt(c); return; }
       sfx('serve', 1); c.state = 'eating'; c.t = S.phase === 'closing' ? rand(5, 8) : MENU[d].meal ? rand(16, 22) : rand(10, 14);
       say(w, '請慢用～'); later(1.3, () => { if (c.state === 'eating' && !c.say) sayFor(c, pick(['謝謝！', '看起來好好吃', '哇，好可愛！', '捨不得吃了'])); }); } },
   ], onEnd: w => { c.assigned = false; if (w.carry) { S.display[w.carry]++; w.carry = null; } } };
@@ -3191,6 +3194,7 @@ function findJob(s) {
       if (G.at === 2 && S.phase === 'open') return gardenJob();
       return null;
     }
+    case 'phone': return window.ALLEY ? ALLEY.job(s) : null;
     case 'sitter': {
       if (!open) return null;
       const sleepy = S.cats.find(k => k.state === 'sleep' && !k.hold && !k.anim && k.energy >= 55);
@@ -3362,6 +3366,7 @@ function decideOrder(c) {
   // a partner company's merch is a menu add-on for guests who order something
   const CO = collabNow();
   if (CO && !c.special && (o.dish || o.loft) && Math.random() < CO.rate) o.merch = true;
+  if (window.ALLEY) ALLEY.order(c, o); // 街坊秘密基地: office workers order to go
   return o;
 }
 // returns true when the front customer was handled
@@ -3370,8 +3375,9 @@ function takeOrder(quiet, w) {
   if (!c || c.path.length) { if (!quiet) toast('吧檯前沒有客人'); return false; }
   if (!c.order) c.order = decideOrder(c);
   const o = c.order;
-  if (o.dish) {
-    const t = S.tables.find(t => !t.cust && !t.dirty && !(t.out && S.rain));
+  if (o.takeout) { S.queue.shift(); c.slot = null; ALLEY.pickup(c); }
+  else if (o.dish) {
+    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain));
     if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? '屋裡沒有乾淨的空桌（下雨天庭院的座位不能坐），先收拾桌子' : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
     t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
@@ -3459,6 +3465,7 @@ function updCust(c, dt) {
   if (c.say) { c.say.t -= dt; if (c.say.t <= 0) c.say = null; }
   switch (c.state) {
     case 'queue': c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '等太久了'); break;
+    case 'toPick': if (arrived) ALLEY.arrived(c); break;
     case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul(); c.wait = 0; c.face = 1; } break;
     case 'waitFood': if (S.phase === 'open') c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '餐點一直沒來'); break;
     case 'eating': c.t -= dt; if (c.t <= 0) afterEat(c); break;
@@ -4237,6 +4244,7 @@ function update(dt) {
     if (S.time >= 1230 && !S.lastCall) { S.lastCall = true; sfx('notify'); toast('20:30 最後點餐，之後不再接新客人囉'); }
     if (S.time >= 1260) { startClosing(); return; }
     growGarden(dt);
+    if (window.ALLEY) ALLEY.tick(dt);
   } else if (S.phase === 'closing') updClosing(dt);
   checkStock(dt);
   updMgr(dt);
@@ -4290,6 +4298,7 @@ function drawWorld() {
   drawWeather(f, false);
   if (S.close && S.close.dim) drawNight(f);
   if (window.OUTING) OUTING.draw(f);
+  if (window.ALLEY) ALLEY.draw(f);
   if (window.PHOTO) PHOTO.draw(f);
   if (window.TUT) TUT.drawWorld(f);
   if (S.edit && window.DECO) DECO.draw(f);
@@ -4399,6 +4408,7 @@ function hitTest(x, y) {
     if (t.dirty) return { act: () => actClear(t) };
   }
   if (f === 1) {
+    if (window.ALLEY) { const h = ALLEY.hit(f, x, y); if (h) return h; }
     if (S.phase === 'closing' && !S.close.sign && x < 96 && y > 505 && y < 566) return { act: actFlipSign };
     if (x > 300 && x < 430 && y > 360 && y < 500) return { act: chooseBake };
     if (x > 440 && x < 636 && y > 300 && y < 520) return { act: actOrder };
@@ -4602,6 +4612,7 @@ function nearbyActions() {
     if (S.phase === 'closing' && !S.close.sign) add(SIGN_SPOT.x, SIGN_SPOT.y, '把門牌翻成「打烊」', actFlipSign);
     if (S.stray && G.stray && G.stray.last !== G.day) add(S.stray.x - 40, S.stray.y + 10, '餵流浪貓肉泥', actStray);
     if (window.OUTING) OUTING.door(add); // 出門走走 by the front door
+    if (window.ALLEY) ALLEY.near(add, list);
     if (G.at === 4) { add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl); add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter); add(262, 506, '進入員工休息室', () => walkToFloor(3)); }
   } else if (f === 2) {
     add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl);
@@ -5985,6 +5996,7 @@ $('fbTitleBtn').onclick = openFeedback;
 // then a 今日回憶 card, and only after that the money.
 const STAFF_BYE = ['店長辛苦了，明天見！', '今天好充實喔～', '我先回家囉，晚安！', '明天也一起加油！'];
 function startClosing() {
+  if (window.ALLEY) ALLEY.endDay();
   S.phase = 'closing'; S.time = 1260; S.close = { t: 0, sign: false, wind: null, dim: 0, night: {} };
   sfx('notify'); toast('21:00 打烊囉！去門口把牌子翻成「打烊」');
   for (const c of S.customers) if (c.state === 'eating' || c.state === 'petting') c.t = Math.min(c.t, rand(5, 8)); // the last guests finish up
@@ -6049,6 +6061,7 @@ function memoriesHtml(day, T, gained, away = []) {
   const best = G.reviews.filter(r => r.d === day).sort((a, b) => b.s - a.s)[0];
   items.push(['☕', `今天有 ${T.ratings.length} 位客人來過${G.shopName}`]);
   if (best) items.push(['💬', `今天最棒的一句話：<br><span class="st">${starsTxt(best.s)}</span> 「${best.t}」<span class="muted">— ${best.w}</span>`]);
+  if (G.at === 4 && (T.resvN || T.takeN)) items.push(['📞', `接了 ${T.resvN || 0} 通預約電話，${T.takeN || 0} 位上班族買了外帶`]);
   items.push(['💛', T.fans > 0 ? `新增了 ${T.fans} 位粉絲，現在一共 ${G.fans} 位` : `今天沒有新粉絲，不過粉絲一位都沒少，一共 ${G.fans} 位`]);
   const top = Object.entries(T.bond).filter(([id]) => CAT_DEFS[id]).sort((a, b) => b[1] - a[1])[0];
   if (top) items.push([catThumb(catDef(top[0]), 34), `今天最黏${G.mgrName}的是 <b>${catNameOf(top[0])}</b>（親密度 +${top[1]}）`]);
@@ -6274,6 +6287,7 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="gifts.js"></script>
 <script src="stats.js"></script>
 <script src="outing.js"></script>
+<script src="alley.js"></script>
 <script src="checkin.js"></script>
 <script src="news.js"></script>
 <script src="bank.js"></script>
