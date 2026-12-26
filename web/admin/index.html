@@ -143,7 +143,7 @@ const outfitName = id => (OUTFITS.find(o => o[0] === id) || [id, id])[1];
 // same as the game: saves with xs 2 use the 2026-12-25 level curve, older ones the old one
 const LV_EXP = [0, 40, 110, 260, 600, 1200, 2200], LV_EXP_OLD = [0, 40, 110, 210, 340, 500, 700], lvOf = (exp, xs) => (xs === 2 ? LV_EXP : LV_EXP_OLD).filter(e => (exp || 0) >= e).length;
 const ROLE = { cook: '煮飯', server: '上收餐', cashier: '櫃檯', feeder: '餵食', sitter: '逗貓', server2: '庭院送餐' };
-const SHOP = { 1: '暖陽貓閣', 2: '貓咪庭院' };
+const SHOP = { 1: '暖陽貓閣', 2: '貓咪庭院', 3: '貓咪室內樂園', 4: '街坊秘密基地', 5: '海邊小屋', 6: '山上茶屋' };
 const STAFF_NAME = { 1: { cook: '阿杰', server: '小美', cashier: '阿哲', feeder: '小芸', sitter: '阿凱' }, 2: { cook: '阿翔', server: '小葵', cashier: '阿德', feeder: '小綠', sitter: '阿樂', server2: '小柔' } }; // 沒面試過的員工用遊戲預設的名字
 const KIND = { bug: '壞掉了', confusing: '看不懂', idea: '點子' };
 // 處理狀態，跟樂園老師後台同一組代碼；括號裡是玩家在「我的回報」看到的字（../feedback.js 的 MY_STATUS）

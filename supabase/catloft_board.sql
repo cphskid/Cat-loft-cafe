@@ -112,3 +112,45 @@ $$;
 
 revoke all on function public.catloft_board_puzzle() from public;
 grant execute on function public.catloft_board_puzzle() to anon, authenticated;
+
+-- 2026-12-26（女兒的筆記：頭像框、排行顯示共有幾家店、店長等級）：catloft_board_all 多帶
+--   xp     店長經驗（存檔 pxp；還沒存過新版的舊存檔就用各店經驗加起來），頁面算成店長 Lv.
+--   frame / outfit / sex  畫頭像用：頭像框和店長今天穿的衣服
+--   shops  這位玩家有幾家店；total = 上榜的店長人數，tshops = 大家的店加起來一共幾家
+-- 回傳欄位變了，所以要先 drop 再建。
+drop function if exists public.catloft_board_all();
+create function public.catloft_board_all()
+returns table (rank bigint, shop_name text, earned numeric, day integer, lv integer, today integer, is_me boolean, partner text,
+               xp numeric, frame text, outfit text, sex text, shops integer, total bigint, tshops bigint)
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  with j as (
+    select s.user_id, s.shop_name, s.day, s.updated_at, public.catloft_save_json(s.code) as g
+    from public.catloft_saves s
+  ), s as (
+    select j.user_id, j.shop_name, j.day, j.updated_at, (j.g ->> 'earned')::numeric as earned,
+           case when jsonb_typeof(j.g -> 'pxp') = 'number' then (j.g ->> 'pxp')::numeric
+                else coalesce((j.g ->> 'exp')::numeric, 0) + coalesce((select sum((v ->> 'exp')::numeric) from jsonb_each(case when jsonb_typeof(j.g -> 'shops') = 'object' then j.g -> 'shops' else '{}'::jsonb end) as t(k, v) where jsonb_typeof(v -> 'exp') = 'number'), 0) end as xp,
+           left(coalesce(j.g ->> 'frame', ''), 20) as frame, left(coalesce(j.g ->> 'outfit', ''), 20) as outfit, left(coalesce(j.g ->> 'mgrSex', ''), 2) as sex,
+           greatest(1, case when jsonb_typeof(j.g -> 'owned') = 'array' then jsonb_array_length(j.g -> 'owned') else 1 end) as shops
+    from j
+  ), r as (
+    select row_number() over (order by s.earned desc, s.updated_at) as rank,
+           coalesce(nullif(btrim(s.shop_name), ''), '貓咪咖啡廳') as shop_name, s.earned, s.day,
+           coalesce((select b.lv from public.catloft_board b where b.user_id = s.user_id order by b.play_date desc limit 1), p.lv, 1) as lv,
+           (select b.revenue from public.catloft_board b where b.user_id = s.user_id and b.play_date = (now() at time zone 'Asia/Taipei')::date) as today,
+           coalesce(s.user_id = auth.uid(), false) as is_me,
+           (select q.shop_name from public.catloft_players q where q.user_id = p.coop_with and q.coop_with = p.user_id) as partner,
+           s.xp, s.frame, s.outfit, s.sex, s.shops, count(*) over () as total, sum(s.shops) over () as tshops
+    from s
+    left join public.catloft_players p on p.user_id = s.user_id
+    where s.earned > 0
+  )
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
+$$;
+
+revoke all on function public.catloft_board_all() from public;
+grant execute on function public.catloft_board_all() to anon, authenticated;
