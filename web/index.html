@@ -194,6 +194,11 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 .avatar .face{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:#FFF6E4;border:2px solid var(--line)}
 .avatar .face img{position:absolute;left:50%;top:6%;height:400%;transform:translateX(-50%)}
 .avatar .frm{position:absolute;left:-4%;top:-10%;width:108%;pointer-events:none}
+.avatar .frm.big{left:-19.75%;top:-25.75%;width:139.5%} /* level frames have 70 px of room around the 過年 frame's box (tools/art/framecut.py) */
+.avatar .alv{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);background:#8A5A2B;color:#FFF6E4;font-size:max(10px,calc(var(--s) * .15));line-height:1.35;padding:0 .5em;border-radius:99px;border:1.5px solid #FFF6E4;white-space:nowrap}
+.frgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
+.frc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:#FFF9EE;border:1.5px solid var(--line);font-size:11px;min-width:0}
+.frc.on{border-color:#D9A23A;background:#FFF0C8}.frc.lock{opacity:.55}.frc.lock .avatar{filter:grayscale(1)}
 .flamebtn{flex:none;display:flex;align-items:center;gap:2px;border-radius:20px;padding:3px 10px 3px 6px;background:rgba(253,251,247,.92);border:1px solid var(--line);box-shadow:0 2px 8px rgba(60,40,30,.18);font-variant-numeric:tabular-nums;color:#C2551B}
 .flamebtn .fl{font-size:20px;line-height:1}
 .flamebtn b{font-size:16px;min-width:1ch}
@@ -717,17 +722,38 @@ const evEarned = E => (E && G.ev[E.key]) || 0;
 // 活動代幣 G.tok: one currency for every event (Chuck 2026-11-15: 聯名代幣 = 活動代幣), called 福氣幣 during the New Year event (cny.js).
 // Only earned by playing, never bought with ¥. add() also updates the day-start snapshot so the save code shows the same number.
 // 頭像框: the avatar is the manager's face in today's outfit; frames are kept for good once got (G.frames), G.frame = the one in use
-const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' }, val: { name: '情人節頭像框', img: 'frame_val', how: '情人節活動領取' } };
-function avatarHtml(size = 72, frame = G && G.frame) {
-  const F = FRAMES[frame], sp = (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
-  return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm" src="assets/${F.img}.webp" alt="${F.name}">` : ''}</span>`;
+// 店長等級 (daughter's notes, 2026-12-26): one level for the player, apart from each shop's Lv.1-7, which still unlocks what it did.
+// G.pxp gets every point of shop experience (gainExp), in whichever shop. No cap. Lv.L -> L+1 takes 100 + 20(L-1),
+// so reaching Lv.L takes 10n² + 90n in all (n = L-1): about Lv.12 after a week, Lv.25 after a month, Lv.80 after half a year.
+// Saves from before start from the experience their shops already have.
+const plvTotal = l => { const n = Math.max(0, l - 1); return 10 * n * n + 90 * n; };
+const plvOf = (x = G && G.pxp || 0) => { let l = 1 + Math.max(0, Math.floor((Math.sqrt(8100 + 40 * Math.max(0, x)) - 90) / 20)); while (plvTotal(l + 1) <= x) l++; while (l > 1 && plvTotal(l) > x) l--; return l; };
+// level frames: reach Lv.X and the Lv.X frame is yours for good (G.frames), next to the event ones
+const LV_FRAMES = [[5, 'leaf', '嫩芽'], [10, 'bean', '咖啡豆'], [20, 'yarn', '毛線球'], [30, 'paw', '粉紅貓掌'], [50, 'fish', '小魚餅乾'], [80, 'garden', '花園'],
+  [100, 'star', '銀色星星'], [150, 'rainbow', '彩虹'], [200, 'crown', '金色皇冠'], [300, 'gem', '寶石'], [500, 'sun', '暖陽'], [1000, 'legend', '傳說天使']];
+const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' }, val: { name: '情人節頭像框', img: 'frame_val', how: '情人節活動領取' },
+  ...Object.fromEntries(LV_FRAMES.map(([lv, id, nm]) => ['lv' + lv, { name: nm + '頭像框', img: 'frame_' + id, lv, how: `店長 Lv.${lv} 解鎖` }])) };
+const lvFramesTo = l => LV_FRAMES.filter(f => f[0] <= l).map(f => 'lv' + f[0]);
+function plvCheck(before) { // after experience goes up: level-up toast, and the frames it opens
+  const l = plvOf(); if (l <= before) return;
+  G.frames = G.frames || []; const add = lvFramesTo(l).filter(f => !G.frames.includes(f));
+  G.frames.push(...add); if (S && S.startG) S.startG.frames = [...new Set([...(S.startG.frames || []), ...add])];
+  sfx('badge'); toast(add.length ? `店長升到 Lv.${l}！解鎖「${FRAMES[add[add.length - 1]].name}」，在「我的紀錄」可以換` : `店長升到 Lv.${l}！`);
+}
+// face = the manager sprite to crop (someone else's on the leaderboard), lv = the level badge under the frame (0 = none)
+function avatarHtml(size = 72, frame = G && G.frame, face, lv = 0) {
+  const F = FRAMES[frame], sp = face || (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
+  return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm${F.lv ? ' big' : ''}" src="assets/${F.img}.webp" alt="${F.name}">` : ''}${lv ? `<b class="alv">Lv.${lv}</b>` : ''}</span>`;
 }
 function avatarCard() {
-  const own = (G.frames || []).filter(f => FRAMES[f]);
-  return `<div class="item" style="margin:0 0 8px"><div style="display:flex;gap:12px;align-items:center">${avatarHtml(84)}<div style="flex:1;min-width:0"><div class="nm">${G.mgrName}店長</div>
-    <div class="sub">頭像框：${FRAMES[G.frame] ? FRAMES[G.frame].name : '沒有'}</div><div class="row" style="margin:4px 0 0;flex-wrap:wrap;gap:4px">
-    <button data-frame="" class="${FRAMES[G.frame] ? '' : 'primary'}">不用框</button>${own.map(f => `<button data-frame="${f}" class="${G.frame === f ? 'primary' : ''}">${FRAMES[f].name}</button>`).join('')}</div>
-    ${own.length ? '' : '<div class="sub">過年活動的「新年廟會」可以領到過年頭像框</div>'}</div></div></div>`;
+  const own = (G.frames || []).filter(f => FRAMES[f]), l = plvOf(), x = G.pxp || 0, a = plvTotal(l), b = plvTotal(l + 1);
+  const next = LV_FRAMES.find(f => f[0] > l);
+  return `<div class="item" style="margin:0 0 8px"><div style="display:flex;gap:12px;align-items:center">${avatarHtml(84, G.frame, null, l)}<div style="flex:1;min-width:0"><div class="nm">${G.mgrName}店長・Lv.${l}</div>
+    <div class="sub">店長經驗 ${x - a}/${b - a}（等級沒有上限）</div><div class="prog"><i style="width:${clamp((x - a) / (b - a), 0, 1) * 100}%"></i></div>
+    <div class="sub">頭像框：${FRAMES[G.frame] ? FRAMES[G.frame].name : '沒有'}${next ? `・Lv.${next[0]} 解鎖「${next[2]}頭像框」` : ''}</div><div class="row" style="margin:4px 0 0"><button data-frame="" class="${FRAMES[G.frame] ? '' : 'primary'}">不用框</button></div></div></div>
+    <div class="sub" style="margin-top:8px">點一下換頭像框，灰色的升到那個等級就會解鎖：</div><div class="frgrid">${Object.entries(FRAMES).filter(([k, F]) => F.lv || own.includes(k)).map(([k, F]) => { const has = own.includes(k);
+      return `<button class="frc${has ? '' : ' lock'}${G.frame === k ? ' on' : ''}" ${has ? `data-frame="${k}"` : 'disabled'}>${avatarHtml(54, k)}<span>${has ? F.name.replace('頭像框', '') : F.how.replace(' 解鎖', '')}</span></button>`; }).join('')}</div>
+    <div class="sub">店長經驗跟店鋪經驗一起拿：客人給星星、做得完美、找錢正確、摸貓、任務都算，幾家店加起來。店鋪 Lv.1～7 照舊。</div></div>`;
 }
 const TOKEN = window.TOKEN = {
   get: () => (G && G.tok) || 0,
@@ -1483,7 +1509,7 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, sea: { w: '' },
+           exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, sea: { w: '' }, pxp: 0, frames: [], frame: '',
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
@@ -2074,7 +2100,7 @@ const MG_STEP = {
     if (PG.t <= 0) pgEnd();
   },
 };
-function gainExp(n) { G.exp += n; if (S) S.today.exp += n; }
+function gainExp(n) { G.exp += n; if (S) S.today.exp += n; if (n > 0) { const l = plvOf(); G.pxp = (G.pxp || 0) + n; plvCheck(l); } }
 function gainEarned(n) { G.earned += n; const E = evNow(); if (E) G.ev[E.key] = evEarned(E) + n; if (!G.landReady && G.earned >= LAND_GOAL) { G.landReady = true; S.landUp = true; } }
 // a 本命貓 has both of its 喵型's personalities; the main one wins where they differ
 function catPers(d) {
@@ -2982,7 +3008,8 @@ function progressRing(w, y) {
 // the manager's painted sprite set: mgr_* is the woman, mgrm_* the man; outfits are mo1..mo6 (+ 'm' for the man)
 const outfitName = o => (G.mgrSex === 'm' && o.nameM) || o.name;
 const mgrSfx = () => G.mgrSex === 'm' ? 'm' : '';
-const mgrSpr = () => { const o = OUTFITS.find(x => x.id === G.outfit), s = mgrSfx(), base = (o ? o.spr : 'mgr') + s; return art(base + '_0') ? base : art('mgr' + s + '_0') ? 'mgr' + s : 'mgr'; };
+const mgrSprOf = (outfit, sex) => { const o = OUTFITS.find(x => x.id === outfit), s = sex === 'm' ? 'm' : '', base = (o ? o.spr : 'mgr') + s; return art(base + '_0') ? base : art('mgr' + s + '_0') ? 'mgr' + s : 'mgr'; };
+const mgrSpr = () => mgrSprOf(G.outfit, G.mgrSex);
 // small hanging charms (每月活動), drawn on top of the painted sprites
 function drawCharm(id, x, y, sc) {
   const sw = Math.sin(S.t * 3 + x * .03) * .25;
@@ -4213,7 +4240,7 @@ function awayDay(id) {
   const wages = r.staff.reduce((a, key) => a + Math.round(ROLES[roleOf(key)].wage * SHIFTS[(r.sched[key] && r.sched[key].shift) || 'all'].pay), 0);
   const temp = crew ? 0 : Math.round(200 * D.cost), food = Math.round(revenue * .25);
   const exp = 10 + Math.floor(guests / 3), fans = Math.floor(guests / 15);
-  r.exp += exp; G.fans += fans; gainEarned(revenue);
+  r.exp += exp; G.fans += fans; gainEarned(revenue); { const l = plvOf(); G.pxp = (G.pxp || 0) + exp; plvCheck(l); } // 店長經驗 counts every shop
   G.cash += revenue - wages - temp - food; if (G.cash < 0) { G.debt += -G.cash; G.cash = 0; }
   return { id, name: r.shopName, guests, revenue, cost: wages + temp + food, temp, fans, exp, crew };
 }
@@ -6060,6 +6087,7 @@ function decodeSave(code) {
     // 活動代幣 (TOKEN) and the New Year event's progress (cny.js)
     tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null, val: window.VAL ? VAL.clean(o.val) : null,
     frames: Array.isArray(o.frames) ? [...new Set(o.frames.filter(f => FRAMES[f]))] : [], frame: FRAMES[o.frame] && Array.isArray(o.frames) && o.frames.includes(o.frame) ? o.frame : '',
+    pxp: Math.max(0, Math.floor(num(o.pxp, -1))), // 店長經驗; -1 = a save from before, filled in below from its shops
     // 我的紀錄 / 喵喵銀行 (bank.js): real-world dates like 每日簽到; bpaid = badges whose cash reward was already taken
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
     bank: { n: clamp(Math.floor(num(o.bank?.n, 0)), 0, 15), last: ymdOk(o.bank?.last), sum: clamp(Math.floor(num(o.bank?.sum, 0)), 0, 15000), won: clamp(Math.floor(num(o.bank?.won, 0)), 0, 99999) },
@@ -6085,6 +6113,8 @@ function decodeSave(code) {
   if (!recOf(1).duty.length) { const c = own.find(c => !taken.has(c)) || own[0]; for (const id of owned) { const d = recOf(id).duty, i = d.indexOf(c); if (i >= 0) d.splice(i, 1); } recOf(1).duty.push(c); }
   for (const id of own) if (!out.seen.includes(id)) out.seen.push(id);
   if (!out.wardrobe.includes(out.outfit)) out.outfit = 'basic';
+  if (!(num(o.pxp, -1) >= 0)) out.pxp = out.exp + Object.values(out.shops).reduce((t, r) => t + (r.exp || 0), 0); // 店長等級 starts from the shops' experience
+  out.frames = [...new Set([...out.frames, ...lvFramesTo(plvOf(out.pxp))])]; // level frames already earned
   return out;
 }
 function cleanName(v, d, n) { return String(typeof v === 'string' ? v : '').replace(/[<>&"'`\\]/g, '').trim().slice(0, n) || d; }
@@ -6553,7 +6583,7 @@ function boardHtml() {
     return h;
   }
   h += tab === 'all'
-    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
+    ? `${B.rows && B.rows[0] && B.rows[0].total ? `<div class="item" style="margin:0 0 6px;text-align:center"><b>🏪 現在一共有 ${Number(B.rows[0].tshops) || Number(B.rows[0].total)} 家店</b><div class="sub">${Number(B.rows[0].total)} 位店長在經營（分店也算進去）</div></div>` : ''}<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
     : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。只列出前 100 名。</p>`;
   if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
   if (!B.rows.length) return h + `<p class="muted">${tab === 'all' ? '還沒有店上榜，營業完一天第一名就是你的！' : '今天還沒有店打烊，第一名就是你的！'}</p>`;
@@ -6561,7 +6591,8 @@ function boardHtml() {
   h += B.rows.map(r => {
     if (r.off) return `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 ${TOP_N} 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${cleanName(r.shop_name, '貓咪咖啡廳', 12)}（你的店）</span><b>未上榜</b></div><div class="sub">${tab === 'all' ? '累計營收' : '今天'} ${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}・再加油就能擠進前 ${TOP_N} 名！</div></div>`;
     const today = tab === 'all' && r.today != null ? `・今天 ${yen(Number(r.today) || 0)}` : '';
-    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div></div>`;
+    const body = `<div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">${tab === 'all' && r.xp != null ? `店長 Lv.${plvOf(Number(r.xp) || 0)}・` : ''}店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${Number(r.shops) > 1 ? `・🏠 ${Number(r.shops)} 家店` : ''}${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div>`;
+    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}>${tab === 'all' && r.xp != null ? `<div style="display:flex;gap:10px;align-items:center">${avatarHtml(46, FRAMES[r.frame] ? r.frame : '', mgrSprOf(r.outfit, r.sex) + '_0')}<div style="flex:1;min-width:0">${body}</div></div>` : body}</div>`;
   }).join('');
   if (!B.rows.some(r => r.is_me)) h += `<p class="muted">${tab === 'all' ? '你還沒營業完一天，打烊之後就會上榜。' : '你今天還沒打烊過，營業完一天就會上榜。'}</p>`;
   return h;
