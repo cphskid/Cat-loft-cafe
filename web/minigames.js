@@ -19,6 +19,10 @@
   // write to the live game and to the start-of-day snapshot, then save, so progress here is kept even if the day is not finished
   function keep(fn) { fn(MG()); if (S && S.startG) { S.startG.mg = S.startG.mg || { tut: [], pz: 0, pzd: 0, fish: {} }; fn(S.startG.mg); } saveProgress(); }
   const myCat = () => { const ids = (G.duty && G.duty.length ? G.duty : ['orange']); const d = CAT_DEFS[pick(ids)]; return (d && d.base) || 'orange'; };
+  // 🎣 who goes fishing: the cat you picked in the app (cycles through the cats in this shop), else a random one on duty
+  let fisher = null;
+  const fishers = () => (S && S.cats ? S.cats : []).filter(k => !k.away);
+  const fisherCat = () => fishers().find(k => k.id === fisher) || null;
   const catImg = (base, pose) => art(`cat_${base}_${pose}`) || art(`cat_orange_${pose}`);
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -211,7 +215,7 @@
   ];
   const RARE = [['普通', '#9AA58E'], ['少見', '#5E8C9A'], ['稀有', '#8A6FB0'], ['傳說', '#D9A23A']];
   function pickFish() { const tot = FISH.reduce((a, f) => a + f.w, 0); let r = Math.random() * tot; for (const f of FISH) if ((r -= f.w) < 0) return f; return FISH[0]; }
-  function fishInit() { Object.assign(PG, { t: 60, st: 'idle', bx: 0, bt: 0, ten: .3, prog: 0, fish: null, hold: false, pull: 0, low: 0, cast: 0, base: myCat(), bucket: [], msg: '', msgT: 0, end: 0, isNew: false }); }
+  function fishInit() { Object.assign(PG, { t: 60, st: 'idle', bx: 0, bt: 0, ten: .3, prog: 0, fish: null, hold: false, pull: 0, low: 0, cast: 0, base: (fisherCat() && CAT_DEFS[fisherCat().id] && CAT_DEFS[fisherCat().id].base) || myCat(), bucket: [], msg: '', msgT: 0, end: 0, isNew: false }); }
   function fishSay(m) { PG.msg = m; PG.msgT = 1.4; }
   function fishPress() {
     if (PG.end) return;
@@ -259,7 +263,7 @@
         else if (PG.low > 1.5) { PG.st = 'idle'; fishSay('魚溜走了，要按住收線'); sfx('miss'); }
         else if (PG.prog >= 1) {
           PG.st = 'show'; PG.timer = 1.4; PG.hold = false; PG.score += f.pts; PG.bucket.push(f);
-          PG.isNew = !(MG().fish || {})[f.k]; keep(m => { m.fish = m.fish || {}; m.fish[f.k] = (m.fish[f.k] || 0) + 1; });
+          PG.isNew = !(MG().fish || {})[f.k]; keep(m => { m.fish = m.fish || {}; m.fish[f.k] = (m.fish[f.k] || 0) + 1; if (f.pts) { m.box = m.box || {}; m.box[f.k] = Math.min(99, (m.box[f.k] || 0) + 1); } });
           sfx(PG.isNew || f.pts >= 3 ? 'perfect' : f.pts ? 'meow_happy' : 'cat_grumpy');
           mgFx(150, 92, f.pts ? `釣到${f.name}！+${f.pts}` : `是${f.name}…`, f.pts ? '#6E9B4E' : '#8B776B');
         }
@@ -330,6 +334,32 @@
       FISH.map(f => { const c = got[f.k] || 0, [rn, rc] = RARE[f.r];
         return `<div class="item" style="margin:0;padding:6px 4px;text-align:center"><img src="${thumb(f, c)}" alt="" style="width:100%;max-width:60px;height:auto"><div class="nm" style="font-size:12px">${c ? esc(f.name) : '？？？'}</div>` +
           `<div class="sub" style="font-size:10px"><span style="color:${rc}">${rn}</span>${c ? `・${c} 條` : ''}</div>${c ? `<div class="sub" style="font-size:10px">${esc(f.desc)}</div>` : ''}</div>`; }).join('') + '</div>';
+  }
+
+  // 🪣 魚桶: fish you caught can be sold or fed to a cat in this shop (daughter's notes 2026-12-26). Old boots and cans aren't kept.
+  const SELL = [20, 50, 150, 500], FEED = [2, 4, 8, 15]; // by rarity: ¥ when sold, 親密度 when fed
+  const SELL_MAX = 10, EAT_MAX = 3; // a day: fish sold, fish each cat eats
+  const boxN = () => Object.values(MG().box || {}).reduce((a, n) => a + n, 0);
+  let showBox = false;
+  function boxHtml() {
+    const box = MG().box || {}, list = FISH.filter(f => box[f.k]), cats = fishers();
+    if (!list.length) return `<p class="muted" style="text-align:center">魚桶是空的。釣到的魚會放在這裡，可以賣掉換錢，或拿去餵貓咪。</p>`;
+    return `<p class="kh" style="margin:8px 0 4px">🪣 魚桶 ${boxN()} 條</p><p class="muted" style="margin:0 0 6px">賣掉換錢（一天最多 ${SELL_MAX} 條），或餵給這家店的貓咪，親密度會增加（每隻貓一天最多吃 ${EAT_MAX} 條）。</p>` + list.map(f => { const [rn, rc] = RARE[f.r];
+      return `<div class="item" style="margin:0 0 6px;padding:6px 8px"><div style="display:flex;flex-direction:row;align-items:center;gap:8px;text-align:left"><img src="${thumb(f, 1)}" alt="" style="width:52px;height:auto;flex:none"><div style="flex:1;min-width:0"><div class="nm">${esc(f.name)} ×${box[f.k]}</div><div class="sub"><span style="color:${rc}">${rn}</span>・賣 ${yen(SELL[f.r])}・餵貓 親密度 +${FEED[f.r]}</div></div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;flex:none"><button data-fsell="${f.k}">賣 ${yen(SELL[f.r])}</button>${cats.length ? `<button class="primary" data-ffeed="${f.k}">🐟 餵貓</button>` : ''}</div></div></div>`; }).join('') +
+      (feedFish ? `<div class="item" style="margin:6px 0"><div class="nm">要把${esc((FISH.find(f => f.k === feedFish) || {}).name || '')}給誰吃？</div><div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0 0">${cats.map(k => `<button data-fcat2="${k.id}">${esc(k.name)}</button>`).join('')}</div></div>` : '');
+  }
+  let feedFish = null;
+  function useFish(k, how, catId) {
+    const f = FISH.find(x => x.k === k), box = MG().box || {}; if (!f || !box[k]) return;
+    const T = S.fishDay || (S.fishDay = { sold: 0, ate: {} }); // daily limits, so fishing can't be farmed for endless money or bond
+    if (how === 'sell' && T.sold >= SELL_MAX) return toast(`今天已經賣了 ${SELL_MAX} 條，魚販說明天再來`);
+    if (how === 'feed' && (T.ate[catId] || 0) >= EAT_MAX) return toast(`今天已經吃了 ${EAT_MAX} 條魚，吃太多會胖喔`);
+    if (how === 'sell') { T.sold++; keep(m => { m.box[k]--; if (!m.box[k]) delete m.box[k]; }); G.cash += SELL[f.r]; sfx('coins'); toast(`賣掉${f.name}，拿到 ${yen(SELL[f.r])}`); if ($('cash')) $('cash').textContent = yen(G.cash); }
+    else { const cat = fishers().find(c => c.id === catId); if (!cat) return;
+      T.ate[catId] = (T.ate[catId] || 0) + 1; keep(m => { m.box[k]--; if (!m.box[k]) delete m.box[k]; }); cat.hunger = Math.max(0, (cat.hunger || 0) - 20); addBond(cat, FEED[f.r]); sfx('meow_happy');
+      toast(`${cat.name}吃了${f.name}，好開心！親密度 +${FEED[f.r]}`); feedFish = null; }
+    renderPhone();
   }
 
   // ---------------------------------------------------------------- 第一次玩的教學（動畫示範）
@@ -414,14 +444,20 @@
     html(id) {
       let h = `<div class="row" style="margin:6px 0 0;justify-content:center;gap:6px;flex-wrap:wrap"><button id="pgHelp">❓ 怎麼玩？</button>`;
       if (id === 'puzzle') { const [c, r] = SIZES[lvOf()]; h += `<button id="pgRank">🏆 拼圖排行榜</button></div><p class="muted" style="text-align:center;margin:4px 0">已經拼好 ${MG().pzd || 0} 幅・現在第 ${lvOf() + 1} 關（${c}×${r}）</p>`; }
-      else if (id === 'fish') { const got = MG().fish || {}; h += `<button id="pgDex">🐟 魚圖鑑 ${FISH.filter(f => got[f.k]).length}/${FISH.length}</button></div>${showDex ? dexHtml() : ''}`; }
+      else if (id === 'fish') { const got = MG().fish || {}, fc = fisherCat(), cats = fishers();
+        h += `<button id="pgDex" class="${showDex ? 'primary' : ''}">🐟 魚圖鑑 ${FISH.filter(f => got[f.k]).length}/${FISH.length}</button><button id="pgBox" class="${showBox ? 'primary' : ''}">🪣 魚桶 ${boxN()}</button>${cats.length > 1 ? `<button id="pgWho">🐱 ${fc ? `${esc(fc.name)}去釣` : '隨便一隻貓去釣'}・換</button>` : ''}</div>${showDex ? dexHtml() : ''}${showBox ? boxHtml() : ''}`; }
       else h += '</div>';
       return h;
     },
     bind(sc) {
       const q = s => sc.querySelector(s);
       q('#pgHelp') && (q('#pgHelp').onclick = () => { sfx('ui_click'); PG.forceTut = true; if (PG.game === 'tut') PG.run = false; pgStart(); });
-      q('#pgDex') && (q('#pgDex').onclick = () => { sfx('ui_click'); showDex = !showDex; PG.run = false; renderPhone(); });
+      q('#pgDex') && (q('#pgDex').onclick = () => { sfx('ui_click'); showDex = !showDex; showBox = false; PG.run = false; renderPhone(); });
+      q('#pgBox') && (q('#pgBox').onclick = () => { sfx('ui_click'); showBox = !showBox; showDex = false; feedFish = null; PG.run = false; renderPhone(); });
+      q('#pgWho') && (q('#pgWho').onclick = () => { sfx('ui_click'); const c = fishers(), i = c.findIndex(k => k.id === fisher); fisher = i + 1 < c.length ? c[i + 1].id : null; PG.run = false; renderPhone(); });
+      sc.querySelectorAll('[data-fsell]').forEach(b => b.onclick = () => useFish(b.dataset.fsell, 'sell'));
+      sc.querySelectorAll('[data-ffeed]').forEach(b => b.onclick = () => { sfx('ui_click'); feedFish = b.dataset.ffeed; renderPhone(); });
+      sc.querySelectorAll('[data-fcat2]').forEach(b => b.onclick = () => useFish(feedFish, 'feed', b.dataset.fcat2));
       q('#pgRank') && (q('#pgRank').onclick = () => { sfx('app_switch'); PG.run = false; if (typeof BOARD !== 'undefined') BOARD.tab = 'puzzle'; phoneApp = 'rank'; renderPhone(); });
     },
     FISH, SIZES,

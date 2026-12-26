@@ -110,6 +110,15 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .stabs button.on{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:700}
 .item .tg{font-size:11px;font-weight:400;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px}
 .item .thumb{width:54px;height:40px;object-fit:contain;float:left;margin:0 10px 0 0}
+.mgcov{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+.mgcov button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px;border-radius:12px;border:2px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+.mgcov button.on{border-color:#D9773E;background:#FFF1E2;box-shadow:0 2px 8px rgba(217,119,62,.3)}
+.mgcov .mgi{position:relative;display:block;aspect-ratio:1/1;border-radius:9px;overflow:hidden;background:#F6EBDB}
+.mgcov .mgi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mgcov .mgi i{font-style:normal;font-size:30px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.mgcov .mgi img+i{display:none}
+.mgcov .mgi em{position:absolute;left:2px;top:2px;font-style:normal;font-size:9px;font-weight:700;background:#D9A23A;color:#fff;border-radius:6px;padding:0 4px}
+.mgcov .mgi u{position:absolute;right:3px;bottom:3px;text-decoration:none;font-size:11px;font-weight:700;background:#6FA35A;color:#fff;border-radius:50%;width:17px;height:17px;display:flex;align-items:center;justify-content:center}
+.mgcov b{font-size:11px;line-height:1.2;text-align:center;color:var(--ink,#4A3426)}
 .fcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .fcat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#fff;border:2px solid var(--line,#E2CFB3)}
 .fcat img{height:48px;max-width:70px;object-fit:contain}.fcat b{font-size:14px}.fcat small{color:#8A6A52;font-size:11px}
@@ -1462,11 +1471,11 @@ function freshG() {
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors', 'light'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {} };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {}, light: null };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -4717,6 +4726,7 @@ function drawWorld() {
   S.customers.forEach(c => { if (c.floor === f) items.push({ x: c.x, y0: c.y, y: c.y + (c.table ? 1 : 0), d: () => drawCustomer(c) }); });
   items.sort((a, b) => a.y - b.y).forEach(i => i.x == null ? i.d() : zAt(i.x, i.y0 ?? i.y, i.d));
   for (const e of S.effects) if (e.f === f) zAt(e.x, e.y, () => { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; });
+  if (window.DECO) DECO.light(f); // 佈置 → 💡 燈光
   drawWeather(f, false);
   drawSeasonLight();
   if (S.close && S.close.dim) drawNight(f);
@@ -4777,6 +4787,7 @@ function drawSnow(f, back) {
 // winter light: a cool, slightly blue tint over the whole floor (under the closing-time dim and the UI)
 function drawSeasonLight() {
   if (SEA !== 'win') return;
+  if (window.DECO && DECO.chosen()) return; // the player picked their own 💡 燈光 in 佈置: that wins over the winter tint
   g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(176,200,240,.42)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0));
   g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,60,90,.06)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0)); g.restore();
 }
@@ -5546,7 +5557,8 @@ function renderPhone() {
             (has && !paid ? `<button class="primary" data-bpay="${b.id}" style="margin-top:6px;padding:4px 8px;font-size:12px">領 ${yen(c)}</button>` : `<div class="sub" style="font-size:11px;margin-top:4px">${has ? '✓ 已領' : '獎金'} ${yen(c)}</div>`) + `</div>`; }).join('') + '</div>';
     } else if (phoneApp === 'game') {
       const M = mgOf(PG.sel || mgToday()), paid = S.mgPaid || {};
-      h += `<div class="row" style="margin:0 0 6px;gap:6px;flex-wrap:wrap">${mgList().map(m => `<button data-mg="${m.id}" ${m.id === M.id ? 'class="primary"' : ''}>${m.icon} ${m.name}${m.id === mgToday() ? ' ⭐' : ''}${paid[m.id] ? ' ✓' : ''}</button>`).join('')}</div>
+      // 封面卡片 (assets/mgc_<id>.webp, daughter's notes 2026-12-26 「小遊戲 App 封面好看一點」); games without a cover show their emoji
+      h += `<div class="mgcov">${mgList().map(m => `<button data-mg="${m.id}" class="${m.id === M.id ? 'on' : ''}"><span class="mgi">${m.cny ? '' : `<img src="assets/mgc_${m.id}.webp" alt="" onerror="this.remove()">`}<i>${m.icon}</i>${m.id === mgToday() ? '<em>⭐ 推薦</em>' : ''}${paid[m.id] ? '<u>✓</u>' : ''}</span><b>${m.name}</b></button>`).join('')}</div>
         <p class="muted">${M.help}每款小遊戲每天第一次玩都有零用錢，⭐ 是今日推薦，零用錢雙倍。最高紀錄 ${G.stats[M.best] || 0} 分。</p>
         <canvas id="pgame" width="300" height="360" style="width:100%;max-width:300px;align-self:center;border-radius:14px;border:1px solid var(--line);touch-action:none"></canvas>
         <p id="pgOut" style="text-align:center;margin:6px 0"></p><div class="row" style="margin:0;justify-content:center"><button class="primary" id="pgStart">開始</button></div>${window.MG2 ? MG2.html(M.id) : ''}`;
@@ -5902,6 +5914,7 @@ function cleanMg(o) {
   if (Array.isArray(o.tut)) out.tut = [...new Set(o.tut.filter(id => typeof id === 'string' && /^[a-z]{2,10}$/.test(id)))].slice(0, 20);
   out.pz = clamp(Math.floor(num(o.pz, 0)), 0, 20); out.pzd = clamp(Math.floor(num(o.pzd, 0)), 0, 999999);
   if (o.fish && typeof o.fish === 'object') for (const [k, v] of Object.entries(o.fish)) if (/^[a-z]{2,10}$/.test(k)) { const n = clamp(Math.floor(num(v, 0)), 0, 999999); if (n) out.fish[k] = n; }
+  if (o.box && typeof o.box === 'object') { out.box = {}; for (const [k, v] of Object.entries(o.box)) if (/^[a-z]{2,10}$/.test(k)) { const n = clamp(Math.floor(num(v, 0)), 0, 99); if (n) out.box[k] = n; } } // 🪣 魚桶
   return out;
 }
 function cleanDiary(o, day) {
@@ -5944,6 +5957,7 @@ function decodeSave(code) {
       sched: Object.fromEntries(Object.keys(s.sched || {}).filter(r => validKey(r) && s.sched[r]).map(r => [r, { shift: SHIFTS[s.sched[r].shift] ? s.sched[r].shift : 'all', brk: [0, ...BREAK_HOURS].includes(s.sched[r].brk) ? s.sched[r].brk : defSched(r).brk }])),
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
+      light: s.light && typeof s.light === 'object' && (/^[a-z]{2,8}$/.test(s.light.k) || [-1, 1].includes(s.light.b)) ? { k: /^[a-z]{2,8}$/.test(s.light.k) ? s.light.k : '', b: [-1, 1].includes(s.light.b) ? s.light.b : 0 } : null, // 佈置 → 💡 燈光 (deco.js)
       floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
