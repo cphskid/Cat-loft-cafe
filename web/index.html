@@ -1240,6 +1240,13 @@ const GUEST_DEX = [
   { id: 'c25', r: 1, shop: 2, name: '花店老闆娘', desc: '抱著一大束花，說要送給庭院', say: '這束花送給你們的庭院！' },
   { id: 'c26', r: 2, shop: 2, name: '賞鳥的爺爺', desc: '拿著望遠鏡，在頂樓找小鳥', say: '頂樓的視野真不錯…' },
   { id: 'c27', r: 3, shop: 2, name: '貓咪雜誌總編輯', desc: '來採訪「最美的貓咪庭院」特輯', say: '這裡要上下個月的封面！' },
+  // 明星: famous (made-up) entertainers. They always order something, and sign the menu next to the dish they ate (G.starSig)
+  { id: 'c28', r: 4, name: '偶像歌手 夏星語', desc: '戴著墨鏡偷偷來，一首新歌正在排行榜第一名', say: '噓…我今天是偷偷來的' },
+  { id: 'c29', r: 4, name: '電影明星 江遠帆', desc: '新電影剛上映，拍戲空檔來吸貓', say: '劇組休息，來充電一下' },
+  { id: 'c30', r: 4, name: '搖滾主唱 阿焰', desc: '背著吉他的樂團主唱，舞台上很兇，看到貓就變溫柔', say: '這裡的音樂不錯嘛！' },
+  { id: 'c31', r: 4, name: '綜藝天后 莉莉姐', desc: '主持了二十年的綜藝節目，笑聲很有名', say: '哎喲～這隻貓好上鏡！' },
+  { id: 'c32', r: 4, name: '童星 糖糖', desc: '演過貓咪電影的小童星，帶著劇本來背台詞', say: '我演過貓咪電影喔！' },
+  { id: 'c33', r: 4, name: '鋼琴家 白予安', desc: '世界巡迴演出的鋼琴家，回國第一站就來這裡', say: '店裡放的鋼琴曲…好熟悉' },
 ];
 const GUESTS2 = ['c21', 'c22', 'c23', 'c24']; // the regulars that only come to 貓咪庭院
 const GUEST_R = [
@@ -1247,9 +1254,16 @@ const GUEST_R = [
   { name: '少見', color: '#5E8CB0', lv: 2, chance: .14, tip: 20,  fans: 1, exp: 2 },
   { name: '稀有', color: '#9C6CC0', lv: 4, chance: .06, tip: 60,  fans: 3, exp: 6 },
   { name: '傳說', color: '#D9A23A', lv: 6, chance: .025, tip: 150, fans: 8, exp: 15 },
+  { name: '明星', color: '#D45D87', lv: 5, chance: .02, tip: 300, fans: 15, exp: 25 }, // at most one star a day
 ];
+const STAR_R = 4, isStar = x => x && x.r === STAR_R;
+// which stars ate each dish: G.starSig[dish][guestId] = day; shown in 掌上菜單 and 客人圖鑑
+function starsOn(d) { return Object.entries(G.starSig?.[d] || {}).filter(([id]) => isStar(GUEST_DEX.find(x => x.id === id))).sort((a, b) => a[1] - b[1]); }
+const starShort = id => guestOf(id).name.split(' ').pop();
 const guestOf = id => GUEST_DEX.find(x => x.id === id) || GUEST_DEX[0];
 const regularTitle = n => n >= 100 ? '家人般的熟客' : n >= 30 ? '老朋友' : n >= 10 ? '常客' : n >= 3 ? '回頭客' : '初次見面';
+const starSigRow = d => { const st = starsOn(d); return st.length ? `<div class="sub" style="margin-top:4px;color:#D45D87">🌟 ${st.map(([id, day]) => `<b>${starShort(id)}</b>（第 ${day} 天）`).join('、')} 吃過・簽了名</div>` : ''; };
+const starAte = id => { const ds = Object.keys(G.starSig).filter(d => G.starSig[d][id] && MENU[d]); return `<div class="sub" style="font-size:11px">${ds.length ? '✍️ 在菜單簽名：' + ds.map(d => MENU[d].short).join('、') : '還沒吃過東西'}</div>`; };
 // ---- staff schedule (排班, in the 喵才獵人 app): which part of the day each person works and when they take a break
 const SHIFTS = {
   all: { name: '全天班', time: '08:00–21:00', pay: 1 },
@@ -1282,7 +1296,7 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
+           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
@@ -1407,6 +1421,7 @@ const REV = {
     c9: ['拍到好多{c}的好照片，下次出寫真集！'], c10: ['今天的直播大成功，觀眾都愛{c}！'], c11: ['我長大也要開貓咪咖啡廳！'], c12: ['跑完步來這裡，整個人都療癒了'],
     c13: ['{d}的層次很細膩，{s}值得專程來一趟'], c14: ['Amazing! {c}是我這趟旅行最棒的回憶'], c15: ['好久沒有這麼悠閒了，{c}真乖'], c16: ['{d}做得很用心，我也學到了'],
     c17: ['這集「巷弄貓咖啡」一定會很受歡迎！'], c18: ['畫了一整本{c}的速寫，感謝招待'], c19: ['每隻貓都很健康，看得出來被照顧得很好'], c20: ['……{c}，好孩子。（留下一枚貓掌印章）'],
+    c28: ['偷偷來的，請幫我保密喔～{d}好好吃'], c29: ['拍戲好累，{c}讓我充飽電了'], c30: ['下一首歌要寫給{c}！'], c31: ['{s}太可愛了，下次帶節目來拍！'], c32: ['{c}比電影裡的貓還要乖'], c33: ['在這裡聽著鋼琴吃{d}，好幸福'],
     c25: ['庭院的花開得好漂亮，{c}也好可愛'], c26: ['在頂樓看到了白頭翁，還有{c}陪我'], c27: ['{s}的庭院和{c}，下個月封面就決定是你們了！'],
   },
 };
@@ -1626,6 +1641,8 @@ const BADGES = [
   { id: 'gR',      icon: '🎒', name: '少見的客人', desc: '接待一位「少見」的客人',      ok: () => GUEST_DEX.some(x => x.r === 1 && !x.special && G.guests[x.id]) },
   { id: 'gSR',     icon: '🎩', name: '稀客上門',   desc: '接待一位「稀有」的客人',      ok: () => GUEST_DEX.some(x => x.r === 2 && G.guests[x.id]) },
   { id: 'gSSR',    icon: '🎬', name: '傳說中的客人', desc: '接待一位「傳說」的客人',    ok: () => GUEST_DEX.some(x => x.r === 3 && G.guests[x.id]) },
+  { id: 'gStar',   icon: '🌟', name: '明星光臨',   desc: '接待一位「明星」客人',        ok: () => GUEST_DEX.some(x => isStar(x) && G.guests[x.id]) },
+  { id: 'gStarAll', icon: '✍️', name: '星光菜單',  desc: '所有明星都在菜單上簽過名',    ok: () => GUEST_DEX.filter(isStar).every(x => Object.values(G.starSig).some(m => m[x.id])) },
   { id: 'regular', icon: '☕', name: '老朋友',     desc: '有一位客人來了 30 次',        ok: () => Object.values(G.guests).some(v => v.n >= 30) },
   { id: 'v100',    icon: '🚪', name: '百位客人',   desc: '累計接待 100 位客人',         ok: () => G.stats.guests >= 100 },
   { id: 'v1000',   icon: '🎊', name: '千客萬來',   desc: '累計接待 1,000 位客人',       ok: () => G.stats.guests >= 1000 },
@@ -2459,13 +2476,16 @@ const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
 function drawMenuBoard() {
   text('菜 單', 560, 210, 16, '#6B4A35', 'center', DFONT, 700);
   pawPrint(482, 208, .65, '#A87650'); pawPrint(638, 208, .65, '#A87650');
-  const rows = unlockedDishes().map(d => [MENU[d].name, G.prices[d]]).concat([[LOFT_TXT() + ' 吸貓入場', G.prices.loft]]);
-  if (rows.length <= 3) { rows.forEach((r, i) => { text(r[0], 478, 238 + i * 20, 13, INK, 'left', DFONT); text(yen(r[1]), 644, 238 + i * 20, 13, INK, 'right', DFONT, 700); }); return; }
+  // a star signed this dish: a little pink star after its name (G.starSig)
+  let sigW = 0; // width of the name just written
+  const sig = (d, x, y, fs) => { if (d && starsOn(d).length) text('★', x + sigW + 2, y, fs, '#D45D87', 'left', DFONT, 700); };
+  const rows = unlockedDishes().map(d => [MENU[d].name, G.prices[d], d]).concat([[LOFT_TXT() + ' 吸貓入場', G.prices.loft]]);
+  if (rows.length <= 3) { rows.forEach((r, i) => { text(r[0], 478, 238 + i * 20, 13, INK, 'left', DFONT); sigW = g.measureText(r[0]).width; sig(r[2], 478, 238 + i * 20, 12); text(yen(r[1]), 644, 238 + i * 20, 13, INK, 'right', DFONT, 700); }); return; }
   // more recipes: two columns with short names
-  const short = unlockedDishes().map(d => [MENU[d].short, G.prices[d]]).concat([[G.at === 4 ? '吸貓' : '2F 吸貓', G.prices.loft]]), cols = short.length > 12 ? 3 : 2, per = Math.ceil(short.length / cols);
+  const short = unlockedDishes().map(d => [MENU[d].short, G.prices[d], d]).concat([[G.at === 4 ? '吸貓' : '2F 吸貓', G.prices.loft]]), cols = short.length > 12 ? 3 : 2, per = Math.ceil(short.length / cols);
   const step = Math.min(17, 52 / Math.max(1, per - 1)), fs = per <= 3 ? 12 : per <= 4 ? 11 : per <= 5 ? 10 : 9, cw = 184 / cols;
   short.forEach((r, i) => { const col = Math.floor(i / per), y = 233 + (i % per) * step, x0 = 474 + col * cw;
-    text(r[0], x0, y, fs, INK, 'left', DFONT); text(yen(r[1]), x0 + cw - 8, y, fs, INK, 'right', DFONT, 700); });
+    text(r[0], x0, y, fs, INK, 'left', DFONT); sigW = g.measureText(r[0]).width; sig(r[2], x0, y, fs); text(yen(r[1]), x0 + cw - 8, y, fs, INK, 'right', DFONT, 700); });
   for (let c = 1; c < cols; c++) line(470 + c * cw, 228, 470 + c * cw, 228 + step * (per - 1) + 14, 'rgba(106,75,58,.25)', 1);
 }
 function drawCounter() {
@@ -3425,7 +3445,9 @@ function spawnCustomer(special) {
   if (special) { c.name = '小晴'; c.pat = c.maxPat = 80 * patMul(); c.shirt = '#F2F0EA'; c.pants = '#41556E'; c.hair = '#2E2420'; c.long = true; }
   const gd = guestOf(c.look); c.rare = gd.r; art(c.look + '_0');
   if (gd.r && !special) { c.name = gd.name; c.pat = c.maxPat = (50 + gd.r * 10) * patMul(); if (gd.say) later(1.5, () => { if (!c.gone) say(c, gd.say); }); }
-  if (gd.r >= 2) toast(`✨ ${GUEST_R[gd.r].name}顧客「${gd.name}」光臨了！好好招待喔`);
+  if (isStar(gd)) { toast(`🌟 明星「${gd.name}」來店裡了！吃過的菜會在菜單上留下簽名`); sfx('fan', 1);
+    later(3, () => { const fan = S.customers.find(o => o !== c && !o.gone && !o.special && !o.rare && !o.say && o.floor === c.floor); if (fan) sayFor(fan, pick([`那不是${starShort(c.look)}嗎？！`, `哇！是${starShort(c.look)}本人！`, `${starShort(c.look)}也來這家店耶`])); }); }
+  else if (gd.r >= 2) toast(`✨ ${GUEST_R[gd.r].name}顧客「${gd.name}」光臨了！好好招待喔`);
   const rec = G.guests[c.look] || (G.guests[c.look] = { n: 0, d: G.day }); rec.n++; G.stats.guests++;
   if (rec.n === 1) later(2.5, () => toast(`📖 客人圖鑑新增：${gd.name}（${GUEST_R[gd.r].name}）`));
   S.customers.push(c); S.queue.push(c); sfx('door_bell', 1);
@@ -3434,8 +3456,9 @@ function spawnCustomer(special) {
 // most guests are regulars; rarer ones only show up once the shop is big enough, each SR/SSR at most once a day
 function pickGuestLook() {
   const lv = shopLv();
-  for (let r = 3; r >= 1; r--) {
+  for (let r = GUEST_R.length - 1; r >= 1; r--) {
     const R = GUEST_R[r]; if (R.lv > lv || Math.random() > R.chance) continue;
+    if (r === STAR_R && Object.keys(S.rareToday).some(id => isStar(guestOf(id)))) continue;
     const list = GUEST_DEX.filter(x => x.r === r && !x.special && (!x.shop || x.shop === G.at) && !(r >= 2 && S.rareToday[x.id]) && !S.customers.some(c => c.look === x.id && !c.gone));
     if (list.length) { const x = pick(list); S.rareToday[x.id] = true; return x.id; }
   }
@@ -3446,7 +3469,9 @@ function updQueue() { S.queue.forEach((c, i) => { if (c.slot !== i) { c.slot = i
 function zone(price, base) { const r = price / base; return r <= 1.2501 ? 'green' : r <= 1.6001 ? 'yellow' : 'red'; }
 function pickDish(c, sweetOnly) {
   const all = unlockedDishes().filter(d => MENU[d].lv <= S.lv0), ok = all.filter(madeOk), un = ok.length ? ok : all, meals = un.filter(d => MENU[d].meal), sweets = un.filter(d => !MENU[d].meal);
-  const want = !sweetOnly && meals.length && Math.random() < .4 ? pick(meals) : pick(sweets);
+  let want = !sweetOnly && meals.length && Math.random() < .4 ? pick(meals) : pick(sweets);
+  const signed = un.filter(d => starsOn(d).length && (!sweetOnly || !MENU[d].meal));
+  if (signed.length && !c.rare && Math.random() < .2) { want = pick(signed); c.starPick = want; } // 「我要明星吃過的那道！」
   const z = zone(G.prices[want], baseOf(want));
   if (z === 'red') return { dish: null, red: true };
   if (z === 'yellow' && Math.random() < .15 && !c.special) return { dish: null };
@@ -3455,7 +3480,7 @@ function pickDish(c, sweetOnly) {
 function decideOrder(c) {
   const o = { dish: null, loft: false, say: null };
   if (c.special) o.dish = zone(G.prices.cookie, baseOf('cookie')) === 'red' ? null : 'cookie';
-  else if (Math.random() < (hasF('showcase') ? .95 : .88)) { const p = pickDish(c); o.dish = p.dish; if (p.red) { c.stars -= 1; c.notes.push('價格太貴'); o.say = '這價錢太貴了吧'; } else if (!p.dish) o.say = '嗯…甜點先不用'; }
+  else if (c.rare === STAR_R || Math.random() < (hasF('showcase') ? .95 : .88)) { let p = pickDish(c); if (c.rare === STAR_R && !p.dish && !p.red) p = pickDish(c); o.dish = p.dish; if (p.red) { c.stars -= 1; c.notes.push('價格太貴'); o.say = '這價錢太貴了吧'; } else if (!p.dish) o.say = '嗯…甜點先不用'; }
   if (c.special || Math.random() < .62) {
     const z = zone(G.prices.loft, baseOf('loft'));
     if (z === 'red') { c.stars -= 1; c.notes.push('入場費太貴'); o.say = o.say || '樓上好貴喔'; }
@@ -3513,6 +3538,10 @@ function goLoft(c) {
   c.state = 'toLoft';
 }
 function afterEat(c) {
+  if (c.rare === STAR_R && c.order?.dish) {
+    const d = c.order.dish, sig = (G.starSig[d] ||= {});
+    if (!sig[c.look]) { sig[c.look] = G.day; later(.8, () => toast(`🌟 ${guestOf(c.look).name}在菜單的「${MENU[d].name}」旁邊簽了名！之後會有更多客人點這道`)); sayFor(c, `${MENU[d].short}好好吃！我幫你們簽個名`); }
+  } else if (c.starPick && c.order?.dish === c.starPick && !c.say && Math.random() < .6) { const st = starsOn(c.starPick); if (st.length) sayFor(c, `原來這就是${starShort(pick(st)[0])}吃過的${MENU[c.starPick].short}！`); }
   // customers linger: some order a second dessert at the same table
   const hadMeal = MENU[c.order.dish].meal; // after a meal, half of them want dessert
   if (!c.reordered && S.phase === 'open' && Math.random() < (hadMeal ? .5 : .35) + (hasF('showcase') ? .15 : 0) + .05 * decoN('reorder')) {
@@ -5016,6 +5045,7 @@ function renderPhone() {
       (grp ? `<div class="gtabs">${grp.ids.map(id => id !== phoneApp && !appOpen(id) ? `<button class="lock" data-app="${id}" data-lock="1">🔒 ${titles[id] || id}<small>Lv.${appNeed(id)}</small></button>`
         : `<button class="${id === phoneApp ? 'on' : ''}" data-app="${id}">${titles[id] || id}${id !== phoneApp && appBadge(id) ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>` : '') + `<div class="abody">`;
     if (phoneApp === 'menu') {
+      if (GUEST_DEX.some(x => isStar(x) && G.guests[x.id])) h += `<p class="muted">🌟 明星吃過的菜，旁邊會留下他們的簽名，其他客人會比較常點這道。</p>`;
       const rows = unlockedDishes().map(d => [d, MENU[d].name, baseOf(d)]).concat([['loft', LOFT_TXT() + ' 吸貓入場費', baseOf('loft')], ['beans', '咖啡豆（一包）', baseOf('beans')], ['treat', '貓咪肉泥（一條）', baseOf('treat')]]);
       if (G.at === 2) h += `<p class="muted">貓咪庭院是大店，基準價是暖陽貓閣的 1.5 倍。</p>`;
       h += `<p class="muted">比基準價貴 25% 以內都是綠色的合理價，客人照樣買。黃色是精品價（貴 25%～60%），少數客人會打退堂鼓。紅色太貴，客人不會買，還會給低分。</p>`;
@@ -5024,7 +5054,7 @@ function renderPhone() {
         const zl = { green: ['合理價', 'var(--good)', '😊'], yellow: ['精品價', 'var(--warn)', '😐'], red: ['太貴了', 'var(--bad)', '😠'] }[z];
         h += `<div class="item"><div class="top"><span class="nm">${name}</span><span class="zl" style="color:${zl[1]}">${zl[2]} ${zl[0]}</span></div>
           <div class="price-ctl"><button data-p="${id}" data-d="-5">−5</button><b>${yen(p)}</b><button data-p="${id}" data-d="5">+5</button><span class="sub">基準 ${yen(base)}</span></div>
-          <div class="zone" style="background:linear-gradient(90deg,var(--good) 0 50%,var(--warn) 50% 73.3%,var(--bad) 73.3% 100%)"><i style="left:${pos}%"></i></div></div>`;
+          <div class="zone" style="background:linear-gradient(90deg,var(--good) 0 50%,var(--warn) 50% 73.3%,var(--bad) 73.3% 100%)"><i style="left:${pos}%"></i></div>${MENU[id] ? starSigRow(id) : ''}</div>`;
       }
       for (const d of DISHES.filter(d => MENU[d].lv > shopLv() && dishHere(d))) h += `<div class="item locked"><div class="top"><span class="nm">🔒 ${MENU[d].name}</span><span class="sub">店鋪 Lv.${MENU[d].lv} 解鎖</span></div></div>`;
     } else if (phoneApp === 'shop') {
@@ -5250,10 +5280,10 @@ function renderPhone() {
       h += `<p class="muted">來過店裡的客人都會記在這裡（${got}/${GUEST_DEX.length} 種，累計 ${G.stats.guests} 人次）。店鋪越高級，越有機會遇到稀有顧客，他們會給小費、帶來更多粉絲。</p>`;
       for (let r = 0; r < GUEST_R.length; r++) {
         const R = GUEST_R[r], list = GUEST_DEX.filter(x => x.r === r);
-        h += `<p class="kh" style="color:${R.color}">${'★'.repeat(r + 1)} ${R.name}（${list.filter(x => G.guests[x.id]).length}/${list.length}）${r ? `・店鋪 Lv.${R.lv} 以後出現・小費 ${yen(R.tip)}、粉絲 +${R.fans}` : ''}</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">`;
+        h += `<p class="kh" style="color:${R.color}">${r === STAR_R ? '🌟' : '★'.repeat(r + 1)} ${R.name}（${list.filter(x => G.guests[x.id]).length}/${list.length}）${r ? `・店鋪 Lv.${R.lv} 以後出現・小費 ${yen(R.tip)}、粉絲 +${R.fans}` : ''}</p>${r === STAR_R ? '<p class="muted" style="margin-top:-4px">有名的藝人偶爾會偷偷來，一天最多一位。吃過的菜會在菜單上留下簽名。</p>' : ''}<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">`;
         for (const x of list) {
           const v = G.guests[x.id];
-          h += v ? `<div class="item" style="margin:0;padding:8px;border-color:${R.color}"><div style="display:flex;gap:8px;align-items:center"><img src="assets/${x.id}_0.webp" alt="" style="height:76px;width:34px;flex:none;object-fit:contain" onerror="this.remove()"><div><div class="nm" style="font-size:13px">${x.name}</div><div class="sub" style="font-size:11px">${x.desc}</div><div class="sub" style="font-size:11px;color:${R.color}">來了 ${v.n} 次・${regularTitle(v.n)}・第 ${v.d} 天初次光臨</div></div></div></div>`
+          h += v ? `<div class="item" style="margin:0;padding:8px;border-color:${R.color}"><div style="display:flex;gap:8px;align-items:center"><img src="assets/${x.id}_0.webp" alt="" style="height:76px;width:34px;flex:none;object-fit:contain" onerror="this.remove()"><div><div class="nm" style="font-size:13px">${x.name}</div><div class="sub" style="font-size:11px">${x.desc}</div><div class="sub" style="font-size:11px;color:${R.color}">來了 ${v.n} 次・${regularTitle(v.n)}・第 ${v.d} 天初次光臨</div>${isStar(x) ? starAte(x.id) : ''}</div></div></div>`
             : `<div class="item" style="margin:0;padding:8px;opacity:.5"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:30px;width:34px;text-align:center">？</span><div><div class="nm" style="font-size:13px">？？？</div><div class="sub" style="font-size:11px">${x.special ? '第一天的那位客人' : R.lv > shopLv() ? `店鋪 Lv.${R.lv} 以後可能出現` : '還沒來過，再等等看'}</div></div></div></div>`;
         }
         h += '</div>';
@@ -5654,6 +5684,7 @@ function decodeSave(code) {
     outfit: OUTFITS.some(x => x.id === o.outfit) ? o.outfit : 'basic',
     wardrobe: ['basic', ...(Array.isArray(o.wardrobe) ? o.wardrobe.filter(id => id !== 'basic' && OUTFITS.some(x => x.id === id)) : [])].filter((v, i, a) => a.indexOf(v) === i),
     guests: Object.fromEntries(Object.entries(o.guests && typeof o.guests === 'object' ? o.guests : {}).filter(([id]) => GUEST_DEX.some(x => x.id === id)).map(([id, v]) => [id, { n: Math.max(0, Math.floor(num(v?.n, 0))), d: Math.max(1, Math.floor(num(v?.d, 1))) }])),
+    starSig: Object.fromEntries(Object.entries(o.starSig && typeof o.starSig === 'object' ? o.starSig : {}).filter(([d, m]) => MENU[d] && m && typeof m === 'object').map(([d, m]) => [d, Object.fromEntries(Object.entries(m).filter(([id]) => isStar(GUEST_DEX.find(x => x.id === id))).map(([id, v]) => [id, Math.max(1, Math.floor(num(v, 1)))]))]).filter(([, m]) => Object.keys(m).length)),
   };
   const own = out.cats.map(c => c.id);
   // a cat works in at most one shop; 暖陽貓閣 always keeps at least one
@@ -6241,7 +6272,8 @@ function memoriesHtml(day, T, gained, away = []) {
   const top = Object.entries(T.bond).filter(([id]) => CAT_DEFS[id]).sort((a, b) => b[1] - a[1])[0];
   if (top) items.push([catThumb(catDef(top[0]), 34), `今天最黏${G.mgrName}的是 <b>${catNameOf(top[0])}</b>（親密度 +${top[1]}）`]);
   const dyRow = S.dyNight && window.DIARY ? DIARY.memRow(S.dyNight) : '';
-  const rare = Object.keys(S.rareToday).map(id => guestOf(id).name);
+  const rare = Object.keys(S.rareToday).filter(id => !isStar(guestOf(id))).map(id => guestOf(id).name), star = Object.keys(S.rareToday).filter(id => isStar(guestOf(id)));
+  if (star.length) items.push(['🌟', `明星來店裡了：${star.map(id => guestOf(id).name).join('、')}`]);
   if (rare.length) items.push(['✨', `遇到了稀有顧客：${rare.join('、')}`]);
   if (T.fed) items.push(['🐟', `客人餵貓咪吃了 ${T.fed} 次肉泥`]);
   const nights = Object.keys(S.close?.night || {}).length;
