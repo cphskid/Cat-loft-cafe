@@ -4020,9 +4020,9 @@ function openBranch(id) {
   toast(`第${['', '一', '二', '三', '四'][G.owned.length]}家店「${G.shops[id].shopName}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
   saveProgress();
 }
-// branches get the player's own name (player wish #172); the first shop was named at the start. Empty = the shop's default name.
+// every shop can be (re)named in 我的店 or 分店地圖 (player wish #172); a new branch asks right away. Empty = the shop's default name.
 function nameShop(id, fresh) {
-  const r = shopRec(id), D = SHOP_DEFS[id]; if (!r || id === 1) return;
+  const r = shopRec(id), D = SHOP_DEFS[id]; if (!r) return;
   const v = prompt(`${fresh ? `「${D.name}」開張了！` : ''}幫這家店取個名字（最多 10 個字，留空就叫「${D.name}」）`, r.shopName); if (v === null) return;
   const nm = cleanName(v, D.name, 10); if (nm === r.shopName) return;
   r.shopName = nm; if (id === G.at) $('shopLogo').textContent = nm;
@@ -5304,7 +5304,7 @@ function renderPhone() {
       }
     } else if (phoneApp === 'myshop') {
       const lv = shopLv(), nx = LV_EXP[lv], pv = LV_EXP[lv - 1];
-      h += `<div class="item"><div class="top"><span class="nm">${G.shopName}</span><b>Lv.${lv}</b></div><div class="sub">店長：${G.mgrName}・${lv < MAX_LV ? `經驗 ${G.exp}/${nx}` : '已經滿級'}</div>
+      h += `<div class="item"><div class="top"><span class="nm">${G.shopName} <button data-shopname="${G.at}" style="padding:2px 8px;font-size:12px">✏️ 改店名</button></span><b>Lv.${lv}</b></div><div class="sub">店長：${G.mgrName}・${lv < MAX_LV ? `經驗 ${G.exp}/${nx}` : '已經滿級'}</div>
         <div class="prog"><i style="width:${lv < MAX_LV ? clamp((G.exp - pv) / (nx - pv), 0, 1) * 100 : 100}%"></i></div>
         <div class="sub">客人給的星星、完美火候、摸摸想撒嬌的貓、每天打烊，都會增加經驗。</div></div>`;
       h += '<p class="kh">貓咪親密度</p>' + S.cats.map(k => { const v = bondOf(k), b = BOND[bondLv(k)], nb = BOND[bondLv(k) + 1];
@@ -5327,7 +5327,7 @@ function renderPhone() {
         if (own) {
           const r = shopRec(id), here = id === G.at, lv = shopLv(r.exp), cats = dutyList(id).filter(c => G.cats.some(x => x.id === c)).length;
           h += `<div class="item"><div class="top"><span class="nm">${here ? '📍 ' : ''}${r.shopName}</span><b>Lv.${lv}</b></div><div class="sub">${D.desc}<br>上班的貓 ${cats}/${dutyCapOf(id)} 隻（最多 ${D.cats} 隻）・員工 ${r.staff.length} 位${D.cost > 1 ? `・進貨價 ×${D.cost}、售價 ×${D.sale}` : ''}</div>
-            <div class="row" style="margin:0">${id !== 1 ? `<button data-shopname="${id}">✏️ 改店名</button>` : ''}${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
+            <div class="row" style="margin:0"><button data-shopname="${id}">✏️ 改店名</button>${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
         } else {
           const ready = branchReady(id), ok = ready && G.cash >= D.price, need = D.need && SHOP_DEFS[D.need].name;
           h += `<div class="item${ready ? '' : ' locked'}"><div class="top"><span class="nm">${ready ? '🌱 ' : '🔒 '}${D.name}</span><b>${yen(D.price)}</b></div><div class="sub">${D.desc}<br>${id === 2 ? '一樓的露天座位下雨天不能坐；' : ''}這裡買東西是 ${D.cost} 倍價錢，餐點也能賣 ${D.sale} 倍。最多 ${D.cats} 隻貓上班。</div>
