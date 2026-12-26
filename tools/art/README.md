@@ -61,6 +61,9 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 - 員工 `s5<role>_0/1/2`、`s6<role>_0/1/2` 和當地常客 c46-c53 用 `shops56.py`（從 s4 員工 / c9 的三個姿勢畫，cut.py 235 切）。c48、c51、c52、c53 這次因為 Gemini 額度用完還沒畫，畫好後加回 GUEST_DEX。c46、c47、c49、c50 的跪坐姿勢 `_3` 暫時用椅子坐姿 `_2` 代替，之後跑 `seatpose.py <dir> c46 c47 c49 c50` 重畫。
 ## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
 12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
+## 常客故事 紀念物（2026-12-26）
+`acc_cat_rbell`（小橘的舊鈴鐺）、`acc_cat_rtie`（小領帶）、`reg_book`（簽名小說）、`reg_wand`（手作逗貓棒）、`reg_draw`（小朋友的貓咪畫）: one gen2.py 16:9 sheet on white, with acc_cat_clover / acc_cat_bowtie / acc_bell / fx_couplet on white as the only reference (adding the style reference painted a whole room behind them), cut with cut.py (threshold 235). The two collar pendants were cropped below their string loops (the game draws the band) and scaled to 100 / 120 px tall; the three keepsakes to 200 px.
+
 
 ## 食譜研發、長篇任務、閱讀、更多人物（2026-12-26）
 - `c60`–`c67`（小學生 3 位、明星 2 位、街頭畫家、愛貓人士 2 位）用 `people2.py` 的 `COMMON` prompt，大人用 c9、小孩用 c11 的三個姿勢（白底）當參考，cut.py（threshold 235）切開；大人跟 c9 一樣大（站 300 px、坐 244 px），小孩跟 c11 一樣（站 225 px、坐 187 px）。跪坐 `_3` 用 `seatpose.py`。
