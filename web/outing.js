@@ -139,6 +139,7 @@
   // ---- one screen of the outing: painted background, the manager (and whoever they meet), a line of dialogue, buttons ----
   function stage(title, line, who, btns) {
     const P = PLACES[O.at];
+    if (O.sqb) { O.sqb = false; const b = window.STORY && STORY.outBtn(O.at, stage, home, done); if (b) btns = [b, ...btns]; } // 長篇任務 (story.js) wants the manager here
     const me = `<div class="out-who" style="left:30%"><img src="assets/${mgrSpr()}_0.webp" alt=""><span class="nm">${G.mgrName}</span></div>`;
     const them = who ? `<div class="out-who flip" style="left:68%"><img src="assets/${who.spr}_0.webp" alt="" onerror="this.remove()"><span class="nm">${who.name}</span></div>` : '';
     $('outCard').innerHTML = `<div class="out-stage" style="background-image:url(assets/${P.img}.webp)"><div class="out-title">${title}</div><div class="out-clock" id="outClock"></div>${me}${them}</div>
@@ -154,7 +155,7 @@
   }
 
   function scene(step) {
-    O.step = step;
+    O.step = step; O.sqb = true;
     if (step === 'co') { // pick which company to visit
       stage('🏢 聯名公司', '要去哪一家公司談合作？親自去談，合作費會比在手機上簽便宜。', null,
         Object.entries(COLLABS).map(([id, C]) => ({ t: `${C.co}（${C.item}）${yen(C.fee)}`, fn: () => talk(id) })).concat([{ t: '只是路過看看，回店裡', fn: () => back() }]));

@@ -61,3 +61,9 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 - 員工 `s5<role>_0/1/2`、`s6<role>_0/1/2` 和當地常客 c46-c53 用 `shops56.py`（從 s4 員工 / c9 的三個姿勢畫，cut.py 235 切）。c48、c51、c52、c53 這次因為 Gemini 額度用完還沒畫，畫好後加回 GUEST_DEX。c46、c47、c49、c50 的跪坐姿勢 `_3` 暫時用椅子坐姿 `_2` 代替，之後跑 `seatpose.py <dir> c46 c47 c49 c50` 重畫。
 ## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
 12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
+
+## 食譜研發、長篇任務、閱讀、更多人物（2026-12-26）
+- `c60`–`c67`（小學生 3 位、明星 2 位、街頭畫家、愛貓人士 2 位）用 `people2.py` 的 `COMMON` prompt，大人用 c9、小孩用 c11 的三個姿勢（白底）當參考，cut.py（threshold 235）切開；大人跟 c9 一樣大（站 300 px、坐 244 px），小孩跟 c11 一樣（站 225 px、坐 187 px）。跪坐 `_3` 用 `seatpose.py`。
+- `ic_lab` / `ic_story` / `ic_read`（手機圖示）一張 gen2.py 圖，用 `ic_daily` / `ic_menu` / `ic_record` 當參考，cut.py 切開後縮成 144 px。
+- `acc_h_tophat`（紳士小禮帽，長篇任務《神秘的貓紳士》的獎勵）用 `acc_h_crown` / `acc_h_beret` / `acc_h_straw` 當參考畫一張，cut.py 切開後寬 130 px；戴在頭上的位置是 photo.js `FIT.tophat`。
+- 新菜（研發的 8 道、隱藏食譜 2 道）跟其他菜一樣是畫布畫的（index.html `drawRollcake` … `drawRamen`），不用圖檔。
