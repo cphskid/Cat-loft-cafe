@@ -59,3 +59,5 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 - `map_<id>.webp`（點地點時的風景照，960x540）：海邊小屋、山上茶屋是 gen2.py 畫的店外風景；暖陽貓閣、貓咪庭院、室內樂園、秘密基地是從各店 1F 的 `<bg>d.webp` 裁出來的。
 - `s5bg1` / `s6bg1`（2880x1200）：把 `s4bg1` 墊成 21:9 交給 gen2.py「只換裝潢、結構不動」重畫，所以門、烤箱、菜單板、廁所、窗戶、貓架都在原位，沿用 `LAYOUTS[4]`。`<bg>d.webp` 用 `deepfloor.py s5bg1 s6bg1` 做。
 - 員工 `s5<role>_0/1/2`、`s6<role>_0/1/2` 和當地常客 c46-c53 用 `shops56.py`（從 s4 員工 / c9 的三個姿勢畫，cut.py 235 切）。c48、c51、c52、c53 這次因為 Gemini 額度用完還沒畫，畫好後加回 GUEST_DEX。c46、c47、c49、c50 的跪坐姿勢 `_3` 暫時用椅子坐姿 `_2` 代替，之後跑 `seatpose.py <dir> c46 c47 c49 c50` 重畫。
+## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
+12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
