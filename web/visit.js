@@ -1,6 +1,7 @@
 // 佈置按讚（Chuck 2026-12-25）：「新增一個排行榜可以幫別人按讚，然後可以看別人的房子跟佈置」。
 // 手機「排行榜」的「佈置按讚」分頁列出所有玩家的店，讚多的在前面；點「去參觀」進到那家店看佈置（只能看，不能動），
 // 上面的參觀列可以換樓層、換分店、按 ❤️（每家店一個讚，可以收回），按「回我的店」回來。資料庫：supabase/catloft_decor_likes.sql。
+// 2026-12-26：分頁上面多了「🏆 本週比賽」（contest.js，每週佈置比賽），參觀參賽的店時參觀列多一個 🗳️ 投票。
 // 參觀時把自己的 G、S 先收起來，換成對方的存檔（照一般讀檔規則檢查過），started 設成 false：
 // 遊戲時間停住、不存檔、其他功能（禮物、公告、好友…）也不會在參觀時跳出來；回來時全部換回原樣。
 // 用到 index.html 的全域：G、S、started、CAM、CLOUD、encodeSave、decodeSave、applyLayout、loadShop、startDay、seatSync、
@@ -32,8 +33,10 @@
     VB.mine = n;
   }
   function html() {
+    const top = window.CONTEST ? CONTEST.seg() : ''; // 🏆 本週比賽 | ❤️ 總讚數 (contest.js)
+    if (window.CONTEST && CONTEST.showing()) return top + CONTEST.html();
     if (Date.now() - VB.at > 30000) load();
-    let h = `<p class="muted" style="margin:0">去別的玩家店裡參觀他們的佈置，喜歡就按 ❤️ 幫他按讚！每家店可以按一個讚。讚最多的店排在最前面。</p>`;
+    let h = top + `<p class="muted" style="margin:0">去別的玩家店裡參觀他們的佈置，喜歡就按 ❤️ 幫他按讚！每家店可以按一個讚。讚最多的店排在最前面。</p>`;
     if (!VB.rows) return h + `<p class="muted">${VB.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
     if (!VB.rows.length) return h + '<p class="muted">還沒有店上榜，營業完一天就會出現在這裡。</p>';
     const medal = ['🥇', '🥈', '🥉'];
@@ -50,6 +53,7 @@
     return h;
   }
   function bind(sc) {
+    if (window.CONTEST) CONTEST.bind(sc);
     sc.querySelectorAll('[data-visit]').forEach(b => b.onclick = () => enter(b.dataset.visit));
     sc.querySelectorAll('[data-vlike]').forEach(b => b.onclick = async () => {
       const r = VB.rows && VB.rows.find(x => x.pid === b.dataset.vlike); if (!r) return;
@@ -72,7 +76,7 @@
   }
 
   // ---------- visiting a shop (look only) ----------
-  async function enter(pid) {
+  async function enter(pid, opts) { // opts.shop: start in that branch (the one entered in the 佈置比賽)
     if (V.on || V.busy || !started || !S || S.phase === 'settle' || S.cook || S.reg || S.mini || S.out || S.edit) { toast('現在不能出門參觀，等一下再試試'); return; }
     V.busy = true;
     let d = null;
@@ -89,7 +93,9 @@
     V.on = true; V.pid = pid; V.likes = Number(d.likes) || 0; V.liked = !!d.liked; V.me = !!d.me; V.mgr = g.mgrName;
     closePhone(true);
     started = false; // freezes the game clock and keeps every other feature (saves, gifts, pop-ups) out of the visit
-    G = g; S = null; applyLayout(G.at); startDay(); S.view = 1; CAM.snap = true; CAM.hold = 0;
+    G = g; S = null; applyLayout(G.at);
+    const sh = opts && +opts.shop; if (sh && sh !== G.at && G.owned.includes(sh)) loadShop(sh);
+    startDay(); S.view = 1; CAM.snap = true; CAM.hold = 0;
     document.body.classList.add('visiting');
     bar(); sfx('door_bell');
     toast(`來到${V.mgr ? `「${nm(V.mgr, '小暖')}」的` : ''}「${nm(G.shopName, '貓咪咖啡廳')}」參觀！左右拖曳看看，喜歡就按 ❤️`);
@@ -101,6 +107,7 @@
     document.body.classList.remove('visiting'); $('visitBar').hidden = true;
     updateButtons(); renderTasks(); renderTutorial();
     sfx('door_bell'); openPhone('rank');
+    if (window.CONTEST) CONTEST.load();
   }
   function shopTo(id) { if (!V.on || id === G.at || !G.owned.includes(id)) return; loadShop(id); startDay(); S.view = 1; CAM.snap = true; bar(); }
   function floorTo(f) { if (!V.on) return; S.view = f; CAM.snap = true; CAM.hold = 0; bar(); }
@@ -111,7 +118,7 @@
     el.hidden = false;
     const floors = floorsHere().filter(f => f !== 4 || G.at === 2);
     el.innerHTML = `<div class="vtop"><span class="vname">🏠 ${V.mgr ? nm(V.mgr, '小暖') + '的' : ''}「${nm(G.shopName, '貓咪咖啡廳')}」</span>
-        ${V.me ? '<span class="vme">你的店</span>' : `<button class="vlike${V.liked ? ' on' : ''}" id="vLike">${V.liked ? '❤️' : '🤍'} ${V.likes}</button>`}
+        ${V.me ? '<span class="vme">你的店</span>' : `${window.CONTEST ? CONTEST.barBtn(V.pid) : ''}<button class="vlike${V.liked ? ' on' : ''}" id="vLike">${V.liked ? '❤️' : '🤍'} ${V.likes}</button>`}
         <button class="primary" id="vBack">回我的店</button></div>
       ${G.owned.length > 1 ? `<div class="seg vseg">${G.owned.map(id => `<button data-vshop="${id}" class="${id === G.at ? 'on' : ''}">${nm(id === G.at ? G.shopName : G.shops[id] && G.shops[id].shopName, SHOP_DEFS[id].name)}</button>`).join('')}</div>` : ''}
       ${floors.length > 1 ? `<div class="seg vseg">${floors.map(f => `<button data-vfloor="${f}" class="${f === S.view ? 'on' : ''}">${fname(f)}</button>`).join('')}</div>` : ''}`;
@@ -121,6 +128,7 @@
       V.liked = !V.liked; V.likes = n; if (V.liked) toast('❤️ 幫這家店按讚了！'); bar();
       const r = VB.rows && VB.rows.find(x => x.pid === V.pid); if (r) { r.liked = V.liked; r.likes = n; }
     };
+    if (window.CONTEST) CONTEST.barBind(el, bar);
     el.querySelectorAll('[data-vshop]').forEach(b => b.onclick = () => shopTo(+b.dataset.vshop));
     el.querySelectorAll('[data-vfloor]').forEach(b => b.onclick = () => floorTo(+b.dataset.vfloor));
   }
@@ -139,5 +147,5 @@
     .visitbar .vseg { margin: 6px 0 0; flex-wrap: wrap; }`;
   document.head.appendChild(css);
 
-  window.VISIT = { html, bind, load, active: () => V.on, leave };
+  window.VISIT = { html, bind, load, enter, active: () => V.on, pid: () => V.pid, leave };
 })();
