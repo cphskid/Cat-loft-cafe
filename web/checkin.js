@@ -141,6 +141,7 @@
     const m = markToday({ m: marks() });
     R.give(G, true); if (S && S.startG) { R.give(S.startG, false); S.startG.sign = { n: st().n + 1, last: today(), m: { ...m } }; }
     G.sign = { n: st().n + 1, last: today(), m };
+    if (window.VAL) VAL.signed(); // 情人節：活動期間簽到 7 天，限定貓「巧巧」就會來
     const fire = light();
     saveProgress(); sfx(k === 6 ? 'badge' : 'wallet');
     return { k, R, fire };
