@@ -35,7 +35,7 @@
       case 2: return cash(500);
       case 3: return stock([['beans', 5], ['flour', 10]], '☕', '咖啡豆 5 包、麵粉 10 份');
       case 4: return cash(800);
-      case 5: return { icon: '⭐', text: '店鋪經驗 +40', give: (g, main) => { if (main) gainExp(40); else g.exp += 40; } };
+      case 5: return { icon: '⭐', text: '店鋪經驗 +40', give: (g, main) => { if (main) gainExp(40); else { g.exp += 40; g.pxp = (g.pxp || 0) + 40; } } };
       default: {
         const id = BIG[r];
         if (id && CHARMS[id]) return { icon: '🍀', img: CHARMS[id].img, text: `限定「${CHARMS[id].name}」`, charm: id,

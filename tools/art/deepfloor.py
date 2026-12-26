@@ -27,7 +27,11 @@ CFG = {
   's3bg5': ('dark polished wood planks', RUG), 's3bg6': ('dark polished wood planks', RUG),
   's3eu1': ('polished wood parquet', ''), 's3eu2': ('polished wood parquet', RUG), 's3eu3': ('polished wood parquet', 'Remove any floor cushions or poufs. '),
   's3eu5': ('polished wood parquet', RUG), 's3eu6': ('polished wood parquet', RUG), 's4bg1': ('light honey wood planks', 'This shop has only one floor: there is NO staircase, no stairwell and no railing anywhere; the right side of the floor is just plain floor in front of the wood-panelled wall. '),
+  # 海邊小屋 / 山上茶屋 (2026-12-26): one-floor shops repainted from s4bg1
+  's5bg1': ('pale whitewashed driftwood planks', 'This shop has only one floor: there is NO staircase, no stairwell and no railing anywhere; the right side of the floor is just plain floor in front of the wood-panelled wall. '),
+  's6bg1': ('warm honey wood planks', 'This shop has only one floor: there is NO staircase, no stairwell and no railing anywhere; the right side of the floor is just plain floor in front of the wood-panelled wall. '),
 }
+ONE_FLOOR = {'s4bg1', 's5bg1', 's6bg1'}
 def run(n):
     out = os.path.join(A, n + 'd.webp'); raw = os.path.join(WD, n + '_raw.png')
     bg = Image.open(os.path.join(A, n + '.webp')).convert('RGB'); w, h = bg.size; k = h / H  # px per world unit
@@ -38,7 +42,7 @@ def run(n):
     if not os.path.exists(raw):
         src = Image.new('RGB', (w, ih), (236, 226, 210)); src.paste(bg.crop((0, top, w, round(FLOOR * k))), (0, 0)); inp = os.path.join(WD, n + '_in.png'); src.save(inp)
         mat, extra = CFG[n]
-        subprocess.run(['python3', os.path.join(HERE, 'gen2.py'), raw, aspect, BASE.format(mat=mat, extra=extra, stairs='' if n == 's4bg1' else 'Any staircase opening or railing at the sides of the floor continues straight down along that side to the bottom edge. '), inp], capture_output=True, text=True)
+        subprocess.run(['python3', os.path.join(HERE, 'gen2.py'), raw, aspect, BASE.format(mat=mat, extra=extra, stairs='' if n in ONE_FLOOR else 'Any staircase opening or railing at the sides of the floor continues straight down along that side to the bottom edge. '), inp], capture_output=True, text=True)
         if not os.path.exists(raw): return n, 'FAIL'
     gen = Image.open(raw).convert('RGB').resize((w, ih), Image.LANCZOS)
     pic = Image.new('RGB', (w, full)); pic.paste(gen, (0, top)); pic.paste(bg.crop((0, 0, w, round(FLOOR * k))), (0, 0))
