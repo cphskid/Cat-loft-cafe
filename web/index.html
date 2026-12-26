@@ -3030,6 +3030,7 @@ function drawCustomer(c) {
   const lift = seated ? (sp ? sp.lift : c.cushion.lift || 0) : 0;
   if (lift && !c.lifted) { c.y -= lift; c.lifted = { seated, sp }; try { drawCustomer(c); } finally { c.y += lift; c.lifted = null; } return; }
   drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit: sit && (sp ? 'chair' : 'kneel'), long: c.long });
+  if (c.state === 'eating' && c.table?.up) drawDish(c.order.dish, c.x + 34, c.y - 8, .7); // eating on a 3F/4F cushion: the plate is on the floor beside her
   const hy = headY(c, sit);
   if (c.name) text(c.name, c.x, c.y + 12, 11, '#6B4A35', 'center', FONT, 700);
   if (c.say) { bubble(c.x, hy - 18, c.say.text); return; }
@@ -3772,10 +3773,10 @@ function takeOrder(quiet, w) {
   const o = c.order;
   if (o.takeout) { S.queue.shift(); c.slot = null; ALLEY.pickup(c); }
   else if (o.dish) {
-    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain));
+    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain)) || upSeat();
     if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? `屋裡沒有乾淨的空桌（${SEA === 'win' ? '下雪' : '下雨'}天庭院的座位不能坐），先收拾桌子` : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
-    t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
+    t.cust = c; c.table = t; if (t.up) { t.up.cust = c; c.cushion = t.up; } c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
   } else if (o.loft) { S.queue.shift(); c.slot = null; goLoft(c); }
   else if (!o.beans) { S.queue.shift(); c.slot = null; sayFor(c, o.say || '下次再來'); leave(c); return true; }
   else { S.queue.shift(); c.slot = null; leave(c); }
@@ -3793,6 +3794,18 @@ function takeOrder(quiet, w) {
   return true;
 }
 function sayFor(c, t) { c.say = { text: t, t: 2.2 }; }
+// 貓咪室內樂園: 3F and 4F are guest floors too (player report #178), so when every 1F table is taken a guest carries
+// the order up to a free cushion there and eats on it. The seat works like a table (t.up = the cushion) but needs no clearing.
+function upSeat() {
+  if (G.at !== 3) return null;
+  const free = S.cushions.filter(k => !k.cust && (k.f === 5 || k.f === 6)), cu = free[Math.floor(Math.random() * free.length)];
+  return cu ? { f: cu.f, x: cu.x + 44, y: cu.y + 2, up: cu, cust: null } : null;
+}
+function freeTable(c) {
+  const t = c.table; if (!t) return;
+  t.cust = null; c.table = null;
+  if (t.up) { t.up.cust = null; if (c.cushion === t.up) c.cushion = null; }
+}
 function goLoft(c) {
   const free = S.cushions.filter(k => !k.cust), cu = free[Math.floor(Math.random() * free.length)]; // any free seat, so the newer ones get used too
   if (cu) { cu.cust = c; c.cushion = cu; routeTo(c, cu.f || 2, cu.x, cu.y + 4); }
@@ -3816,7 +3829,7 @@ function afterEat(c) {
       return;
     }
   }
-  const t = c.table; t.cust = null; t.dirty = true; c.table = null;
+  if (!c.table.up) c.table.dirty = true; freeTable(c);
   if (c.order.loft) goLoft(c); else maybeWC(c, .3);
 }
 function afterLoft(c) {
@@ -3854,7 +3867,7 @@ function leave(c) {
 function angryLeave(c, why) {
   const qi = S.queue.indexOf(c); if (qi >= 0) S.queue.splice(qi, 1);
   if (c.state === 'waitFood' && c.order) { const p = G.prices[c.order.dish]; G.cash -= p; S.today.dessert -= p; }
-  if (c.table) { c.table.cust = null; c.table = null; }
+  freeTable(c);
   c.stars = 1; c.angry = true; c.notes.push(why); S.today.angry++;
   sayFor(c, '💢 ' + why);
   leave(c);
@@ -3865,7 +3878,7 @@ function updCust(c, dt) {
   switch (c.state) {
     case 'queue': c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '等太久了'); break;
     case 'toPick': if (arrived) ALLEY.arrived(c); break;
-    case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul(); c.wait = 0; c.face = 1; } break;
+    case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul() * (c.table?.up ? 2 : 1); c.wait = 0; c.face = 1; } break;
     case 'waitFood': if (S.phase === 'open') c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '餐點一直沒來'); break;
     case 'eating': c.t -= dt; if (c.t <= 0) afterEat(c); break;
     case 'toLoft': if (arrived) { c.state = 'petting'; c.t = S.phase === 'closing' ? rand(6, 9) : rand(18, 28); c.face = c.x > fw(c.floor) * .8 ? -1 : 1; if (c.cushion?.toy) { c.sawCat = true; sayFor(c, `${TOYS[c.cushion.toy].name}好好玩！`); } else if (window.PHOTO) PHOTO.praise(c); } break;
@@ -5060,6 +5073,7 @@ function nearbyActions() {
   const add = (x, y, label, fn) => list.push({ label, fn, d: Math.hypot(m.x - x, (m.y - y) * 1.6) });
   const hk = heldCat();
   if (hk && (f !== 3 || LAYOUT.LINKS)) return [{ label: '放下' + hk.name, fn: () => putDown(hk), d: 0 }]; // holding a cat: the action button only puts it down
+  for (const c of S.customers) if (c.floor === f && c.table?.up && c.state === 'waitFood' && !c.assigned) { add(c.x, c.y, '送餐', () => actServe(c)); list[list.length - 1].d *= .4; } // eating on a 3F/4F cushion
   for (const t of S.tables) if ((t.f || 1) === f) {
     if (t.cust && t.cust.state === 'waitFood' && !t.cust.assigned) { add(t.x, t.y, '送餐', () => actServe(t.cust)); list[list.length - 1].d *= .4; } // serving reaches ~2.5x as far and beats chatting or petting nearby
     else if (t.dirty) add(t.x, t.y, '收桌子', () => actClear(t));
@@ -6567,7 +6581,7 @@ function updClosing(dt) {
   if (C.t > 45) for (const c of S.customers) { // nobody could bring their food: refund and send them home kindly
     if (c.state !== 'waitFood' || c.assigned) continue;
     const p = G.prices[c.order.dish]; G.cash -= p; S.today.dessert -= p; S.today.refunds++; S.today.ratings.push(2);
-    if (c.table) { c.table.cust = null; c.table = null; }
+    freeTable(c);
     c.state = 'leaving'; sayFor(c, '沒關係，下次再來吃'); routeTo(c, 1, DOOR.x, DOOR.y);
   }
   if (C.t > 100) S.customers.forEach(c => c.gone = true); // never leave the night hanging on someone stuck somewhere
