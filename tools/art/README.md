@@ -86,3 +86,6 @@ The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `serv
 
 ## 廚具（ck_*）
 `ck_bowl` / `ck_pan` / `ck_oven` / `ck_whisk` / `ck_spoon` (the cooking minigame's mixing bowl, frying pan, toaster oven, whisk and wooden spoon) were painted in one 3x2 sheet on white with gemini-3-pro-image through the ElevenLabs image tool (the direct Gemini key had hit its spend cap), using `dish_cocoa` as the style reference. The pan came with a second handle, which was painted out by mirroring the pan's left rim. Cut with dishcut.py and kept at cut size. `drawCook` places the bowl/pan opening and the oven window where the old drawn shapes were; the canvas shapes stay as the fallback.
+
+## 出去玩、貓咪卡冊、設定 圖示
+`ic_outing` / `ic_cards` / `ic_settings` (phone icons; until 2026-12-26 these three showed a plain letter) were painted together in one gen2.py 16:9 sheet using `ic_daily` / `ic_sign` / `ic_wallet` / `ic_game` on white as the style reference, cropped by their tiles (white corners flood-filled to transparent) and scaled to 144 px.

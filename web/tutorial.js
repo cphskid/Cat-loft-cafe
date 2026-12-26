@@ -30,8 +30,10 @@
   const OVEN = { f: 1, x: 365, y: 392 }, BAR = { f: 1, x: 540, y: 330 };
   const pets = () => G.cats.reduce((a, c) => a + c.pets, 0);
   const first = () => S.customers.find(c => c.special) || (S.tut.firstGone ? { gone: true } : null);
-  const atFloor = (p, sel = '#floorBtn') => p.f === S.view ? { world: p } : { dom: sel };
   const phoneOpen = () => !$('phoneOv').hidden;
+  const kitchenOpen = () => !$('chooseOv').hidden && !!document.querySelector('#chooseCard [data-dish]');
+  // with the phone still open (just bought something) the shop is hidden behind it: point at 關閉 first
+  const atFloor = (p, sel = '#floorBtn') => phoneOpen() ? { dom: '#pClose' } : p.f === S.view ? { world: p } : { dom: sel };
   // what the player still needs to buy, as a phone tap path
   function buyPath(id) {
     if (!phoneOpen()) return { dom: '#phoneBtn' };
@@ -44,7 +46,7 @@
   function needCookies() {
     if (dispTotal() > 0 || S.baking.cookie) return null;
     if (G.stock.flour <= 0) return { text: '展示櫃是空的，先用「手機」→「商店」買一袋麵粉。', target: buyPath('flour') };
-    return { text: '展示櫃是空的，先點烤箱做一批貓掌餅乾。', target: atFloor(OVEN) };
+    return { text: '展示櫃是空的，先點烤箱做一批貓掌餅乾。', target: kitchenOpen() ? { dom: '[data-dish="cookie"]' } : atFloor(OVEN) };
   }
 
   // one guided step after another; a step is skipped as soon as its done() is true
@@ -54,9 +56,9 @@
       done: () => S.phase !== 'prep' || ((G.stock.flour > 0 || dispTotal() > 0) && (G.stock.catfood > 0 || G.bowl > 0)),
       target: () => buyPath(G.stock.flour > 0 || dispTotal() > 0 ? 'catfood' : 'flour') },
     { key: 'bake', text: () => '點樓梯旁的烤箱，選「貓掌奶油餅乾」，照畫面上的步驟做一批。',
-      done: () => S.phase !== 'prep' || dispTotal() > 0, target: () => atFloor(OVEN) },
+      done: () => S.phase !== 'prep' || dispTotal() > 0, target: () => kitchenOpen() ? { dom: '[data-dish="cookie"]' } : atFloor(OVEN) },
     { key: 'bowl', text: () => S.view === 2 ? '點貓碗，把貓糧倒進去。' : '貓咪也要吃早餐。按右上角「去 2F」，上樓點貓碗把貓糧倒進去。',
-      done: () => S.phase !== 'prep' || G.bowl > 0 || G.stock.catfood <= 0, target: () => atFloor({ f: 2, x: BOWL.x, y: BOWL.y - 24 }) },
+      done: () => S.phase !== 'prep' || G.bowl > 0 || G.stock.catfood <= 0, target: () => atFloor({ f: 2, x: BOWL.x, y: BOWL.y, up: 24 }) },
     { key: 'open', text: () => '都準備好了！按下面的「開店營業」。', done: () => S.phase !== 'prep', target: () => ({ dom: '#openBtn' }) },
     { key: 'order', hold: true,
       text: () => { const c = first(); return !c || c.path.length && c.state === 'queue' ? '開門囉！第一位客人正走進來…（客人沒點完餐前，時鐘會先暫停）' : '第一位客人在吧檯前等你。點吧檯幫她點餐，再照金額找錢。'; },
@@ -65,13 +67,13 @@
     { key: 'serve', hold: true,
       text: () => { const n = needCookies(); if (n) return n.text; const c = first(); return c && c.state === 'toTable' ? '她去找位子坐了，等她坐好…' : '她坐好在等餐了。點她，店長會把餅乾送過去。'; },
       done: () => { const c = first(); return !c || c.gone || !['toTable', 'waitFood'].includes(c.state) || !c.order?.dish; },
-      target: () => { const n = needCookies(); if (n) return n.target; const c = first(); return c && c.state === 'waitFood' ? atFloor({ f: 1, x: c.x, y: c.y - 120 }) : null; } },
+      target: () => { const n = needCookies(); if (n) return n.target; const c = first(); return c && c.state === 'waitFood' ? atFloor({ f: 1, x: c.x, y: c.y, up: 120 }) : null; } },
     { key: 'clear', text: () => S.tables.some(t => t.dirty) ? '客人吃完留下了髒盤子，點那張桌子收拾乾淨。' : '時間開始走囉！客人吃完會留下髒盤子，到時候點桌子收拾。',
       done: () => (S.tut.sawDirty && !S.tables.some(t => t.dirty)) || S.tut.t > 70,
-      target: () => { const t = S.tables.find(t => t.dirty); return t ? atFloor({ f: 1, x: t.x - 16, y: t.y - 52 }) : null; } },
+      target: () => { const t = S.tables.find(t => t.dirty); return t ? atFloor({ f: 1, x: t.x - 16, y: t.y, up: 52 }) : null; } },
     { key: 'pet', text: () => '有空的時候摸摸貓咪，貓咪開心就會去陪客人玩。點一隻貓試試看。',
       done: () => pets() > S.tut.pets0 || S.tut.t > 60,
-      target: () => { const k = S.cats.find(k => k.floor === S.view && !k.onBed) || S.cats.find(k => k.floor === S.view); return k ? { world: { f: k.floor, x: k.x, y: k.y - 52 } } : { dom: '#floorBtn' }; } },
+      target: () => { const k = S.cats.find(k => k.floor === S.view && !k.onBed) || S.cats.find(k => k.floor === S.view); return k ? { world: { f: k.floor, x: k.x, y: k.y, up: 52 } } : { dom: '#floorBtn' }; } },
     { key: 'out', ok: true, text: () => `營業時間可以出門走走！走到 1F 門口（飄著「出門走走」牌子的地方），或打開手機「出去玩」。一天可以出門 ${window.OUTING ? OUTING.MAX : 3} 次，去公園、市場或聯名公司，店員會幫忙顧店。`,
       done: () => false, target: () => atFloor({ f: 1, x: 70, y: 520 }) },
     { key: 'solo', ok: true, text: () => '做得很好！接下來交給你顧店到 21:00 打烊，有狀況我會提醒你。', done: () => false },
@@ -83,10 +85,10 @@
       target: () => G.stock.flour > 0 ? atFloor(OVEN) : buyPath('flour') },
     { key: 'noon', when: () => S.time >= 600, text: () => '10:00 午間尖峰，客人會變多！忙不過來可以用手機「喵才獵人」雇員工。' },
     { key: 'wc', when: () => S.restroomDirt >= 3, text: () => '洗手間髒了，點洗手間去打掃。', target: () => atFloor({ f: 1, x: 808, y: 330 }) },
-    { key: 'litter', when: () => G.litterDirt >= litterMax(), text: () => ONE() ? '貓咪角落的貓砂盆滿了，點貓砂盆清理。' : '2F 的貓砂盆滿了，上樓點貓砂盆清理。', target: () => atFloor({ f: LOFT_F(), x: LITTER.x, y: LITTER.y - 30 }) },
-    { key: 'bowl', when: () => G.bowl === 0 && S.cats.some(k => k.hunger > 70), text: () => `貓碗空了，貓咪肚子餓。${ONE() ? '到貓咪角落' : '上 2F '}點貓碗補貓糧（沒貓糧就用手機買）。`, target: () => atFloor({ f: LOFT_F(), x: BOWL.x, y: BOWL.y - 24 }) },
+    { key: 'litter', when: () => G.litterDirt >= litterMax(), text: () => ONE() ? '貓咪角落的貓砂盆滿了，點貓砂盆清理。' : '2F 的貓砂盆滿了，上樓點貓砂盆清理。', target: () => atFloor({ f: LOFT_F(), x: LITTER.x, y: LITTER.y, up: 30 }) },
+    { key: 'bowl', when: () => G.bowl === 0 && S.cats.some(k => k.hunger > 70), text: () => `貓碗空了，貓咪肚子餓。${ONE() ? '到貓咪角落' : '上 2F '}點貓碗補貓糧（沒貓糧就用手機買）。`, target: () => atFloor({ f: LOFT_F(), x: BOWL.x, y: BOWL.y, up: 24 }) },
     { key: 'pet', when: () => S.cats.some(k => k.wantPet), text: () => { const k = S.cats.find(k => k.wantPet); return `${k ? k.name : '貓咪'}頭上出現「摸摸我」，走過去摸摸牠吧。`; },
-      target: () => { const k = S.cats.find(k => k.wantPet); return k ? atFloor({ f: k.floor, x: k.x, y: k.y - 52 }) : null; } },
+      target: () => { const k = S.cats.find(k => k.wantPet); return k ? atFloor({ f: k.floor, x: k.x, y: k.y, up: 52 }) : null; } },
     { key: 'late', when: () => S.time >= 1200, text: () => '20:00 了，再撐一下，21:00 打烊會結算今天的成績。' },
   ];
 
@@ -152,7 +154,12 @@
     else if (T.i < STEPS.length) T.okd[STEPS[T.i].key] = true;
     render();
   };
-  $('coachSkip').onclick = () => { S.tutOff = true; G.tutDone = true; markSeen(); if (S.startG) S.startG.tutDone = true; toast('教學關掉了，「說明」裡有完整玩法'); render(); };
+  // 跳過 asks once: on a phone the link sits right above the counter the guide asks you to tap, and one stray tap ended the guide for good
+  let skipAsk = 0;
+  $('coachSkip').onclick = () => {
+    if (performance.now() > skipAsk) { skipAsk = performance.now() + 4000; $('coachSkip').textContent = '確定跳過？再點一次'; setTimeout(() => { if (performance.now() > skipAsk) $('coachSkip').textContent = '跳過教學'; }, 4100); return; }
+    skipAsk = 0; $('coachSkip').textContent = '跳過教學';
+    S.tutOff = true; G.tutDone = true; markSeen(); if (S.startG) S.startG.tutDone = true; toast('教學關掉了，「說明」裡有完整玩法'); render(); };
 
   // the clock and new guests wait while the first guest is being looked after
   function hold() {
@@ -173,13 +180,19 @@
 
   // a bouncing arrow over the target (or at the screen edge pointing to it)
   function drawWorld(f) {
-    const p = cur && cur.target && cur.target.world;
-    if (!p || p.f !== f) return;
+    const w = cur && cur.target && cur.target.world;
+    if (!w || w.f !== f) return;
+    // targets are in floor units: y is where the thing stands, up is how far above it the arrow points.
+    // On a deep floor (加深地板) both are converted the way the thing itself is drawn, or the arrow lands above it.
+    if (Z.f !== f) zSet(f);
+    const p = { x: w.x, y: zy(w.y) - (w.up || 0) * zs(w.y) };
     const left = -V.tx / V.s, right = left + (cv.clientWidth || W) / V.s, bob = Math.sin(S.t * 6) * 6;
     g.save(); g.lineJoin = 'round';
     if (p.x < left + 16 || p.x > right - 16) {
-      const r = p.x > right - 16, x = r ? right - 22 : left + 22, y = clamp(p.y, 120, H - 120), d = r ? 1 : -1, o = bob * d;
-      g.beginPath(); g.moveTo(x + 14 * d + o, y); g.lineTo(x - 8 * d + o, y - 16); g.lineTo(x - 8 * d + o, y + 16); g.closePath();
+      // off screen: a big side arrow in the middle of the view, clear of the round buttons down both edges (they hid it on phones)
+      const top = -V.ty / V.s, vis = (cv.clientHeight || H) / V.s, inset = 76 / V.s;
+      const r = p.x > right - 16, x = r ? right - inset : left + inset, y = top + vis * .5, d = r ? 1 : -1, o = bob * d;
+      g.beginPath(); g.moveTo(x + 24 * d + o, y); g.lineTo(x - 12 * d + o, y - 26); g.lineTo(x - 12 * d + o, y + 26); g.closePath();
     } else {
       ell(p.x, p.y + 30, 26 + bob, 8 + bob / 3, 'rgba(217,119,62,.18)', 'rgba(217,119,62,.7)', 2);
       const y = p.y - 8 + bob;
