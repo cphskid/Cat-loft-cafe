@@ -115,7 +115,7 @@
       [MGR_COUNTER, CASHIER_SPOT, SERVER_PICK, OVEN_SPOT, KGATE, KGATE_L].forEach(p => pt(p, 38, '櫃台和烤箱'));
       if (G.at !== 3) pt(WC.door, 40, '廁所門口');
       pt({ x: 30, y: 560 }, 60, '大門口');
-      if (G.at === 4) [BOWL, BOWL.staff, LITTER, LITTER.staff].forEach(p => pt(p, 34, '飯碗和貓砂'));
+      if (ONE()) [BOWL, BOWL.staff, LITTER, LITTER.staff].forEach(p => pt(p, 34, '飯碗和貓砂'));
     }
     if (f === 2) {
       if (!LAYOUT.LINKS) { pt(STAIRS[2], 70, '樓梯口'); pt({ x: 150, y: 560 }, 70, '樓梯口'); }
@@ -127,7 +127,7 @@
   }
   // the stairs painted into each floor's background (x ranges, negative = counted from the floor's right end):
   // nothing stands or hangs on the 1F staircase; on the upper floors nothing stands by the stairwell (wall hangings are fine)
-  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] }, 4: { 1: [[0, 205]] } }; // 4: the alley doorway
+  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] }, 4: { 1: [[0, 205]] } }; STAIR_ZONES[5] = STAIR_ZONES[6] = STAIR_ZONES[4]; // 4: the alley doorway
   function onStairs(it, b, f) {
     if (it.mode === 'hang' && f !== 1) return false;
     return ((STAIR_ZONES[G.at] || {})[f] || []).some(([a, z]) => { const x0 = a < 0 ? fw(f) + a : a, x1 = z <= 0 && a < 0 ? fw(f) + z : z; return b.x0 < x1 && b.x1 > x0; });
@@ -140,6 +140,7 @@
     3: { 1: [[296, 422], [460, 652], [763, 844]], 2: [[140, 270], [502, 594]] },
     4: { 1: [[222, 425], [765, 856]] }, // the staff-room back door and the oven cabinet, the restroom door
   };
+  PAINTED[5] = PAINTED[6] = PAINTED[4]; // 海邊小屋 and 山上茶屋 share the alley shop's floor plan
   function onPaint(it, b, f) {
     const z = it.mode === 'floor' ? [] : (PAINTED[G.at] || {})[f] || [];
     if (it.mode === 'hang' && LAYOUT.ELEV && LAYOUT.ELEV[f] && b.x0 < LAYOUT.ELEV[f].x + 64 && b.x1 > LAYOUT.ELEV[f].x - 64) return true;
