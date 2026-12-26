@@ -3,7 +3,9 @@
 //         頭飾是一張畫好的圖，照每種貓、每個姿勢的頭頂位置貼上去（HEAD），不重畫貓。小衣服之後的版本再做。
 //   拍照：選貓、背景、姿勢、相框、貼紙，按快門。照片不存圖，只存「怎麼畫」（G.album.p），所以會跟著雲端存檔、換手機也看得到。
 //   抓拍時刻：營業中偶爾有貓頭上冒出「📷✨」，只有幾秒，點到就拿到一張手繪的特別照片（MOMENTS），收進寫真集。
-//   G.album = { m: { 抓拍id: { d: 第幾天, n: 當時的貓名 } }, p: [照片], got: [已領的獎勵], pd: [第幾天, 那天拍了幾張] }
+//   2026-12-26 玩家說「抓拍重複很無聊」：抓拍從 12 種加到 24 種，剛抓過的不會馬上再出現；Chuck：「重複的話可以升級」，
+//   同一張再抓到會累積，升級相框 白→銀→金→彩虹（LVS），每升一級有粉絲和獎金。
+//   G.album = { m: { 抓拍id: { d: 第幾天, n: 當時的貓名, c: 抓到幾次 } }, p: [照片], got: [已領的獎勵], pd: [第幾天, 那天拍了幾張], r: [最近抓到的抓拍id] }
 // 用到 index.html 的全域：G、S、started、CHARMS、CAT_DEFS、BODIES、CATK、catImg、art、drawCatWorn、g、toast、sfx、saveProgress、
 //   renderPhone、phoneApp、storeTab、yen、clamp、rand、pick、bondOf、catNameOf、coatPic、rrect、text、DFONT、FONT、INK、IG_SNAP、IG_CAPI、igToday、IG_PER_DAY、sayFor。
 (function () {
@@ -58,20 +60,54 @@
     { id: 'yarn', img: 'mo_yarn', base: 'tux', star: 1, t: n => `${n}睡在毛線籃`, hint: '一籃軟軟的毛線…' },
     { id: 'loaf', img: 'mo_loaf', base: 'fluffy', star: 1, t: n => `樓梯上的${n}吐司`, hint: '手腳都收起來了…' },
     { id: 'kiss', img: 'mo_kiss', base: 'milk', star: 3, t: n => `${n}碰碰鼻子`, hint: '兩隻感情很好的貓…' },
+    // 2026-12-26 第二批 12 張
+    { id: 'sunbeam', img: 'mo_sunbeam', base: 'gray', star: 1, t: n => `${n}撲陽光`, hint: '地板上有一小塊亮亮的…' },
+    { id: 'bubble', img: 'mo_bubble', base: 'gray', star: 2, t: n => `${n}拍泡泡`, hint: '飄來飄去、亮晶晶的…' },
+    { id: 'stretch', img: 'mo_stretch', base: 'tabby', star: 1, t: n => `${n}伸大懶腰`, hint: '睡醒了，屁股翹高高…' },
+    { id: 'menu', img: 'mo_menu', base: 'tabby', star: 1, t: n => `${n}是今日推薦`, hint: '黑板菜單旁邊…' },
+    { id: 'taiyaki', img: 'mo_taiyaki', base: 'orange', star: 1, t: n => `${n}盯著鯛魚燒`, hint: '盤子裡有好多條魚…' },
+    { id: 'pile', img: 'mo_pile', base: 'orange', star: 3, t: n => `${n}和大家擠一籃`, hint: '一個籃子，好幾條尾巴…' },
+    { id: 'record', img: 'mo_record', base: 'tux', star: 2, t: n => `${n}在聽唱片`, hint: '音樂響起的時候…' },
+    { id: 'blanket', img: 'mo_blanket', base: 'fluffy', star: 1, t: n => `${n}毛毯捲`, hint: '沙發上的毯子會動…' },
+    { id: 'lap', img: 'mo_lap', base: 'fluffy', star: 2, t: n => `${n}在客人腿上睡著了`, hint: '客人的腿暖暖的…' },
+    { id: 'flower', img: 'mo_flower', base: 'calico', star: 1, t: n => `${n}聞花香`, hint: '窗台的小花開了…' },
+    { id: 'tower', img: 'mo_tower', base: 'milk', star: 1, t: n => `貓跳台頂端的${n}`, hint: '最高的地方…' },
+    { id: 'peek', img: 'mo_peek', base: 'milk', star: 2, t: n => `窗簾後的${n}`, hint: '窗簾後面有藍眼睛…' },
   ];
+  // 重複抓到同一張會升級：c = 抓到幾次，抓滿 need 次升到那一級；升級時給 fans 和 cash
+  const LVS = [
+    { need: 1, name: '白框', bg: '#FFFFFF', ink: '#6B4A34' },
+    { need: 2, name: '銀框', bg: '#D9DEE4', ink: '#4A5260', fans: 3, cash: 300 },
+    { need: 4, name: '金框', bg: '#E9C877', ink: '#6B4A1E', fans: 5, cash: 800 },
+    { need: 7, name: '彩虹框', bg: 'rainbow', ink: '#7A3E6A', fans: 8, cash: 2000 },
+  ];
+  const RAINBOW = ['#F7B5C4', '#F9D58E', '#C8E6A0', '#A9D8EE', '#D2B8EC'];
+  function paint(x, bg, w, h) {
+    if (bg !== 'rainbow') { x.fillStyle = bg; return; }
+    const gr = x.createLinearGradient(0, 0, w, h); RAINBOW.forEach((col, i) => gr.addColorStop(i / (RAINBOW.length - 1), col)); x.fillStyle = gr;
+  }
+  const lvOf = e => { let l = 0; for (let i = 0; i < LVS.length; i++) if ((e && e.c || 1) >= LVS[i].need) l = i; return l; };
+  const RECENT = 6; // the last few caught don't come back right away
   const MO = Object.fromEntries(MOMENTS.map(m => [m.id, m]));
   // the part of the floor on screen right now (phones only show about a third of it)
   const seen = () => { const a = Math.max(0, -V.tx / V.s), b = Math.min(fw(S.view), (cv.width / DPR - V.tx) / V.s); return [a, b]; };
   const LIFE = 6; // seconds the sparkle stays
   let M = null, cool = 150; // the sparkle now showing; game minutes until the next one may appear
+  let last = ''; // the one shown last (caught or missed), never shown twice in a row
   function pickMoment(k) {
-    const have = alb().m, ok = m => (m.star < 2 || G.day >= 3) && (m.star < 3 || bondOf(k) >= 250);
+    const A = alb(), have = A.m, ok = m => m.id !== last && (m.star < 2 || G.day >= 3) && (m.star < 3 || bondOf(k) >= 250);
     const fresh = MOMENTS.filter(m => !have[m.id] && ok(m));
     const mine = fresh.filter(m => m.base === k.def.base);
-    if (mine.length) return pick(mine);
-    if (fresh.length && Math.random() < .5) return pick(fresh);
-    const again = MOMENTS.filter(m => m.base === k.def.base && ok(m)); // everything of this cat caught: a repeat is still a nice photo
-    return again.length ? pick(again) : null;
+    if (mine.length && Math.random() < .7) return pick(mine);
+    if (fresh.length) return pick(fresh);
+    // everything is caught: a repeat (it levels the photo up) that wasn't caught lately, this cat's own kind first, ones not at 彩虹框 yet more often
+    const recent = A.r || [], pool = MOMENTS.filter(m => ok(m) && !recent.includes(m.id)), own = pool.filter(m => m.base === k.def.base);
+    const list = own.length ? own : pool.length ? pool : MOMENTS.filter(ok);
+    if (!list.length) return null;
+    const w = list.map(m => lvOf(have[m.id]) >= LVS.length - 1 ? .3 : 1);
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) if ((r -= w[i]) <= 0) return list[i];
+    return list[list.length - 1];
   }
   function tick(rdt, gmin) {
     if (!started || !S || S.phase !== 'open' || S.out || S.mini || S.cook || S.reg) { M = null; return; }
@@ -81,7 +117,7 @@
     const [v0, v1] = seen(), cats = S.cats.filter(k => k.floor === S.view && !k.hold && !k.anim && !k.hide && !k.jumpFrom && k.x > v0 + 40 && k.x < v1 - 40);
     if (!cats.length) return;
     const k = pick(cats), mo = pickMoment(k); if (!mo) return;
-    M = { k, mo, t: LIFE }; sfx('notify');
+    M = { k, mo, t: LIFE }; last = mo.id; sfx('notify');
   }
   function draw(f) {
     if (!M || M.k.floor !== f) return;
@@ -104,12 +140,18 @@
   function catchIt() {
     if (!M) return;
     const { k, mo } = M; M = null; cool = rand(110, 200);
-    const A = alb(), isNew = !A.m[mo.id];
-    if (isNew) both(g2 => { albOf(g2).m[mo.id] = { d: G.day, n: k.name }; });
-    const fans = isNew ? 2 + mo.star * 2 : 1;
-    both(g2 => { g2.fans += fans; }); S.today.fans += fans;
-    sfx(isNew ? 'badge' : 'fan'); saveProgress();
-    VIEW = { mo: mo.id, fresh: isNew, n: k.name };
+    const A = alb(), isNew = !A.m[mo.id], l0 = isNew ? -1 : lvOf(A.m[mo.id]);
+    both(g2 => {
+      const B = albOf(g2), e = B.m[mo.id];
+      if (e) e.c = Math.min(999, (e.c || 1) + 1); else B.m[mo.id] = { d: G.day, n: k.name, c: 1 };
+      B.r = [mo.id, ...(B.r || []).filter(x => x !== mo.id)].slice(0, RECENT);
+    });
+    const l1 = lvOf(A.m[mo.id]), up = !isNew && l1 > l0 ? LVS[l1] : null;
+    const fans = isNew ? 2 + mo.star * 2 : up ? up.fans : 1, cash = up ? up.cash : 0;
+    both(g2 => { g2.fans += fans; g2.cash += cash; }); S.today.fans += fans;
+    if (up) both(g2 => { const e = albOf(g2).m[mo.id]; if (e) e.n = k.name; }); // retaken: the photo now names the cat who did it this time
+    sfx(isNew || up ? 'badge' : 'fan'); saveProgress();
+    VIEW = { mo: mo.id, fresh: isNew, up: !!up, fans, cash, n: k.name };
     TAB = 'album'; ATAB = 'mo';
     phoneApp = 'photo'; openPhone('photo');
     checkRewards();
@@ -123,7 +165,7 @@
   }
 
   // ---------- 存檔 ----------
-  const fresh = () => ({ m: {}, p: [], got: [], pd: [0, 0] });
+  const fresh = () => ({ m: {}, p: [], got: [], pd: [0, 0], r: [] });
   const albOf = g2 => g2.album && typeof g2.album === 'object' ? g2.album : (g2.album = fresh());
   const alb = () => albOf(G);
   // put the same change on G and on the day-start snapshot, so photos aren't lost if the day is restarted
@@ -137,13 +179,14 @@
   const FRAMES = [
     { name: '白色拍立得', bg: '#FFFFFF', ink: '#6B4A34' }, { name: '原木框', bg: '#B98B5E', ink: '#FFF6E8' },
     { name: '粉紅點點', bg: '#F7D6DE', ink: '#A0485F', dots: '#FFFFFF' }, { name: '金色拍立得', bg: '#E9C877', ink: '#6B4A1E', need: 4 },
+    { name: '彩虹拍立得', bg: 'rainbow', ink: '#7A3E6A', need: 24 },
   ];
   const STICKERS = ['', '🌼', '🐾', '✨', '💕', '🎀', '⭐'];
   const int = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? clamp(Math.floor(v), a, b) : d;
   function clean(o) {
     o = o && typeof o === 'object' ? o : {};
     const m = {};
-    for (const [id, v] of Object.entries(o.m && typeof o.m === 'object' ? o.m : {})) if (MO[id]) m[id] = { d: int(v && v.d, 1, 99999, 1), n: String((v && v.n) || '').replace(/[<>&"'`\\]/g, '').slice(0, 8) };
+    for (const [id, v] of Object.entries(o.m && typeof o.m === 'object' ? o.m : {})) if (MO[id]) m[id] = { d: int(v && v.d, 1, 99999, 1), n: String((v && v.n) || '').replace(/[<>&"'`\\]/g, '').slice(0, 8), c: int(v && v.c, 1, 999, 1) };
     const p = (Array.isArray(o.p) ? o.p : []).filter(q => q && CAT_DEFS[q.c]).slice(0, P_KEEP).map(q => ({
       id: String(q.id || '').replace(/[^a-z0-9]/g, '').slice(0, 12) || Math.random().toString(36).slice(2, 10), c: q.c,
       b: int(q.b, 0, BGS.length - 1, 0), po: [0, 1, 2, 3].includes(q.po) ? q.po : 1, fr: int(q.fr, 0, FRAMES.length - 1, 0), st: int(q.st, 0, STICKERS.length - 1, 0),
@@ -151,7 +194,8 @@
       nm: String(q.nm || '').replace(/[<>&"'`\\]/g, '').slice(0, 8), d: int(q.d, 1, 99999, 1) }));
     const got = Array.isArray(o.got) ? [...new Set(o.got.filter(x => typeof x === 'string' && /^[a-z0-9:]{1,24}$/i.test(x)))] : [];
     const pd = Array.isArray(o.pd) ? [int(o.pd[0], 0, 99999, 0), int(o.pd[1], 0, PER_DAY, 0)] : [0, 0];
-    return { m, p, got, pd };
+    const r = Array.isArray(o.r) ? [...new Set(o.r.filter(x => MO[x]))].slice(0, RECENT) : [];
+    return { m, p, got, pd, r };
   }
   const shotsToday = () => { const pd = alb().pd || [0, 0]; return pd[0] === G.day ? pd[1] : 0; };
   const caught = () => Object.keys(alb().m).length;
@@ -164,7 +208,7 @@
     const c = document.createElement('canvas'); c.width = PW + M2 * 2; c.height = PH + M2 + BOT;
     const x = c.getContext('2d');
     if (frame) {
-      x.fillStyle = fr.bg; x.fillRect(0, 0, c.width, c.height);
+      paint(x, fr.bg, c.width, c.height); x.fillRect(0, 0, c.width, c.height);
       if (fr.dots) { x.fillStyle = fr.dots; for (let i = 0; i < c.width; i += 22) for (let j = 0; j < c.height; j += 22) { x.beginPath(); x.arc(i + (j / 22 % 2) * 11, j, 3, 0, 7); x.fill(); } }
     }
     x.save(); x.translate(M2, M2); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
@@ -205,10 +249,13 @@
   }
   function momentCanvas(id) {
     const mo = MO[id], e = alb().m[id], im = img(mo.img); if (!im) { later(); return null; }
-    const c = document.createElement('canvas'); c.width = 676; c.height = 470; const x = c.getContext('2d');
-    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 18, 18, 640, 376);
-    x.fillStyle = '#6B4A34'; x.font = `700 24px ${DFONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(`${mo.t(e ? e.n : '貓咪')} ${'★'.repeat(mo.star)}`, c.width / 2, 432);
+    const L = LVS[lvOf(e)], c = document.createElement('canvas'); c.width = 676; c.height = 470; const x = c.getContext('2d');
+    paint(x, L.bg, c.width, c.height);
+    x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 18, 18, 640, 376);
+    if (L.bg === 'rainbow') { x.fillStyle = '#FFFFFF'; x.font = '26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; [[36, 34], [640, 40], [44, 372], [636, 366]].forEach(([a, b]) => x.fillText('✨', a, b)); }
+    x.fillStyle = L.ink; x.font = `700 24px ${DFONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(`${mo.t(e ? e.n : '貓咪')} ${'★'.repeat(mo.star)}`, c.width / 2, 424);
+    x.font = `700 15px ${DFONT}`; x.fillText(lvOf(e) ? `Lv.${lvOf(e) + 1} ${L.name}・抓到 ${e.c} 次` : '', c.width / 2, 452);
     return c;
   }
 
@@ -240,6 +287,8 @@
     { id: 'mo4', need: 4, txt: '解鎖相框「金色拍立得」', give: () => {} },
     { id: 'mo8', need: 8, txt: '獎金 ¥3,000', give: () => { both(g2 => { g2.cash += 3000; }); } },
     { id: 'mo12', need: 12, txt: '貓咪頭飾「小星星髮夾」', give: () => { both(g2 => { if (!g2.acc.own.includes('hstar')) g2.acc.own.push('hstar'); }); } },
+    { id: 'mo18', need: 18, txt: '獎金 ¥6,000', give: () => { both(g2 => { g2.cash += 6000; }); } },
+    { id: 'mo24', need: 24, txt: '解鎖相框「彩虹拍立得」', give: () => {} },
   ];
   function checkRewards() {
     const A = alb(), n = caught(); let any = false;
@@ -295,10 +344,15 @@
     if (ATAB === 'mo') {
       h += `<div style="background:#F4E6CF;border-radius:12px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px">` + MOMENTS.map(m => {
         const e = A.m[m.id];
-        return e ? card(`<img src="assets/${m.img}.webp" alt="" style="width:100%;aspect-ratio:800/470;object-fit:cover;display:block">`, `${m.t(e.n)} <b style="color:#D9A23A">${'★'.repeat(m.star)}</b>`, `data-phmo="${m.id}"`)
-          : card(`<div style="width:100%;aspect-ratio:800/470;background:#E9DCC8;display:flex;align-items:center;justify-content:center;font-size:26px;color:#BDA98C">?</div>`, `${m.hint} <b style="color:#D9A23A">${'★'.repeat(m.star)}</b>`, 'disabled');
+        if (e) {
+          const l = lvOf(e), L = LVS[l], nx = LVS[l + 1], ring = L.bg === 'rainbow' ? `linear-gradient(135deg,${RAINBOW.join(',')})` : L.bg;
+          const tag = l ? `<span style="position:absolute;top:4px;right:4px;background:${ring};color:${L.ink};font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.2)">Lv.${l + 1}</span>` : '';
+          const prog = nx ? `<div style="font-size:10px;color:#9A8670">${L.name}・再抓 ${nx.need - e.c} 次升${nx.name}</div>` : `<div style="font-size:10px;color:#7A3E6A">🌈 最高級了</div>`;
+          return card(`<div style="position:relative;padding:3px;border-radius:3px;background:${ring}"><img src="assets/${m.img}.webp" alt="" style="width:100%;aspect-ratio:800/470;object-fit:cover;display:block">${tag}</div>`, `${m.t(e.n)} <b style="color:#D9A23A">${'★'.repeat(m.star)}</b>${prog}`, `data-phmo="${m.id}"`);
+        }
+        return card(`<div style="width:100%;aspect-ratio:800/470;background:#E9DCC8;display:flex;align-items:center;justify-content:center;font-size:26px;color:#BDA98C">?</div>`, `${m.hint} <b style="color:#D9A23A">${'★'.repeat(m.star)}</b>`, 'disabled');
       }).join('') + '</div>';
-      h += `<p class="muted" style="margin:8px 0 4px">營業中偶爾會有貓頭上冒出「📷✨」，只有幾秒，快點牠就能拍下來。</p>` +
+      h += `<p class="muted" style="margin:8px 0 4px">營業中偶爾會有貓頭上冒出「📷✨」，只有幾秒，快點牠就能拍下來。剛抓過的不會馬上又出現；同一張再抓到會升級相框：白→銀→金→彩虹，每升一級有粉絲和獎金。</p>` +
         REWARDS.map(r => `<div class="item" style="margin:6px 0 0;padding:8px 10px;${A.got.includes(r.id) ? 'opacity:.6' : 'border:1px dashed #D9567A'}"><span>${A.got.includes(r.id) ? '✅' : '🎁'} 集到 ${r.need} 張：${r.txt}</span></div>`).join('');
     } else {
       if (!A.p.length) return h + '<p class="muted">還沒有照片。到「拍照」幫貓咪拍一張吧！</p>';
@@ -310,9 +364,16 @@
     }
     return h;
   }
+  function viewSub(v) {
+    if (v.fresh) return `收進寫真集「抓拍時刻」${caught()} / ${MOMENTS.length}。這種瞬間只會出現幾秒，錯過要等下次喔。`;
+    const e = alb().m[v.mo]; if (!e || v.fans == null) return '';
+    const l = lvOf(e), nx = LVS[l + 1];
+    if (v.up) return `又抓到這一刻，相框升級成「${LVS[l].name}」！粉絲 +${v.fans}、獎金 ${yen(v.cash)}。${nx ? `再抓 ${nx.need - e.c} 次可以升「${nx.name}」。` : '已經是最高級的彩虹框了 🌈'}`;
+    return nx ? `又抓到一次（粉絲 +1）。再抓 ${nx.need - e.c} 次，相框會升級成「${nx.name}」。` : '彩虹框的照片又抓到一次，還是很可愛（粉絲 +1）。';
+  }
   function viewPage() {
     const v = VIEW; let url, title, sub;
-    if (v.mo) { const c = momentCanvas(v.mo); if (!c) return '<p class="muted">照片載入中…</p>'; url = c.toDataURL('image/jpeg', .9); title = v.fresh ? '抓拍成功！<small class="tg" style="background:#D9A23A;color:#fff">新照片</small>' : '抓拍成功！'; sub = v.fresh ? `收進寫真集「抓拍時刻」${caught()} / ${MOMENTS.length}。這種瞬間只會出現幾秒，錯過要等下次喔。` : '這張已經收過了，不過還是很可愛（粉絲 +1）。'; }
+    if (v.mo) { const c = momentCanvas(v.mo); if (!c) return '<p class="muted">照片載入中…</p>'; url = c.toDataURL('image/jpeg', .9); title = v.fresh ? '抓拍成功！<small class="tg" style="background:#D9A23A;color:#fff">新照片</small>' : v.up ? `照片升級了！<small class="tg" style="background:#D9567A;color:#fff">${LVS[lvOf(alb().m[v.mo])].name}</small>` : v.fans == null ? `${LVS[lvOf(alb().m[v.mo])].name}・抓到 ${(alb().m[v.mo] || {}).c || 1} 次` : '抓拍成功！'; sub = viewSub(v); }
     else { const p = alb().p.find(q => q.id === v.pic); if (!p) { VIEW = null; return albumPage(); } url = photoUrl(p); title = v.fresh ? '拍好了！' : `${p.nm || catNameOf(p.c)}・第 ${p.d} 天`; sub = v.fresh ? `收進寫真集「我拍的」。今天還可以拍 ${PER_DAY - shotsToday()} 張。` : ''; }
     return `<p class="nm" style="font-size:18px;margin:0 0 8px">${title}</p><img src="${url}" alt="" style="width:100%;display:block;border-radius:4px;box-shadow:0 3px 10px rgba(80,50,30,.25);transform:rotate(-1deg)">
       ${sub ? `<p style="margin:12px 0 0">${sub}</p>` : ''}
