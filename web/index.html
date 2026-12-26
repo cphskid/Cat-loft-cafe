@@ -1384,7 +1384,7 @@ function applicants(role, n = slotOf(freeSlot(role) || role)) {
     { name: pk(KID_NAMES.filter(x => !taken.includes(x))), age: 8 + Math.floor(rnd() * 4), tier: 'kid', fee: HIRE_FEE[0] },
   ];
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-  return list.map((a, i) => ({ ...a, i, ans: IV_A[a.tier].map(v => v[Math.floor(rnd() * 2)]) }));
+  return list.map((a, i) => ({ ...a, i, fee: window.STARTER ? STARTER.fee(a.fee) : a.fee, ans: IV_A[a.tier].map(v => v[Math.floor(rnd() * 2)]) }));
 }
 const hireInfo = role => (G.hired || {})[role];
 // guests come less often for each poorly picked staff member on shift
@@ -2184,6 +2184,7 @@ function startDay(carry) {
   for (const s of S.staff) if (!onShift(s)) { s.away = true; s.hidden = true; }
   S.today.kept = dispTotal(); G.keep = {};
   seasonMorning();
+  if (window.STARTER) STARTER.morning(); // 新手三天：實習生小晨 + 每日小目標 (starter.js)
   renderTasks(); updateButtons(); renderTutorial();
 }
 // each morning: winter music once a winter (players can switch back in 音樂), back to the usual music when winter is over,
@@ -2335,7 +2336,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+|helper_\d)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -3679,6 +3680,7 @@ function findJob(s) {
       return null;
     }
     case 'phone': return window.ALLEY ? ALLEY.job(s) : null;
+    case 'helper': return window.STARTER ? STARTER.job(s) : null; // 實習生小晨 (starter.js), days 1-3
     case 'sitter': {
       if (!open) return null;
       const sleepy = S.cats.find(k => k.state === 'sleep' && !k.hold && !k.anim && k.energy >= 55);
@@ -3760,7 +3762,7 @@ function updStaff(s, dt) {
 function hire(role, i = 0) {
   const key = freeSlot(role), a = key && applicants(role)[i];
   if (!a || G.cash < a.fee || G.debt > 0) return;
-  G.cash -= a.fee; (G.hired || (G.hired = {}))[key] = { name: a.name, tier: a.tier }; ivSeen = {};
+  G.cash -= a.fee; if (window.STARTER) STARTER.usedLetter(); (G.hired || (G.hired = {}))[key] = { name: a.name, tier: a.tier }; ivSeen = {};
   G.staff.push(key); const s = makeStaff(key, true); if (!onShift(s)) s.shift = 'all'; S.staff.push(s); sfx('hire');
   toast(`${a.name}（${ROLES[role].title}）來上班了`);
   if (s.kid) later(2, () => say(s, '店長好！我會加油的！'));
@@ -4776,6 +4778,7 @@ function update(dt) {
     growGarden(dt);
     if (window.ALLEY) ALLEY.tick(dt);
   } else if (S.phase === 'closing') updClosing(dt);
+  if (window.STARTER) STARTER.tick(dt); // 新手三天 (starter.js)
   checkStock(dt);
   updMgr(dt);
   S.staff.forEach(s => updStaff(s, dt));
@@ -5579,7 +5582,7 @@ function renderPhone() {
         h += `<div class="row" style="margin:0 0 8px"><button id="ivBack">← 回到職缺</button></div><p class="muted">${R.title}今天有 3 位來應徵。店長要親自面試，聽完回答再決定要錄用誰。選錯人會做得很慢，客人也會變少。錄用時付一次雇用費。</p>`;
         for (const a of applicants(ivRole)) {
           const k = ivRole + a.i, seen = ivSeen[k];
-          h += `<div class="item"><div class="top"><span class="nm">${a.name}・${a.age} 歲${a.tier === 'kid' ? '（小學生）' : ''}</span><b>雇用費 ${yen(a.fee)}</b></div>
+          h += `<div class="item"><div class="top"><span class="nm">${a.name}・${a.age} 歲${a.tier === 'kid' ? '（小學生）' : ''}</span><b>雇用費 ${yen(a.fee)}${window.STARTER && STARTER.letter() ? '（推薦信半價）' : ''}</b></div>
             ${seen ? IV_Q.map((qq, j) => `<div class="sub"><b>店長：</b>${qq}<br><b>${a.name}：</b>「${a.ans[j]}」</div>`).join('') : ''}
             ${seen && ivAsk === k ? `<div class="sub" style="color:var(--bad)"><b>確定要錄用${a.name}嗎？</b>要付雇用費 ${yen(a.fee)}。</div>` : ''}
             <div class="row" style="margin:0">${!seen ? `<button class="primary" data-iv="${k}">面試</button>` : ivAsk === k ? `<button data-hirecancel="1">再想想</button><button class="primary" data-hire="${ivRole}:${a.i}" ${blocked || S.phase === 'settle' || G.cash < a.fee ? 'disabled' : ''}>確定錄用</button>` : `<button class="primary" data-askhire="${k}" ${blocked || S.phase === 'settle' || G.cash < a.fee ? 'disabled' : ''}>${G.cash < a.fee ? '錢不夠' : '錄用'}</button>`}</div></div>`;
@@ -6124,6 +6127,7 @@ function decodeSave(code) {
     sign: { n: clamp(Math.floor(num(o.sign?.n, 0)), 0, 99999), last: typeof o.sign?.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.sign.last) ? o.sign.last : '',
       ...(o.sign?.m && typeof o.sign.m === 'object' ? { m: Object.fromEntries(Object.entries(o.sign.m).filter(([k, v]) => /^\d{4}-\d\d$/.test(k) && Number.isInteger(v) && v > 0 && v < 2 ** 31).slice(-60)) } : {}) },
     diary: cleanDiary(o.diary, Math.floor(num(o.day, 1))),
+    starter: window.STARTER ? STARTER.clean(o.starter) : (o.starter && typeof o.starter === 'object' ? o.starter : undefined), // 新手三天的小目標、推薦信 (starter.js)
     mg: cleanMg(o.mg), // 小遊戲：看過的教學、拼圖關卡與拼好幾幅、魚圖鑑 (minigames.js)
     letters: Array.isArray(o.letters) ? o.letters.filter(l => l && CAT_DEFS[l.id]).slice(-LETTER_KEEP).map(l => ({ id: l.id, nm: cleanName(l.nm, CAT_DEFS[l.id].name, 6), fam: cleanName(l.fam, '新家', 8), d: Math.max(1, Math.floor(num(l.d, 1))) })) : [],
     ig: Array.isArray(o.ig) ? o.ig.filter(p => p && typeof p.id === 'string').slice(0, IG_KEEP).map(p => ({ id: p.id.replace(/[^a-z0-9]/g, '').slice(0, 12), d: Math.max(1, Math.floor(num(p.d, 1))), t: clamp(num(p.t, 0), 0, 1440), f: clamp(Math.floor(num(p.f, 1)), 1, 3), cap: cleanName(p.cap, '', 40), likes: Math.max(0, Math.floor(num(p.likes, 0))), ...(num(p.sid, 0) > 0 ? { sid: Math.floor(p.sid), rl: Math.max(0, Math.floor(num(p.rl, 0))) } : {}), com: (Array.isArray(p.com) ? p.com : []).slice(0, 6).map(c => [cleanName(c?.[0], '路人', 12), cleanName(c?.[1], '', 40)]) })) : [],
@@ -6734,6 +6738,7 @@ function memoriesHtml(day, T, gained, away = []) {
   if (nights) items.push(['🌙', `你跟 ${nights} 隻貓咪說了晚安`]);
   if (gained.length) items.push(['🎉', `店鋪升到了 Lv.${gained[gained.length - 1]}！`]);
   for (const a of away) items.push(['🏠', `${a.name}的員工今天招待了 ${a.guests} 位客人`]);
+  if (window.STARTER) items.push(...STARTER.memRows(day));
   return `<h2>第 ${day} 天的回憶</h2><p class="muted">打烊後的${G.shopName}，貓咪們都睡著了</p>
     <div class="mem">${items.map(([i, t]) => `<div class="memrow"><span class="ic">${i}</span><span>${t}</span></div>`).join('')}${dyRow}</div>
     <div class="row"><button class="primary" id="seeMoney">看今天的營業額</button></div>`;
@@ -6960,6 +6965,7 @@ if (document.fonts) document.fonts.ready.then(() => prerender());
 window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goShop, loadShop, applyLayout, feedStray, actPlot, awayDay, closeDay, startCook, cookPress, cookRelease, setMusic, shopLv, actBake, actBowl, actPet, actOrder, actServe, actClear, buy, hire, takeOrder, adoptCat, actSit, doExpand, startCall };
 </script>
 <script src="tutorial.js"></script>
+<script src="starter.js"></script>
 <script src="friends.js"></script>
 <script src="invite.js"></script>
 <script src="igpub.js"></script>

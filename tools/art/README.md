@@ -61,3 +61,6 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 - 員工 `s5<role>_0/1/2`、`s6<role>_0/1/2` 和當地常客 c46-c53 用 `shops56.py`（從 s4 員工 / c9 的三個姿勢畫，cut.py 235 切）。c48、c51、c52、c53 這次因為 Gemini 額度用完還沒畫，畫好後加回 GUEST_DEX。c46、c47、c49、c50 的跪坐姿勢 `_3` 暫時用椅子坐姿 `_2` 代替，之後跑 `seatpose.py <dir> c46 c47 c49 c50` 重畫。
 ## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
 12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
+
+## 實習生小晨（helper_0/1/2，2026-12-26）
+The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `server_0/1/2` on white plus the style reference ("new person, same uniform, short bob, sun hair clip, yellow name badge"), cut with cut.py (threshold 235) and scaled like `pack.py people` (stand 300 px tall, sit 228 px).
