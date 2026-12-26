@@ -296,6 +296,7 @@
   const sel = () => S.edit && ITEMS.find(it => it.key === S.edit.sel);
   function act(kind) {
     if (kind === 'zoom') { S.edit.far = !far(); render(); return; }
+    if (kind === 'buy' || kind === 'light') { const on = !S.edit[kind]; S.edit.buy = S.edit.light = S.edit.colors = S.edit.fl = false; S.edit[kind] = on; S.edit.bcat = ''; sfx('ui_click'); render(); return; }
     if (kind === 'snap') { try { localStorage.setItem('catloft-snap', snapOn() ? 'off' : 'on'); } catch {} toast(snapOn() ? '吸附開了：會自動對齊旁邊的傢俱' : '吸附關了：可以一點一點挪'); render(); return; }
     const it = sel();
     if (kind === 'done') return close();
@@ -314,8 +315,8 @@
       moved(it2 || it);
       if (old.f && S.view !== home(it)) { S.view = home(it); S.edit.sel = null; CAM.snap = true; }
     }
-    if (kind === 'colors') { S.edit.colors = !S.edit.colors; S.edit.fl = false; }
-    if (kind === 'floor') { S.edit.fl = !S.edit.fl; S.edit.colors = false; }
+    if (kind === 'colors') { S.edit.colors = !S.edit.colors; S.edit.fl = false; S.edit.buy = S.edit.light = false; }
+    if (kind === 'floor') { S.edit.fl = !S.edit.fl; S.edit.colors = false; S.edit.buy = S.edit.light = false; }
     sfx('ui_click'); render();
   }
   function unhide(key) {
@@ -352,6 +353,79 @@
     saveProgress(); render();
   }
 
+  // ---------- 🛒 買傢俱 right here in 佈置 (daughter's notes 2026-12-26): category → piece → buy, then it's picked up so you can drag it ----------
+  const THUMB = { plant: 'plant', lamp: 'lamp', record: 'record', cushion: 'cushion', cattree: 'cattree', chalk: 'chalkboard', deodor: 'deodor', warmer: 'warmer', bed: 'petbed', sign: 'lightbox', books: 'bookshelf', bar: 'winbar', beanbag: 'beanbag', wallwalk: 'wallwalk', showcase: 'showcase', hammock: 'eggchair', mural: 'mural', table: 'table' };
+  const CAT_ICON = { lamp: 'fx_lantern', tree: 'cattree', seat: 'fx_pawseat', table: 'table', cab: 'fx_dishcab', plant: 'fx_monstera', bed: 'fx_yarnbed', wall: 'fx_catclock', etc: 'deodor', toy: 'toy_ball' };
+  const buyCats = () => ({ ...FURN_CATS, ...(G.at === 3 ? { toy: '貓咪玩具' } : {}) });
+  function inCat(c) {
+    if (c === 'toy') return G.at === 3 ? TOY_IDS.map(id => ({ key: id, name: TOYS[id].name, img: TOYS[id].img, price: TOYS[id].price, lv: TOYS[id].lv, full: toysHere().includes(id) ? '已經有了' : '' })) : [];
+    const L = [];
+    if (c === 'table') L.push({ key: 'table', name: '原木矮桌＋坐墊', img: 'table', price: tablePrice(), lv: 1, full: G.tables >= maxTables() ? '放不下了' : '', sub: `${G.tables}/${maxTables()} 張` });
+    for (const id of Object.keys(FURN)) if (FURN_CAT_OF[id] === c) L.push({ key: id, name: FURN[id].name, img: THUMB[id], price: FURN[id].price, lv: FURN[id].lv, full: ownF(id) ? '已經有了' : '' });
+    for (const d of Object.keys(DECOR)) if (DECOR[d].cat === c && !DECOR[d].cny) { const n = (G.decos || {})[d] || 0;
+      L.push({ key: 'd:' + d, name: DECOR[d].name, img: 'fx_' + d, price: DECOR[d].price, lv: DECOR[d].lv, full: n >= DECO_MAX ? `買滿 ${DECO_MAX} 件了` : '', sub: `${n}/${DECO_MAX} 件` }); }
+    return L;
+  }
+  function buyHtml() {
+    const cats = buyCats(), c = S.edit.bcat;
+    if (!c || !cats[c]) return `<div class="dph"><b>🛒 買傢俱</b><small>先選種類・手上 ${yen(G.cash)}・買了會放在這層的空位，馬上可以拖</small></div><div class="dsw">` +
+      Object.entries(cats).map(([k, nm]) => `<button data-bcat="${k}"><img src="assets/${CAT_ICON[k]}.webp" alt="" onerror="this.remove()">${nm}</button>`).join('') + '</div>';
+    const lv = shopLv();
+    return `<div class="dph"><button data-bcat="" class="dback">‹ 種類</button><b>${cats[c]}</b><small>手上 ${yen(G.cash)}</small></div><div class="dsw dbuy">` +
+      inCat(c).map(o => { const p = cost(o.price), lock = o.lv > lv, can = !o.full && !lock;
+        return `<div class="dbi"><img src="assets/${o.img}.webp" alt="" onerror="this.remove()"><b>${o.name}</b><small>${lock ? `店鋪 Lv.${o.lv} 解鎖` : o.full || o.sub || ''}</small>` +
+          (can ? `<button data-bk="${o.key}" data-cr="${G.cash >= p ? 0 : 1}" class="${G.cash >= p ? 'buy' : ''}">${G.cash >= p ? yen(p) : `賒帳 ${yen(p)}`}</button>` : `<button disabled>${lock ? '🔒' : '✓'}</button>`) + '</div>'; }).join('') + '</div>';
+  }
+  function buyHere(key, credit) {
+    const before = new Set(ITEMS.map(o => o.key)), at = S.view;
+    buy(key, credit); refresh(); applyPlace(); seatSync();
+    const neu = ITEMS.filter(o => !before.has(o.key) && !hid(o.refs[0]));
+    const it = neu.find(o => o.f === at) || neu[0];
+    $('cash').textContent = yen(G.cash);
+    if (it) { if (it.f !== S.view) { S.view = it.f; CAM.snap = true; } S.edit.sel = it.key; S.edit.buy = false; CAM.x = it.ref.x - cv.clientWidth / V.s / 2; }
+    saveProgress(); render();
+  }
+
+  // ---------- 💡 燈光：每家店自己的燈光顏色和亮度（G.light = { k, b }），佈置時調，免費 ----------
+  const LIGHTS = {
+    '':     { name: '原本',     sw: '#F4E9D8' },
+    warm:   { name: '暖黃燈泡', sw: '#F6C98A', mul: [255, 222, 176, .16], scr: [255, 190, 110, .10] },
+    sun:    { name: '午後陽光', sw: '#FBE3A6', scr: [255, 232, 170, .16], ray: true },
+    fresh:  { name: '清爽白光', sw: '#E4F0F6', mul: [226, 240, 255, .14], scr: [255, 255, 255, .06] },
+    pink:   { name: '粉紅夢幻', sw: '#F6C6D2', mul: [255, 206, 222, .20], scr: [255, 190, 210, .08] },
+    lilac:  { name: '薰衣草紫', sw: '#D8CBF0', mul: [222, 206, 250, .22], scr: [200, 180, 255, .06] },
+    mint:   { name: '薄荷森林', sw: '#CFE6D2', mul: [214, 240, 220, .20] },
+    candle: { name: '燭光晚餐', sw: '#C98E62', mul: [130, 95, 85, .5], glow: true },
+  };
+  const BRIGHT = [['暗一點', -1], ['正常', 0], ['亮一點', 1]];
+  const lightOf = () => { const l = (G && G.light) || {}; return { k: LIGHTS[l.k] ? l.k : '', b: [-1, 0, 1].includes(l.b) ? l.b : 0 }; };
+  function lightHtml() {
+    const l = lightOf();
+    return `<div class="dph"><b>💡 燈光</b><small>整家店的燈光顏色和亮度，免費，隨時可以換</small></div><div class="dsw">` +
+      Object.entries(LIGHTS).map(([k, L]) => `<button data-lt="${k}" class="${l.k === k ? 'on' : ''}"><span class="dlsw" style="background:${L.sw}"></span>${L.name}</button>`).join('') +
+      `</div><div class="dsw dbr">${BRIGHT.map(([n, v]) => `<button data-lb="${v}" class="${l.b === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  }
+  function setLight(k, b) {
+    const l = lightOf(); if (k != null) l.k = k; if (b != null) l.b = b;
+    G.light = l.k || l.b ? l : null; sfx('ui_click'); saveProgress(); render();
+  }
+  const rgba = (c, a = c[3]) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  function light(f) {
+    const l = lightOf(); if (!l.k && !l.b) return;
+    const L = LIGHTS[l.k]; g.save();
+    if (L.mul) { g.globalCompositeOperation = 'multiply'; g.fillStyle = rgba(L.mul); g.fillRect(-W, -H, W * 3, H * 4); }
+    if (L.scr) { g.globalCompositeOperation = 'screen'; g.fillStyle = rgba(L.scr); g.fillRect(-W, -H, W * 3, H * 4); }
+    if (L.ray) { g.globalCompositeOperation = 'screen'; const gr = g.createLinearGradient(0, 0, W * .6, H); gr.addColorStop(0, 'rgba(255,226,160,.22)'); gr.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = gr; g.fillRect(-W, -H, W * 3, H * 4); }
+    if (L.glow) { g.globalCompositeOperation = 'screen';
+      const glow = (x, y0, r, a) => { const y = zy(y0), gr = g.createRadialGradient(x, y, 6, x, y, r); gr.addColorStop(0, `rgba(255,190,110,${a})`); gr.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+      for (const t of S.tables) if ((t.f || 1) === f) glow(t.x, t.y - 30, 80, .35);
+      for (const d of DECO_PIECES) if (d.P.f === f && d.D.cat === 'lamp' && !hid(d.P)) glow(d.P.x, d.P.y - (d.D.h || 80) * .8, 140, .55);
+      if (f === 1 && ownF('lamp') && PROP.lamp && !hid(PROP.lamp)) glow(PROP.lamp.x, PROP.lamp.y - 80, 150, .55);
+      if (S.mgr.floor === f) glow(S.mgr.x, S.mgr.y - 70, 110, .18); }
+    if (l.b) { g.globalCompositeOperation = l.b > 0 ? 'screen' : 'multiply'; g.fillStyle = l.b > 0 ? 'rgba(255,250,240,.14)' : 'rgba(90,80,95,.18)'; g.fillRect(-W, -H, W * 3, H * 4); }
+    g.restore();
+  }
+
   // ---------- the bar at the bottom ----------
   const swatch = (it, col) => { const c = it.calls()[0], im = art(c.n); if (!im) return '';
     try { return (col ? tinted(c.n, im, col) : (() => { const k = document.createElement('canvas'); k.width = im.naturalWidth; k.height = im.naturalHeight; k.getContext('2d').drawImage(im, 0, 0); return k; })()).toDataURL(); } catch { return ''; } };
@@ -370,9 +444,13 @@
         <button data-d="hide" ${it && !it.stay ? '' : 'disabled'}><i>📦</i>收起來</button>
         <button data-d="floor" ${it && carry(it) && decoFloors(it).length > 1 ? '' : 'disabled'} class="${S.edit.fl ? 'on' : ''}"><i>⇅</i>換樓層</button>
       <button data-d="reset" ${it && !it.deco && (r.dx || r.dy || r.flip || r.f) ? '' : 'disabled'}><i>↩️</i>放回原位</button>
+        <button data-d="buy" class="dnew ${S.edit.buy ? 'on' : ''}"><i>🛒</i>買傢俱</button>
+        <button data-d="light" class="dnew ${S.edit.light ? 'on' : ''}"><i>💡</i>燈光</button>
       </div>
       <button class="primary ddone" data-d="done">完成</button>`;
-    const pal = $('decoPal');
+    const pal = $('decoPal'); pal.style.bottom = `calc(${barH() + 4}px + env(safe-area-inset-bottom))`; // sits right above the bar, however tall it wraps
+    if (S.edit.buy) { pal.hidden = false; pal.innerHTML = buyHtml(); return; }
+    if (S.edit.light) { pal.hidden = false; pal.innerHTML = lightHtml(); return; }
     if (it && S.edit.fl && carry(it)) { pal.hidden = false;
       pal.innerHTML = `<div class="dph"><b>${it.name}</b><small>搬到哪一層？會放在那層的空位，再拖到想放的地方</small></div><div class="dsw">` +
         decoFloors(it).map(f => `<button data-mf="${f}" ${f === it.f ? 'disabled' : ''} class="${f === it.f ? 'on' : ''}"><b style="font-size:18px">${fname(f)}</b>${f === it.f ? '現在這層' : '搬過去'}</button>`).join('') + '</div>';
@@ -385,6 +463,10 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('#decoUi button'); if (!b || b.disabled) return;
     if (b.dataset.mf) { const it = sel(); if (it) carryTo(it, +b.dataset.mf); return; }
+    if (b.dataset.bcat !== undefined) { S.edit.bcat = b.dataset.bcat; sfx('ui_click'); render(); return; }
+    if (b.dataset.bk) return buyHere(b.dataset.bk, b.dataset.cr === '1');
+    if (b.dataset.lt !== undefined) return setLight(b.dataset.lt, null);
+    if (b.dataset.lb !== undefined) return setLight(null, +b.dataset.lb);
     if (b.dataset.d) act(b.dataset.d); else if (b.dataset.un) unhide(b.dataset.un); else if (b.dataset.col !== undefined) paint(b.dataset.col);
   });
   // drawn over the scene while arranging: outlines, the red no-go spots and the piece being dragged
@@ -441,6 +523,12 @@
   #decoPal .dsw{display:flex;gap:6px;overflow-x:auto}
   #decoPal .dsw button{font:inherit;font-size:12px;font-weight:700;color:#4A3426;border:2px solid transparent;background:#F3E6D2;border-radius:12px;padding:4px 4px 5px;width:68px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
   #decoPal .dsw button.on{border-color:#D9773E;background:#FFF1E2}#decoPal .dsw img{height:44px;max-width:58px;object-fit:contain}
+  #decoBar .dbtns button.dnew{background:#FFF6E8}
+  #decoPal .dph .dback{font:inherit;font-size:12px;font-weight:700;border:2px solid #E2CFB3;background:#fff;border-radius:10px;padding:2px 8px;margin-right:6px;cursor:pointer;color:#4A3426}
+  #decoPal .dbuy{gap:8px}#decoPal .dbi{flex:none;width:96px;background:#F3E6D2;border-radius:12px;padding:5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;text-align:center}
+  #decoPal .dbi img{height:46px;max-width:80px;object-fit:contain}#decoPal .dbi b{font-size:12px;line-height:1.2}#decoPal .dbi small{color:#8A6A52;font-size:10px;min-height:12px}
+  #decoPal .dbi button{width:auto;flex-direction:row;padding:3px 8px;font-size:12px;background:#fff;border:2px solid #E2CFB3}#decoPal .dbi button.buy{background:#D9773E;border-color:#D9773E;color:#fff}
+  #decoPal .dlsw{width:40px;height:30px;border-radius:10px;border:1.5px solid rgba(74,52,38,.3);display:block}#decoPal .dbr{margin-top:6px}#decoPal .dbr button{width:auto;padding:5px 12px}
   @media (max-width:560px){#decoBar .dbtns button{min-width:52px;font-size:12px}#decoPal{bottom:calc(150px + env(safe-area-inset-bottom))}}`;
   document.head.appendChild(css);
   const ui = document.createElement('div'); ui.id = 'decoUi'; ui.hidden = true;
@@ -449,5 +537,5 @@
   $('decoBtn').onclick = open;
 
   const barH = () => { const b = $('decoBar'); return b ? b.offsetHeight + 12 : 0; };
-  window.DECO = { barH, scale, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
+  window.DECO = { barH, light, LIGHTS, scale, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
 })();
