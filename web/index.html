@@ -502,7 +502,7 @@ const MENU = {
   kingpie:  { name: '招財貓國王派', short: '國王派', base: 70, batch: 4, bake: 5, lv: 1, cny: true },
   // 情人節活動限定（val.js 的活動期間 2/1–2/20 才賣）
   lavacake: { name: '愛心巧克力熔岩蛋糕', short: '熔岩蛋糕', base: 75, batch: 4, bake: 5, lv: 1, val: true },
-  parfait:  { name: '愛心巧克力聖代', short: '巧克力聖代', base: 60, batch: 4, bake: 3, lv: 1, val: true },
+  chocparfait: { name: '愛心巧克力聖代', short: '巧克力聖代', base: 60, batch: 4, bake: 3, lv: 1, val: true },
   // 冬季限定（12–2 月才賣，sea: 'win'）：暖呼呼的熱食
   ginger:   { name: '貓耳薑餅人',   short: '薑餅人', base: 35, batch: 6, bake: 3, lv: 1, sea: 'win' },
   cocoa:    { name: '棉花糖熱可可', short: '熱可可', base: 45, batch: 5, bake: 3, lv: 1, sea: 'win' },
@@ -2758,7 +2758,7 @@ function drawLavacake(x, y, s = 1) {
   ell(x - 1.6 * s, y - 9 * s, 2 * s, 1.8 * s, '#E9839C', INK, .8); ell(x + 1.6 * s, y - 9 * s, 2 * s, 1.8 * s, '#E9839C', INK, .8);
   poly([[x - 3.4 * s, y - 8.4 * s], [x + 3.4 * s, y - 8.4 * s], [x, y - 5 * s]], '#E9839C', null);
 }
-function drawParfait(x, y, s = 1) {
+function drawChocparfait(x, y, s = 1) {
   // a tall glass of chocolate parfait: brown and pink layers, whipped cream, a heart chocolate and a cherry on top
   poly([[x - 7 * s, y - 10 * s], [x + 7 * s, y - 10 * s], [x + 4 * s, y + 3 * s], [x - 4 * s, y + 3 * s]], 'rgba(230,240,244,.9)', INK, 1);
   poly([[x - 6.3 * s, y - 7 * s], [x + 6.3 * s, y - 7 * s], [x + 5.4 * s, y - 3 * s], [x - 5.4 * s, y - 3 * s]], '#F2B6C6', null);
@@ -2857,7 +2857,7 @@ function drawHotpot(x, y, s = 1) {
   rect(x - 15 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8); rect(x + 12 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8);
   g.globalAlpha = .45; for (let i = 0; i < 3; i++) ell(x - 5 * s + i * 5 * s, y - 9 * s - (i % 2) * 2 * s, 1.8 * s, 3 * s, '#FFFFFF'); g.globalAlpha = 1;
 }
-const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, mangoice: drawMangoice, shrimpbun: drawShrimpbun, lemonsoda: drawLemonsoda, dorayaki: drawDorayaki, soba: drawSoba, dango: drawDango, kingpie: drawKingpie, lavacake: drawLavacake, parfait: drawParfait, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
+const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, mangoice: drawMangoice, shrimpbun: drawShrimpbun, lemonsoda: drawLemonsoda, dorayaki: drawDorayaki, soba: drawSoba, dango: drawDango, kingpie: drawKingpie, lavacake: drawLavacake, chocparfait: drawChocparfait, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -4412,7 +4412,7 @@ function drawMini() {
 // [kind, label, taps / hold seconds, icon]; 'time' steps are [kind, label, icon]
 const COOK_STEPS = {
   lavacake: [['tap', '把巧克力和奶油放進碗裡', 3, '🍫'], ['hold', '隔水加熱慢慢融化', 1.4, '♨️'], ['tap', '打進雞蛋和砂糖', 3, '🥚'], ['tap', '倒進愛心模具', 3, '💗'], ['time', '外面熟、裡面還流心時按下', '🔥']],
-  parfait:  [['tap', '杯底鋪上巧克力蛋糕塊', 3, '🍫'], ['tap', '舀進草莓奶酪', 2, '🍓'], ['hold', '擠上鮮奶油', 1.2, '🍦'], ['tap', '放上愛心巧克力和櫻桃', 2, '💗']],
+  chocparfait: [['tap', '杯底鋪上巧克力蛋糕塊', 3, '🍫'], ['tap', '舀進草莓奶酪', 2, '🍓'], ['hold', '擠上鮮奶油', 1.2, '🍦'], ['tap', '放上愛心巧克力和櫻桃', 2, '💗']],
   kingpie: [['tap', '鋪上第一層派皮', 2, '🥧'], ['tap', '抹上杏仁奶油餡', 3, '🥄'], ['tap', '偷偷藏進一隻小瓷貓', 1, '🐱'], ['tap', '蓋上第二層派皮', 2, '🥧'], ['tap', '刻出貓掌花紋', 4, '🐾'], ['time', '烤到金黃酥脆時按下', '🔥']],
   cookie:  [['tap', '倒入麵粉', 3, '🌾'], ['tap', '加入奶油和砂糖', 2, '🧈'], ['hold', '攪拌成麵團', 1.4, '🥄'], ['tap', '壓出貓掌形狀', 5, '🐾'], ['time', '烤到金黃色時按下', '🔥']],
   pudding: [['tap', '打蛋', 3, '🥚'], ['tap', '倒入牛奶和砂糖', 2, '🥛'], ['hold', '攪拌均勻', 1.4, '🥄'], ['tap', '倒進貓耳模具', 4, '🐾'], ['time', '蒸到剛好凝固時按下', '🔥'], ['tap', '淋上焦糖', 1, '🍯']],

@@ -11,7 +11,7 @@
 //   換獎品：店長衣服 3 套（女／男各一款，OUTFITS 有 val 欄位）、6 個飾品（CHARMS.val*）、8 件傢俱（DECOR.val*），還有免費的情人節頭像框。
 //   限定貓「巧巧」(CAT_DEFS.val_cat)：活動期間「每日簽到」累積 7 天就住進店裡，永久。
 //   情侶客人：活動期間偶爾兩位客人一起來，都點餐就是雙人套餐，每人多 ¥40（index.html spawnCustomer / VAL_SET）。
-//   巧克力菜單：熔岩蛋糕、巧克力聖代（MENU.lavacake / parfait，只在活動期間賣；冬季的熱可可 2 月也還在賣）。
+//   巧克力菜單：熔岩蛋糕、巧克力聖代（MENU.lavacake / chocparfait，只在活動期間賣；冬季的熱可可 2 月也還在賣）。
 //   手機首頁的 App 圖示在活動期間會戴上小愛心，桌布變粉紅色。
 // 進度存在 G.val = { d: 計數的日期, m: 今天做了幾次, ch: 留著的巧克力, sd: 活動期間簽到幾天, sl: 最後一次算到的日期, w: 告白牆 [{ n, m, g }] }。
 // 管理員帳號（chency0311、chuck）活動開始前就看得到，方便先試玩；localStorage catloft-val-preview=1 也可以。
