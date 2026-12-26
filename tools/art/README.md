@@ -53,3 +53,6 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 
 ## 更多一般客人（c34-c45，2026-12-26）
 So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.
+
+## 實習生小晨（helper_0/1/2，2026-12-26）
+The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `server_0/1/2` on white plus the style reference ("new person, same uniform, short bob, sun hair clip, yellow name badge"), cut with cut.py (threshold 235) and scaled like `pack.py people` (stand 300 px tall, sit 228 px).
