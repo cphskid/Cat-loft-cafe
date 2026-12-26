@@ -143,6 +143,15 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .fld{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:14px;text-align:left}
 .fld input{font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid var(--wood-l);border-radius:10px;background:#fff;color:var(--ink)}
 .item.locked{opacity:.6}
+.tmap{position:relative;width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1.5px solid var(--wood-l);background:#EFE3CC}
+.tmap>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tpin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;padding:0;margin:0;border:0;background:none;box-shadow:none;min-height:0;cursor:pointer}
+.tpin i{font-style:normal;font-size:20px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.tpin b{font-size:11px;background:#fff;border:1.5px solid #5A4636;border-radius:9px;padding:1px 6px;white-space:nowrap;color:#4A3A2E}
+.tpin.own b{background:#FFE9A8}.tpin.new b{background:#D9F2E3;border-color:#2F7A52}.tpin.lock b{background:#eee;color:#888}
+.tpin.sel b{background:#2F7A52;color:#fff;border-color:#2F7A52;transform:scale(1.12)}
+.tcard{padding-top:0;overflow:hidden}.tphoto{display:block;width:calc(100% + 24px);margin:0 -12px 8px;aspect-ratio:16/9;object-fit:cover}
+.ttag{display:inline-block;background:#F3E7D3;border-radius:7px;padding:0 6px;margin:2px 3px 0 0;font-size:12px}
 #chooseCard{max-height:88vh;overflow:auto}
 .sexPick{display:flex;gap:10px;margin-bottom:10px}.sexPick button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-width:2px}.sexPick button.on{border-color:#D9773E;background:#FFF1E4}.sexPick img{height:110px}
 .kh{margin:10px 0 2px;font-size:14px;color:var(--wood-d);text-align:left;font-weight:700}
@@ -196,6 +205,11 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 .avatar .face{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:#FFF6E4;border:2px solid var(--line)}
 .avatar .face img{position:absolute;left:50%;top:6%;height:400%;transform:translateX(-50%)}
 .avatar .frm{position:absolute;left:-4%;top:-10%;width:108%;pointer-events:none}
+.avatar .frm.big{left:-19.75%;top:-25.75%;width:139.5%} /* level frames have 70 px of room around the 過年 frame's box (tools/art/framecut.py) */
+.avatar .alv{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);background:#8A5A2B;color:#FFF6E4;font-size:max(10px,calc(var(--s) * .15));line-height:1.35;padding:0 .5em;border-radius:99px;border:1.5px solid #FFF6E4;white-space:nowrap}
+.frgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
+.frc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:#FFF9EE;border:1.5px solid var(--line);font-size:11px;min-width:0}
+.frc.on{border-color:#D9A23A;background:#FFF0C8}.frc.lock{opacity:.55}.frc.lock .avatar{filter:grayscale(1)}
 .flamebtn{flex:none;display:flex;align-items:center;gap:2px;border-radius:20px;padding:3px 10px 3px 6px;background:rgba(253,251,247,.92);border:1px solid var(--line);box-shadow:0 2px 8px rgba(60,40,30,.18);font-variant-numeric:tabular-nums;color:#C2551B}
 .flamebtn .fl{font-size:20px;line-height:1}
 .flamebtn b{font-size:16px;min-width:1ch}
@@ -337,6 +351,7 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
       <li><b>季節</b>：跟著現實的月份換季。冬天（12–2 月）店裡換上冬天的燈光，窗外會下雪，背景音樂換成「冬日鈴鐺」，還有冬季限定的熱食（薑餅人、熱可可、湯圓、玉米濃湯、小火鍋），過了冬天就不賣了。</li>
       <li><b>貓咪室內樂園</b>：開了貓咪庭院之後，存到 ¥1,000,000 就能在「分店地圖」開第三家店。傳統皇宮風格的五層樓：1F 接待客人、2F 貓咪玩具館（在「商店」的「玩具」買玩具擺上去）、3F 和 4F 是接客區、5F 是員工休息區，累了的貓也會上去睡。在「我的店」可以加裝電梯，員工和店長都能搭。開張後喵喵家族多了「送養」，新家會寄感謝信來。</li>
       <li><b>街坊秘密基地（Stage 2）</b>：粉絲到 5,000 位，大家就會開始傳說小巷盡頭有一家秘密小店，在「分店地圖」花 ¥500,000 就能開。只有一層樓，吧檯、餐桌和貓咪角落都在同一層，後門進員工休息室；客人比較沒耐心，難度高一點。</li>
+      <li><b>分店地圖</b>：打開手機「分店地圖」是整張小鎮地圖，點地點先看風景照和價錢。「海邊小屋」（¥300,000）和「山上茶屋」（¥600,000）有錢就能開，都是一層樓，各有只在那裡才遇得到的客人和才有的食譜。海邊晴天客人多、下雨天冷清。</li>
       <li><b>貓咪親密度</b>：店長每摸一次頭，那隻貓的親密度 +1（名字下面的愛心數字）。到 10、25、45、70、100 會解鎖蹭蹭腳、擊掌、翻肚子、抱抱、碰鼻子，點貓咪就能選。</li>
       <li><b>收銀台</b>：店長幫客人點餐時要自己找錢，點錢幣和鈔票放進找零盤，再按「找錢給客人」。少找客人會不開心，多找會虧錢。</li>
       <li>貓咪頭上出現「摸摸我」時，走過去摸牠會很開心，會更常去陪客人玩；放著不理牠會鬧脾氣一陣子。手機的「喵音樂」可以換背景音樂。</li>
@@ -506,6 +521,14 @@ const MENU = {
   sandwich:  { name: '野餐貓咪三明治', short: '三明治', base: 85, batch: 4, bake: 4, lv: 3, shop: 2, res: 'garden', meal: true },
   soup:      { name: '南瓜貓咪濃湯', short: '南瓜湯', base: 90, batch: 4, bake: 5, lv: 4, shop: 2, res: 'garden', meal: true },
   honey:     { name: '蜂蜜貓耳厚片', short: '蜂蜜厚片', base: 70, batch: 4, bake: 4, lv: 5, shop: 2, res: 'garden' },
+  // 海邊小屋 only (shop: 5): ice desserts and drinks from 剉冰配料, a shrimp burger from 正餐食材
+  mangoice:  { name: '芒果貓貓雪花冰', short: '芒果冰', base: 65, batch: 5, bake: 3, lv: 1, shop: 5, res: 'ice' },
+  shrimpbun: { name: '鮮蝦貓掌堡',     short: '鮮蝦堡', base: 110, batch: 3, bake: 5, lv: 1, shop: 5, meal: true },
+  lemonsoda: { name: '檸檬貓咪氣泡飲', short: '氣泡飲', base: 45, batch: 6, bake: 2, lv: 2, shop: 5, res: 'ice' },
+  // 山上茶屋 only (shop: 6): Japanese tea-house sweets from 麵粉, buckwheat noodles from 正餐食材
+  dorayaki:  { name: '抹茶貓掌銅鑼燒', short: '銅鑼燒', base: 50, batch: 5, bake: 3, lv: 1, shop: 6 },
+  soba:      { name: '山菜貓咪蕎麥麵', short: '蕎麥麵', base: 105, batch: 3, bake: 5, lv: 1, shop: 6, meal: true },
+  dango:     { name: '三色貓咪糰子',   short: '糰子',   base: 40, batch: 6, bake: 3, lv: 2, shop: 6 },
 };
 const RES = d => MENU[d].res || (MENU[d].meal ? 'food' : 'flour');
 const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果', ice: '剉冰配料' };
@@ -700,17 +723,38 @@ const evEarned = E => (E && G.ev[E.key]) || 0;
 // 活動代幣 G.tok: one currency for every event (Chuck 2026-11-15: 聯名代幣 = 活動代幣), called 福氣幣 during the New Year event (cny.js).
 // Only earned by playing, never bought with ¥. add() also updates the day-start snapshot so the save code shows the same number.
 // 頭像框: the avatar is the manager's face in today's outfit; frames are kept for good once got (G.frames), G.frame = the one in use
-const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' } };
-function avatarHtml(size = 72, frame = G && G.frame) {
-  const F = FRAMES[frame], sp = (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
-  return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm" src="assets/${F.img}.webp" alt="${F.name}">` : ''}</span>`;
+// 店長等級 (daughter's notes, 2026-12-26): one level for the player, apart from each shop's Lv.1-7, which still unlocks what it did.
+// G.pxp gets every point of shop experience (gainExp), in whichever shop. No cap. Lv.L -> L+1 takes 100 + 20(L-1),
+// so reaching Lv.L takes 10n² + 90n in all (n = L-1): about Lv.12 after a week, Lv.25 after a month, Lv.80 after half a year.
+// Saves from before start from the experience their shops already have.
+const plvTotal = l => { const n = Math.max(0, l - 1); return 10 * n * n + 90 * n; };
+const plvOf = (x = G && G.pxp || 0) => { let l = 1 + Math.max(0, Math.floor((Math.sqrt(8100 + 40 * Math.max(0, x)) - 90) / 20)); while (plvTotal(l + 1) <= x) l++; while (l > 1 && plvTotal(l) > x) l--; return l; };
+// level frames: reach Lv.X and the Lv.X frame is yours for good (G.frames), next to the event ones
+const LV_FRAMES = [[5, 'leaf', '嫩芽'], [10, 'bean', '咖啡豆'], [20, 'yarn', '毛線球'], [30, 'paw', '粉紅貓掌'], [50, 'fish', '小魚餅乾'], [80, 'garden', '花園'],
+  [100, 'star', '銀色星星'], [150, 'rainbow', '彩虹'], [200, 'crown', '金色皇冠'], [300, 'gem', '寶石'], [500, 'sun', '暖陽'], [1000, 'legend', '傳說天使']];
+const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' },
+  ...Object.fromEntries(LV_FRAMES.map(([lv, id, nm]) => ['lv' + lv, { name: nm + '頭像框', img: 'frame_' + id, lv, how: `店長 Lv.${lv} 解鎖` }])) };
+const lvFramesTo = l => LV_FRAMES.filter(f => f[0] <= l).map(f => 'lv' + f[0]);
+function plvCheck(before) { // after experience goes up: level-up toast, and the frames it opens
+  const l = plvOf(); if (l <= before) return;
+  G.frames = G.frames || []; const add = lvFramesTo(l).filter(f => !G.frames.includes(f));
+  G.frames.push(...add); if (S && S.startG) S.startG.frames = [...new Set([...(S.startG.frames || []), ...add])];
+  sfx('badge'); toast(add.length ? `店長升到 Lv.${l}！解鎖「${FRAMES[add[add.length - 1]].name}」，在「我的紀錄」可以換` : `店長升到 Lv.${l}！`);
+}
+// face = the manager sprite to crop (someone else's on the leaderboard), lv = the level badge under the frame (0 = none)
+function avatarHtml(size = 72, frame = G && G.frame, face, lv = 0) {
+  const F = FRAMES[frame], sp = face || (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
+  return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm${F.lv ? ' big' : ''}" src="assets/${F.img}.webp" alt="${F.name}">` : ''}${lv ? `<b class="alv">Lv.${lv}</b>` : ''}</span>`;
 }
 function avatarCard() {
-  const own = (G.frames || []).filter(f => FRAMES[f]);
-  return `<div class="item" style="margin:0 0 8px"><div style="display:flex;gap:12px;align-items:center">${avatarHtml(84)}<div style="flex:1;min-width:0"><div class="nm">${G.mgrName}店長</div>
-    <div class="sub">頭像框：${FRAMES[G.frame] ? FRAMES[G.frame].name : '沒有'}</div><div class="row" style="margin:4px 0 0;flex-wrap:wrap;gap:4px">
-    <button data-frame="" class="${FRAMES[G.frame] ? '' : 'primary'}">不用框</button>${own.map(f => `<button data-frame="${f}" class="${G.frame === f ? 'primary' : ''}">${FRAMES[f].name}</button>`).join('')}</div>
-    ${own.length ? '' : '<div class="sub">過年活動的「新年廟會」可以領到過年頭像框</div>'}</div></div></div>`;
+  const own = (G.frames || []).filter(f => FRAMES[f]), l = plvOf(), x = G.pxp || 0, a = plvTotal(l), b = plvTotal(l + 1);
+  const next = LV_FRAMES.find(f => f[0] > l);
+  return `<div class="item" style="margin:0 0 8px"><div style="display:flex;gap:12px;align-items:center">${avatarHtml(84, G.frame, null, l)}<div style="flex:1;min-width:0"><div class="nm">${G.mgrName}店長・Lv.${l}</div>
+    <div class="sub">店長經驗 ${x - a}/${b - a}（等級沒有上限）</div><div class="prog"><i style="width:${clamp((x - a) / (b - a), 0, 1) * 100}%"></i></div>
+    <div class="sub">頭像框：${FRAMES[G.frame] ? FRAMES[G.frame].name : '沒有'}${next ? `・Lv.${next[0]} 解鎖「${next[2]}頭像框」` : ''}</div><div class="row" style="margin:4px 0 0"><button data-frame="" class="${FRAMES[G.frame] ? '' : 'primary'}">不用框</button></div></div></div>
+    <div class="sub" style="margin-top:8px">點一下換頭像框，灰色的升到那個等級就會解鎖：</div><div class="frgrid">${Object.entries(FRAMES).filter(([k, F]) => F.lv || own.includes(k)).map(([k, F]) => { const has = own.includes(k);
+      return `<button class="frc${has ? '' : ' lock'}${G.frame === k ? ' on' : ''}" ${has ? `data-frame="${k}"` : 'disabled'}>${avatarHtml(54, k)}<span>${has ? F.name.replace('頭像框', '') : F.how.replace(' 解鎖', '')}</span></button>`; }).join('')}</div>
+    <div class="sub">店長經驗跟店鋪經驗一起拿：客人給星星、做得完美、找錢正確、摸貓、任務都算，幾家店加起來。店鋪 Lv.1～7 照舊。</div></div>`;
 }
 const TOKEN = window.TOKEN = {
   get: () => (G && G.tok) || 0,
@@ -918,6 +962,52 @@ function tintImage(im, t) {
   }
   x.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
 }
+// 佈置 → 地板顏色 (Chuck 2026-12-26): each floor of each shop can repaint its wooden floor, saved as G.floors[f].
+// Only the painted floor below the wall line is recoloured, and only wood-coloured pixels, so rugs, stone and the wall stay.
+const FLOOR_COLS = {
+  oak:    { name: '淺橡木', rgb: [226, 200, 160], k: 1.05 },
+  walnut: { name: '深胡桃', rgb: [132, 84, 54],   k: .85 },
+  grey:   { name: '灰洗木', rgb: [198, 190, 180], k: 1 },
+  white:  { name: '白木',   rgb: [238, 230, 216], k: 1.05 },
+  sakura: { name: '櫻花粉', rgb: [238, 188, 178], k: 1 },
+  mint:   { name: '薄荷綠', rgb: [176, 206, 182], k: 1 },
+};
+const FLOOR_PRICE = 300;
+const FLOOR_ART = {};
+function floorTint(im, worldH, col) {
+  const C = FLOOR_COLS[col]; if (!C) return im;
+  const c = document.createElement('canvas'), w = c.width = im.naturalWidth || im.width, h = c.height = im.naturalHeight || im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  try {
+    const y0 = Math.round(FLOOR / worldH * h), d = x.getImageData(0, y0, w, h - y0), p = d.data, n = p.length / 4;
+    const HU = new Float32Array(n).fill(-1), SA = new Float32Array(n), L = new Float32Array(n), hist = new Float32Array(72);
+    for (let i = 0, j = 0; j < n; i += 4, j++) {
+      const r = p[i], g2 = p[i + 1], b = p[i + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), dd = mx - mn;
+      L[j] = (r * .3 + g2 * .59 + b * .11) / 255;
+      if (!mx || dd < 8) continue;
+      let hu = mx === r ? ((g2 - b) / dd + 6) % 6 : mx === g2 ? (b - r) / dd + 2 : (r - g2) / dd + 4; hu *= 60;
+      HU[j] = hu; SA[j] = dd / mx; if (SA[j] > .15) hist[Math.floor(hu / 5) % 72]++;
+    }
+    // the floor is whatever wood colour covers the most of it; rugs and stone in other colours are left alone
+    let top = 0; for (let k = 0; k < 72; k++) { const v = hist[k] + .5 * (hist[(k + 71) % 72] + hist[(k + 1) % 72]); if (v > top) { top = v; var mode = k * 5 + 2.5; } }
+    const mk = new Float32Array(n); let sum = 0, cnt = 0;
+    for (let j = 0; j < n; j++) { if (HU[j] < 0) continue;
+      let dh = Math.abs(HU[j] - mode); dh = Math.min(dh, 360 - dh);
+      const m = clamp((SA[j] - .1) / .12, 0, 1) * clamp(1 - Math.max(0, dh - 10) / 10, 0, 1) * clamp(Math.floor(j / w) / 40, 0, 1);
+      mk[j] = m; if (m > .5) { sum += L[j]; cnt++; } }
+    const mean = cnt ? sum / cnt : .6, [tr, tg, tb] = C.rgb;
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const m = mk[j]; if (!m) continue;
+      const v = Math.min(1.25, (.35 + .65 * L[j] / mean) * C.k); // keeps the planks' light and shade, a little softened
+      p[i] += (Math.min(255, tr * v) - p[i]) * m; p[i + 1] += (Math.min(255, tg * v) - p[i + 1]) * m; p[i + 2] += (Math.min(255, tb * v) - p[i + 2]) * m; }
+    x.putImageData(d, 0, y0);
+  } catch { return im; }
+  return c;
+}
+// the background for floor f with its chosen floor colour (made once, then kept)
+function floorImg(f, im, worldH) {
+  const col = G && G.floors && G.floors[f]; if (!col || !FLOOR_COLS[col]) return im;
+  const k = (im.currentSrc || im.src) + ':' + col; return FLOOR_ART[k] || (FLOOR_ART[k] = floorTint(im, worldH, col));
+}
 const REAL_IMG = {};
 function realImg(d, pose) {
   const key = d.real + '_' + pose; let im = REAL_IMG[key];
@@ -960,8 +1050,17 @@ const SHOP_DEFS = {
   3: { name: '貓咪室內樂園', cats: 24, cost: 3, sale: 2, price: 1000000, need: 2, desc: '傳統皇宮風格的五層樓：1F 接待客人、2F 貓咪玩具館、3F 和 4F 是接客區、5F 員工休息區（累了的貓也會上去睡）。電梯可以之後加裝' },
   // Stage 2「街坊秘密基地」(Chuck 2026-12-25): a tiny one-floor shop hidden at the end of an alley that only lucky guests find.
   // Opens at 5,000 fans (fans) plus the price, whatever other shops you own; a little harder than the others (guests wait less: pat)
-  4: { name: '街坊秘密基地', cats: 6, cost: 2, sale: 1.6, price: 500000, fans: 5000, pat: .85, desc: '藏在小巷盡頭的一層樓小店，只有幸運的客人才找得到。吧檯、餐桌和貓咪角落都在同一層，客人比較沒耐心，難度高一點' },
+  4: { name: '街坊秘密基地', cats: 6, cost: 2, sale: 1.6, price: 500000, fans: 5000, pat: .85, one: true, pin: [.17, .56], desc: '藏在小巷盡頭的一層樓小店，只有幸運的客人才找得到。吧檯、餐桌和貓咪角落都在同一層，客人比較沒耐心，難度高一點' },
+  // 地圖選店 (Chuck's daughter, 2026-12-26): one-floor shops on the town map that open with money alone (open), each with its own
+  // regulars (GUEST_DEX shop) and recipes (MENU shop). The layout is the alley shop's (LAYOUTS[4]), repainted (s5bg1 / s6bg1).
+  5: { name: '海邊小屋', cats: 6, cost: 2, sale: 1.4, price: 300000, open: true, one: true, pin: [.5, .725], door: '沙灘', ic: '🌊',
+       desc: '沙灘上的一層樓小木屋，衝浪客和觀光客最愛來。晴天客人特別多，下雨天比較冷清' },
+  6: { name: '山上茶屋', cats: 6, cost: 2, sale: 1.5, price: 600000, open: true, one: true, pin: [.58, .145], door: '茶園', ic: '🍵',
+       desc: '山上茶園旁的一層樓日式茶屋，登山客和愛喝茶的人會專程上山。下雨天山上起霧，客人少一點' },
 };
+// where each shop sits on the 分店地圖 town map (fractions of the picture), its scenery photo is map_<id>.webp
+Object.assign(SHOP_DEFS[1], { pin: [.105, .62], ic: '🏠' }); Object.assign(SHOP_DEFS[2], { pin: [.43, .42], ic: '🌳' }); Object.assign(SHOP_DEFS[3], { pin: [.59, .56], ic: '🏯' }); Object.assign(SHOP_DEFS[4], { door: '巷口', ic: '🏮' });
+const ONE = (at = G ? G.at : 1) => !!(SHOP_DEFS[at] && SHOP_DEFS[at].one); // a one-floor shop: the cat corner is on 1F, the staff room through the back door
 const shopDef = (at = G ? G.at : 1) => SHOP_DEFS[at] || SHOP_DEFS[1];
 const costMul = () => shopDef().cost;
 const cost = n => Math.round(n * costMul());
@@ -1098,6 +1197,13 @@ LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, DEEP: { 1: {}, 3: { B: 530 } }, LOFT_F: 
   HOME: { feeder: { f: 1, x: 1240, y: 540 }, sitter: { f: 1, x: 1330, y: 540 } },
   OUT_X: 99999, catCap: (lv, ex) => Math.min(6, 2 + lv + ex),
   WINDOWS: { 1: [[930, 196, 146, 180], [1316, 182, 78, 120]] }, RUG: { x: 1280, rx: 160 } };
+// 海邊小屋 / 山上茶屋: the same one-floor plan as the alley shop (their paintings were repainted from s4bg1), own expansions
+LAYOUTS[5] = { ...LAYOUTS[4], EXPANSIONS: [
+  { lv: 3, price: 60000, name: '門口加蓋木棧平台', desc: '多 1 張桌子的位置、貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
+  { lv: 5, price: 150000, name: '掛上海風遮陽棚', desc: '再多 1 張桌子的位置、貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
+LAYOUTS[6] = { ...LAYOUTS[4], EXPANSIONS: [
+  { lv: 3, price: 60000, name: '門口掛上茶旗', desc: '多 1 張桌子的位置、貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
+  { lv: 5, price: 150000, name: '打通旁邊的茶葉倉庫', desc: '再多 1 張桌子的位置、貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
 const LOFT_F = () => LAYOUT.LOFT_F || 2; // the floor loft guests, the bowl and the litter box are on
 let LAYOUT = LAYOUTS[1], OUT_X = 99999;
 // switch every floor-plan constant over to shop `id`
@@ -1114,7 +1220,7 @@ function applyLayout(id) {
   tagPlaces(id); applyPlace();
   if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...LOCALS(2).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
   if (id === 3) for (const n of [...shopArt(3), ...TOY_IDS.map(t => TOYS[t].img)]) art(n);
-  if (id === 4) for (const n of shopArt(4)) art(n);
+  if (ONE(id)) for (const n of shopArt(id)) art(n);
   prerender();
 }
 // painted floors and the crew's sprites a shop needs before it opens
@@ -1186,21 +1292,21 @@ function seatSync() {
   S.cushions.forEach(c => { const src = c.pk && PLACED.find(o => o.pk === c.pk); if (src && src.f) c.f = src.f; });
 }
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
-const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : id === 4 ? ['s4bg1', ...Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r].only.includes(4)).map(r => 's4' + r + '_0')] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
+const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : ONE(id) ? ['s' + id + 'bg1', ...LOCALS(id).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r].only.includes(id)).map(r => 's' + id + r + '_0')] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
 const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
-const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && G.at === 4 && f !== 3 ? 's4bg' : 'bg') + f; // painted background of floor f
+const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && ONE() && f !== 3 ? 's' + G.at + 'bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
 const topLv = () => Math.max(...G.owned.map(id => shopLv(shopRec(id).exp)));
 // ---- weather: one per day (both shops share the sky); rain closes the courtyard seats and keeps cats off the roof
 const WX = { sun: { icon: '☀️', name: '晴天' }, cloud: { icon: '⛅', name: '多雲' }, rain: { icon: '🌧️', name: '下雨' } };
 const wxOf = day => { if (day <= 2) return 'sun'; const r = hash(day * 1.37, 91.7); return r < .2 ? 'rain' : r < .45 ? 'cloud' : 'sun'; };
 // 貓咪室內樂園 is all indoors: on a rainy day people come in out of the rain
-const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : .9) : wx === 'sun' && at === 2 ? 1.1 : 1;
+const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : at === 5 ? .6 : at === 6 ? .8 : .9) : wx === 'sun' && at === 2 ? 1.1 : wx === 'sun' && at === 5 ? 1.3 : 1; // the beach is busy on sunny days and quiet in the rain
 // side rooms off 2F: the staff room (3) behind the curtain, and in the second shop the rooftop garden (4) up the stairs on the right
 const SIDE = { 3: { door: ROOM_DOOR2, inn: ROOM_IN }, 4: { door: ROOF_DOOR2, inn: ROOF_IN } };
 const isOut = t => (t.f || 1) === 1 && t.x > OUT_X; // a courtyard seat
 // the floors guests and cats use (the staff room is not one of them; in 貓咪室內樂園 it is 5F, the top of the stack)
-const floorsHere = () => G && G.at === 3 ? [1, 2, 5, 6] : G && G.at === 2 ? [1, 2, 4] : G && G.at === 4 ? [1] : [1, 2];
+const floorsHere = () => G && G.at === 3 ? [1, 2, 5, 6] : G && G.at === 2 ? [1, 2, 4] : G && ONE() ? [1] : [1, 2];
 const FNAME3 = { 1: '1F', 2: '2F', 5: '3F', 6: '4F', 3: '5F' };
 const fname = f => G && G.at === 3 ? FNAME3[f] : f === 4 ? '3F' : f === 3 ? '休息室' : f + 'F'; // the rooftop is "3F" to players; the staff room keeps id 3
 const dutyCap = () => Math.min(Object.keys(BEDS).length + EXTRA_BEDS.length, shopDef().cats, LAYOUT.catCap(shopLv(), G.expand));
@@ -1240,8 +1346,10 @@ const ROLES2 = { cook: '阿翔', server: '小葵', cashier: '阿德', feeder: '�
 const ROLES3 = { cook: '阿福', server: '小蓮', cashier: '阿文', feeder: '小桃', sitter: '阿寶', server2: '小雪' };
 // 貓咪室內樂園換成歐洲風（decor 'eu'）時，全部店員穿同一套歐洲風制服 s3e*（二號送餐也一樣）
 const shopDecor = at => { const r = G && (at === G.at ? G : G.shops && G.shops[at]); return r ? r.decor : ''; };
+const ROLES5 = { cook: '阿海', server: '小汐', cashier: '阿浪', feeder: '小貝', sitter: '阿沙', server2: '小汐' };
+const ROLES6 = { cook: '阿山', server: '小茶', cashier: '阿松', feeder: '小葉', sitter: '阿嵐', server2: '小茶' };
 const ROLES4 = { cook: '阿樹', server: '小綾', cashier: '阿誠', feeder: '小米', sitter: '阿圓', server2: '小綾', phone: '阿鈴' };
-const staffDef = (role, at = G ? G.at : 1, decor = shopDecor(at)) => at === 4 ? { ...ROLES[role], name: ROLES4[role], spr: 's4' + (role === 'server2' ? 'server' : role), home: LAYOUTS[4].HOME[role] || ROLES[role].home, desc: role === 'feeder' ? '顧好貓咪角落的貓碗和貓砂盆（要有貓糧、貓砂）' : role === 'sitter' ? '叫醒睡飽的貓，帶貓去陪貓咪角落的客人' : ROLES[role].desc } : at === 3 ? { ...ROLES[role], name: ROLES3[role], spr: decor === 'eu' ? 's3e' + (role === 'server2' ? 'server' : role) : role === 'server2' ? 'server' : 's3' + role, title: role === 'server2' ? '二號送餐人員' : ROLES[role].title, desc: role === 'server2' ? '店很大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間' : ROLES[role].desc } : at === 2 ? { ...ROLES[role], name: ROLES2[role], spr: role === 'server2' ? 'server' : 's2' + role, desc: role === 'feeder' ? '顧好 2F 的貓碗和貓砂盆，也會上頂樓菜園種菜、澆水、收成' : ROLES[role].desc } : { ...ROLES[role], spr: role };
+const staffDef = (role, at = G ? G.at : 1, decor = shopDecor(at)) => ONE(at) ? { ...ROLES[role], name: { 4: ROLES4, 5: ROLES5, 6: ROLES6 }[at][role], spr: 's' + at + (role === 'server2' ? 'server' : role), home: LAYOUTS[4].HOME[role] || ROLES[role].home, desc: role === 'feeder' ? '顧好貓咪角落的貓碗和貓砂盆（要有貓糧、貓砂）' : role === 'sitter' ? '叫醒睡飽的貓，帶貓去陪貓咪角落的客人' : ROLES[role].desc } : at === 3 ? { ...ROLES[role], name: ROLES3[role], spr: decor === 'eu' ? 's3e' + (role === 'server2' ? 'server' : role) : role === 'server2' ? 'server' : 's3' + role, title: role === 'server2' ? '二號送餐人員' : ROLES[role].title, desc: role === 'server2' ? '店很大，跟另一位上收餐人員一起送餐、收桌子、打掃洗手間' : ROLES[role].desc } : at === 2 ? { ...ROLES[role], name: ROLES2[role], spr: role === 'server2' ? 'server' : 's2' + role, desc: role === 'feeder' ? '顧好 2F 的貓碗和貓砂盆，也會上頂樓菜園種菜、澆水、收成' : ROLES[role].desc } : { ...ROLES[role], spr: role };
 const roleName = role => (G && G.hired && G.hired[role] ? G.hired[role].name : staffDef(role).name);
 // up to 3 people per job (Chuck, 2026-10-26: one each could not keep up). The first keeps the plain role id
 // ('cook') so older saves still work; the 2nd and 3rd are 'cook#2' and 'cook#3', each with their own hire info and shifts.
@@ -1337,6 +1445,12 @@ const GUEST_DEX = [
   { id: 'c43', r: 0, shop: 3, name: '打毛線的奶奶', desc: '一邊打毛線一邊看貓咪玩毛線球' },
   { id: 'c44', r: 0, shop: 3, name: '戴漁夫帽的設計師', desc: '用平板畫貓咪，說要做成貼圖' },
   { id: 'c45', r: 0, shop: 3, name: '瑜伽老師', desc: '上完課來放鬆，跟貓咪一起伸懶腰' },
+  // 海邊小屋 (shop 5) and 山上茶屋 (shop 6) regulars: only met there (Chuck 2026-12-26: 不同區域會解鎖不同客人)
+  { id: 'c46', r: 0, shop: 5, name: '衝浪的阿浩', desc: '衝完浪頭髮還濕濕的，最愛點芒果冰' },
+  { id: 'c47', r: 0, shop: 5, name: '戴草帽的觀光客', desc: '每到一個海邊都要找一家貓咪咖啡廳拍照' },
+  { id: 'c49', r: 0, shop: 5, name: '玩沙的小妹妹', desc: '提著小水桶，說要撿貝殼送給貓咪' },
+  // c48 救生員姊姊, c51 愛喝茶的老師, c52 散步的阿公, c53 採茶阿姨 are in tools/art/shops56.py, to be painted next
+  { id: 'c50', r: 0, shop: 6, name: '登山客大叔', desc: '爬完步道一定來吃碗蕎麥麵' },
   { id: 'c6', r: 1, name: '高中生 小晴', desc: '第一位客人，把這家店推薦給全班', special: true },
   { id: 'c9', r: 1, name: '攝影師小林', desc: '來拍貓咪寫真集，會幫店裡宣傳', say: '可以讓我拍幾張嗎？' },
   { id: 'c10', r: 1, name: '貓咪部落客', desc: '一邊吃一邊直播，粉絲很多', say: '大家好～今天來到一家貓咪咖啡廳！' },
@@ -1413,17 +1527,17 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, sea: { w: '' },
+           exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, sea: { w: '' }, pxp: 0, frames: [], frame: '',
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '' };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {} };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -1521,7 +1635,7 @@ function startCall(id) {
 }
 // ---- customer comments (phone app 喵評論): about half the guests leave one when they go
 const NICKS = ['貓奴阿宏', '甜點控小安', '路過的上班族', '大學生 Yuki', '愛貓的阿姨', '吃貨小胖', '隔壁鄰居', '咖啡廳巡禮', '帶女兒來的爸爸', '社畜 Amy', '週末散步的夫妻', '早起的鳥兒', '加班到很晚的人', '奶茶星人', '研究生阿德', '新手爸媽', '退休的王伯伯', '剛搬來的人', '拿鐵控', '熬夜趕稿的人', '喵星人觀察家', '喜歡下雨天', '路痴小雯', '第一次來', '每週報到', '帶狗經過的人', '高中生阿傑', '幼兒園老師', '公車司機大哥', '花店老闆娘', '書店店員', '健身教練', '鋼琴老師', '外送小哥', '護理師小琪', '設計師 Kai', '程式設計師', '自由接案者', '旅行中的人', '想養貓的人', '家裡有三隻貓', '咖啡豆收藏家', '布丁愛好者', '蛋糕偵探', '小說作家', '社區志工', '美髮師 Joe', '雙胞胎姊妹', '阿公帶孫子'];
-const LOFT_TXT = () => G && G.at === 4 ? '貓咪角落' : '2F'; // what players call the loft
+const LOFT_TXT = () => G && ONE() ? '貓咪角落' : '2F'; // what players call the loft
 const NOTE_TXT = { '等餐太久': '餐點等好久', '價格太貴': '價格有點貴', get '入場費太貴'() { return LOFT_TXT() + ' 入場費太貴'; }, '排隊太久': '排隊排太久', '沒摸到貓': '貓咪都不理我', '有貓砂味': '2F 有貓砂味', '洗手間很髒': '洗手間不太乾淨', '找錢找錯': '找錢找錯了', '等太久了': '等到不想等了', '餐點一直沒來': '餐點一直沒來' };
 // comments are put together from parts ({c} cat, {d} dish, {s} shop, {m} manager, {b} complaint) and never repeat a recent one
 const REV = {
@@ -1571,7 +1685,7 @@ const DAILY = [
   { id: 'change',  text: n => `收銀台正確找錢 ${n} 次`,     n: 3,   prog: () => G.stats.change - S.base.change },
   { id: 'promo',   text: () => '做 1 次宣傳',               n: 1,   prog: () => G.stats.promo - S.base.promo },
   { id: 'game',    text: () => '玩 1 次小遊戲',             n: 1,   prog: () => S.gamePaid ? 1 : 0 },
-  { id: 'loft',    text: n => `${n} 位客人${G && G.at === 4 ? '到貓咪角落' : '上 2F '}吸貓`,      n: 4,   prog: () => S.today.loftN },
+  { id: 'loft',    text: n => `${n} 位客人${G && ONE() ? '到貓咪角落' : '上 2F '}吸貓`,      n: 4,   prog: () => S.today.loftN },
   { id: 'review',  text: n => `收到 ${n} 則客人留言`,       n: 4,   prog: () => S.today.reviews },
   { id: 'earn',    text: n => `今天營收達到 ¥${n}`,         n: 600, prog: () => S.today.dessert + S.today.loft + S.today.beans + S.today.treat },
 ];
@@ -2004,7 +2118,7 @@ const MG_STEP = {
     if (PG.t <= 0) pgEnd();
   },
 };
-function gainExp(n) { G.exp += n; if (S) S.today.exp += n; }
+function gainExp(n) { G.exp += n; if (S) S.today.exp += n; if (n > 0) { const l = plvOf(); G.pxp = (G.pxp || 0) + n; plvCheck(l); } }
 function gainEarned(n) { G.earned += n; const E = evNow(); if (E) G.ev[E.key] = evEarned(E) + n; if (!G.landReady && G.earned >= LAND_GOAL) { G.landReady = true; S.landUp = true; } }
 // a 本命貓 has both of its 喵型's personalities; the main one wins where they differ
 function catPers(d) {
@@ -2224,7 +2338,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -2259,7 +2373,7 @@ function tag(t, x, y, size = 11) {
 }
 function bgLabels(f) {
   if (G.at === 3 && LAYOUT.ELEV[f]) tag(G.elev ? '電梯' : '電梯（還沒裝）', LAYOUT.ELEV[f].x, f === 1 ? 222 : f === 3 ? 292 : 280);
-  if (f === 1 && G.at === 4) { tag('烤箱', 390, 470); tag('員工休息室', 260, 220); tag('巷口', 120, 96); tag('貓咪角落', 1280, 120, 14); }
+  if (f === 1 && ONE()) { tag('烤箱', 390, 470); tag('員工休息室', 260, 220); tag(shopDef().door, 120, 96); tag('貓咪角落', 1280, 120, 14); }
   else if (f === 1) { tag('烤箱', 390, 470); tag('↑ 2F', 150, 462); if (G.at === 2) tag('庭院', OUT_X + 90, 300); }
   else if (f === 2) { tag('↓ 1F', 66, 352); if (G.at !== 3) tag('員工休息室', 557, 290); if (G.at === 2) tag('↑ 3F 頂樓菜園', ROOF_DOOR2.x - 10, 300); if (G.at === 3) { tag('↑ 3F', ROOF_DOOR2.x - 10, 300); tag('2F 貓咪玩具館', 1000, 40, 15); } }
   else if (f === 4) { tag('↓ 2F', 1395, 312); text('頂樓菜園', 560, 40, 22, '#6B4A35', 'center', DFONT, 700); }
@@ -2269,13 +2383,13 @@ function bgLabels(f) {
     tag('↓ ' + fname(D.a), d.x + (d.x > W / 2 ? 60 : f === 3 ? -50 : -110), f === 3 ? 273 : 352);
     tag(f === 3 ? '5F 員工休息區' : f === 5 ? '3F 接客區' : '4F 接客區', W / 2, 40, 15);
   }
-  else { tag(G.at === 4 ? '← 1F 店裡' : '← 2F 閣樓', 86, 273); text('員工休息室', 480, 40, 22, '#8D6E63', 'center', DFONT, 700); }
+  else { tag(ONE() ? '← 1F 店裡' : '← 2F 閣樓', 86, 273); text('員工休息室', 480, 40, 22, '#8D6E63', 'center', DFONT, 700); }
 }
 
 // ====================== static backgrounds ======================
 const BG = {};
 function prerender() {
-  const two = G && G.at === 2, draw = G && G.at === 4 ? { 1: s4bg1, 3: bg3 } : G && G.at === 3 ? { 1: s3bg1, 2: s2bg2, 3: bg3, 5: () => s3upper(-1), 6: () => s3upper(1) } : two ? { 1: s2bg1, 2: s2bg2, 3: bg3, 4: s2bg4 } : { 1: bg1, 2: bg2, 3: bg3 }, w0 = W;
+  const two = G && G.at === 2, draw = G && ONE() ? { 1: s4bg1, 3: bg3 } : G && G.at === 3 ? { 1: s3bg1, 2: s2bg2, 3: bg3, 5: () => s3upper(-1), 6: () => s3upper(1) } : two ? { 1: s2bg1, 2: s2bg2, 3: bg3, 4: s2bg4 } : { 1: bg1, 2: bg2, 3: bg3 }, w0 = W;
   for (const f of Object.keys(draw).map(Number)) {
     W = fw(f);
     const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
@@ -2622,6 +2736,42 @@ function drawShaveice(x, y, s = 1) {
   ell(x + 2 * s, y + 1.2 * s, 1.8 * s, 1.6 * s, '#B99BD6');
   ell(x - 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK);
 }
+// 海邊小屋 / 山上茶屋 dishes
+function drawMangoice(x, y, s = 1) {
+  poly([[x - 11 * s, y - 1 * s], [x + 11 * s, y - 1 * s], [x + 6 * s, y + 6 * s], [x - 6 * s, y + 6 * s]], 'rgba(214,236,242,.95)', INK, 1);
+  poly([[x - 8 * s, y - 6 * s], [x - 8 * s, y - 14 * s], [x - 2 * s, y - 10 * s]], '#F7E7B5', INK, 1);
+  poly([[x + 2 * s, y - 10 * s], [x + 8 * s, y - 14 * s], [x + 8 * s, y - 6 * s]], '#F7E7B5', INK, 1);
+  ell(x, y - 3 * s, 10 * s, 7.5 * s, '#FBE3A0', INK, 1.1);
+  for (const [dx, dy] of [[-5, -1], [0, 1], [5, -1], [-2, -5], [3, -4]]) rrect(x + (dx - 2) * s, y + (dy - 1.6) * s, 4 * s, 3.2 * s, 1 * s, '#F2A23A', INK, .6);
+  ell(x - 3 * s, y - 6 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 6 * s, 1 * s, 1.2 * s, INK);
+}
+function drawShrimpbun(x, y, s = 1) {
+  plate(x, y, s); ell(x, y - 5 * s, 10 * s, 5 * s, '#E3A85A', INK, 1.1); ell(x - 3 * s, y - 7 * s, .8 * s, .6 * s, '#FFF3E2'); ell(x + 2 * s, y - 8 * s, .8 * s, .6 * s, '#FFF3E2');
+  line(x - 10 * s, y - 1 * s, x + 10 * s, y - 1 * s, '#7FA06C', 2.4);
+  for (const dx of [-5, 0, 5]) { g.beginPath(); g.arc(x + dx * s, y + 1 * s, 2.6 * s, Math.PI, 0); g.fillStyle = '#F08A6A'; g.fill(); g.strokeStyle = INK; g.lineWidth = .7; g.stroke(); }
+  ell(x, y + 3 * s, 10 * s, 2.5 * s, '#E3A85A', INK, 1);
+}
+function drawLemonsoda(x, y, s = 1) {
+  rrect(x - 6 * s, y - 12 * s, 12 * s, 18 * s, 2 * s, 'rgba(226,244,214,.9)', INK, 1.1);
+  for (const [dx, dy] of [[-2, -6], [2, -2], [-1, 2], [3, -8]]) ell(x + dx * s, y + dy * s, 1 * s, 1 * s, '#FFFFFF');
+  ell(x + 5 * s, y - 11 * s, 4 * s, 4 * s, '#F4D03F', INK, .8); ell(x + 5 * s, y - 11 * s, 2.4 * s, 2.4 * s, '#FBEA8C');
+  line(x - 2 * s, y - 16 * s, x, y - 6 * s, '#E58A9A', 1.6);
+  ell(x - 2 * s, y + 1 * s, .9 * s, 1 * s, INK); ell(x + 2 * s, y + 1 * s, .9 * s, 1 * s, INK);
+}
+function drawDorayaki(x, y, s = 1) {
+  ell(x, y + 2 * s, 11 * s, 5 * s, '#A9672E', INK, 1); ell(x, y - 0.5 * s, 10.5 * s, 2 * s, '#8DB36A', null); ell(x, y - 3 * s, 11 * s, 5 * s, '#C98544', INK, 1.1);
+  pawPrint(x, y - 3.5 * s, .38 * s, '#7A4521');
+}
+function drawSoba(x, y, s = 1) {
+  ell(x, y + 1 * s, 12 * s, 7 * s, '#3E3A44', INK, 1.1); ell(x, y - 1 * s, 10 * s, 4.5 * s, '#8A6A4A', null);
+  for (let i = -2; i <= 2; i++) line(x + i * 3 * s - 3 * s, y - 3 * s, x + i * 3 * s + 3 * s, y + 1 * s, '#C9B08A', 1.3);
+  ell(x - 5 * s, y - 3 * s, 2.6 * s, 1.6 * s, '#6E9B4E'); ell(x + 5 * s, y - 2 * s, 2.4 * s, 2 * s, '#FFFDF8', INK, .6); ell(x + 5 * s, y - 2 * s, 1 * s, 1 * s, '#F4C542');
+}
+function drawDango(x, y, s = 1) {
+  line(x - 12 * s, y + 4 * s, x + 12 * s, y - 4 * s, '#C9A27E', 1.6);
+  ell(x - 7 * s, y + 2.4 * s, 4 * s, 4 * s, '#F2B5C4', INK, 1); ell(x, y, 4 * s, 4 * s, '#FFFDF8', INK, 1); ell(x + 7 * s, y - 2.4 * s, 4 * s, 4 * s, '#9CC68A', INK, 1);
+  ell(x - 1.4 * s, y - .5 * s, .7 * s, .8 * s, INK); ell(x + 1.4 * s, y - .5 * s, .7 * s, .8 * s, INK);
+}
 // 冬季限定
 function drawGinger(x, y, s = 1) {
   // a gingerbread person with cat ears, white icing smile and buttons
@@ -2662,7 +2812,7 @@ function drawHotpot(x, y, s = 1) {
   rect(x - 15 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8); rect(x + 12 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8);
   g.globalAlpha = .45; for (let i = 0; i < 3; i++) ell(x - 5 * s + i * 5 * s, y - 9 * s - (i % 2) * 2 * s, 1.8 * s, 3 * s, '#FFFFFF'); g.globalAlpha = 1;
 }
-const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
+const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, mangoice: drawMangoice, shrimpbun: drawShrimpbun, lemonsoda: drawLemonsoda, dorayaki: drawDorayaki, soba: drawSoba, dango: drawDango, kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -2676,7 +2826,7 @@ function drawMenuBoard() {
   const rows = unlockedDishes().map(d => [MENU[d].name, G.prices[d], d]).concat([[LOFT_TXT() + ' 吸貓入場', G.prices.loft]]);
   if (rows.length <= 3) { rows.forEach((r, i) => { text(r[0], 478, 238 + i * 20, 13, INK, 'left', DFONT); sigW = g.measureText(r[0]).width; sig(r[2], 478, 238 + i * 20, 12); text(yen(r[1]), 644, 238 + i * 20, 13, INK, 'right', DFONT, 700); }); return; }
   // more recipes: two columns with short names
-  const short = unlockedDishes().map(d => [MENU[d].short, G.prices[d], d]).concat([[G.at === 4 ? '吸貓' : '2F 吸貓', G.prices.loft]]), cols = short.length > 12 ? 3 : 2, per = Math.ceil(short.length / cols);
+  const short = unlockedDishes().map(d => [MENU[d].short, G.prices[d], d]).concat([[ONE() ? '吸貓' : '2F 吸貓', G.prices.loft]]), cols = short.length > 12 ? 3 : 2, per = Math.ceil(short.length / cols);
   const step = Math.min(17, 52 / Math.max(1, per - 1)), fs = per <= 3 ? 12 : per <= 4 ? 11 : per <= 5 ? 10 : 9, cw = 184 / cols;
   short.forEach((r, i) => { const col = Math.floor(i / per), y = 233 + (i % per) * step, x0 = 474 + col * cw;
     text(r[0], x0, y, fs, INK, 'left', DFONT); sigW = g.measureText(r[0]).width; sig(r[2], x0, y, fs); text(yen(r[1]), x0 + cw - 8, y, fs, INK, 'right', DFONT, 700); });
@@ -2891,7 +3041,8 @@ function progressRing(w, y) {
 // the manager's painted sprite set: mgr_* is the woman, mgrm_* the man; outfits are mo1..mo6 (+ 'm' for the man)
 const outfitName = o => (G.mgrSex === 'm' && o.nameM) || o.name;
 const mgrSfx = () => G.mgrSex === 'm' ? 'm' : '';
-const mgrSpr = () => { const o = OUTFITS.find(x => x.id === G.outfit), s = mgrSfx(), base = (o ? o.spr : 'mgr') + s; return art(base + '_0') ? base : art('mgr' + s + '_0') ? 'mgr' + s : 'mgr'; };
+const mgrSprOf = (outfit, sex) => { const o = OUTFITS.find(x => x.id === outfit), s = sex === 'm' ? 'm' : '', base = (o ? o.spr : 'mgr') + s; return art(base + '_0') ? base : art('mgr' + s + '_0') ? 'mgr' + s : 'mgr'; };
+const mgrSpr = () => mgrSprOf(G.outfit, G.mgrSex);
 // small hanging charms (每月活動), drawn on top of the painted sprites
 function drawCharm(id, x, y, sc) {
   const sw = Math.sin(S.t * 3 + x * .03) * .25;
@@ -3004,7 +3155,7 @@ function hitOrder(c, x, y) {
 }
 function bubbleOrder(c, y, alert) {
   rrect(c.x - 18, y - 16, 36, 28, 10, '#FFFFFF', INK, 1.2);
-  if (c.order.dish) drawDish(c.order.dish, c.x, y - 2, .9); else text(G.at === 4 ? '貓' : '2F', c.x, y - 2, 12, INK, 'center', FONT, 700);
+  if (c.order.dish) drawDish(c.order.dish, c.x, y - 2, .9); else text(ONE() ? '貓' : '2F', c.x, y - 2, 12, INK, 'center', FONT, 700);
   if (alert) { ell(c.x + 18, y - 16, 7, 7, '#D9773E'); text('!', c.x + 18, y - 15, 10, '#FFF', 'center', FONT, 700); }
 }
 function bubble(x, y, t) {
@@ -3746,7 +3897,7 @@ function takeOrder(quiet, w) {
   G.cash += paid; gainEarned(paid); floatText(1, 560, 300, '+' + yen(paid), '#6E9B4E'); if (paid > 0 && !(w && isMgr(w))) sfx('register', 1);
   if (w && isMgr(w) && paid > 0) openReg(c, o, paid);
   if (o.say) sayFor(c, o.say);
-  else if (w) talk(w, pick(['歡迎光臨～', '您好，要點什麼呢？', '歡迎來到' + G.shopName]), c, o.dish ? `我要一份${MENU[o.dish].short}${o.beans ? '，再帶一包咖啡豆' : o.loft ? (G.at === 4 ? '，等等去看貓' : '，等等上樓看貓') : ''}` : o.loft ? `${G.at === 4 ? '我想去貓咪角落看貓' : '我想上樓看貓咪'}${o.treat ? '，還要一條肉泥' : o.beans ? '，再一包咖啡豆' : ''}` : '我買一包咖啡豆就好');
+  else if (w) talk(w, pick(['歡迎光臨～', '您好，要點什麼呢？', '歡迎來到' + G.shopName]), c, o.dish ? `我要一份${MENU[o.dish].short}${o.beans ? '，再帶一包咖啡豆' : o.loft ? (ONE() ? '，等等去看貓' : '，等等上樓看貓') : ''}` : o.loft ? `${ONE() ? '我想去貓咪角落看貓' : '我想上樓看貓咪'}${o.treat ? '，還要一條肉泥' : o.beans ? '，再一包咖啡豆' : ''}` : '我買一包咖啡豆就好');
   return true;
 }
 function sayFor(c, t) { c.say = { text: t, t: 2.2 }; }
@@ -3968,7 +4119,7 @@ function updCat(k, dt) {
     case 'beg': k.t -= dt; if (k.t <= 0) { if (G.bowl > 0) { k.state = 'eat'; k.t = 2.5; } else { k.t = 2; if (k.energy < 20) goBed(k); } } break;
     case 'eat': k.t -= dt; if (k.t <= 0) { G.bowl = Math.max(0, G.bowl - 2); k.hunger = 0; k.state = 'toLitter'; routeTo(k, LOFT_F(), LITTER.x + rand(-14, 14), LITTER.y + 4); } break;
     case 'toLitter': if (arrived) { k.state = 'litter'; k.t = 1.5; } break;
-    case 'litter': k.t -= dt; if (k.t <= 0) { G.litterDirt++; if (G.litterDirt === litterMax()) { sfx('alert'); toast(G.at === 4 ? '貓咪角落的貓砂盆該清了' : '2F 的貓砂盆該清了'); } k.state = 'idle'; k.t = rand(1, 3); } break;
+    case 'litter': k.t -= dt; if (k.t <= 0) { G.litterDirt++; if (G.litterDirt === litterMax()) { sfx('alert'); toast(ONE() ? '貓咪角落的貓砂盆該清了' : '2F 的貓砂盆該清了'); } k.state = 'idle'; k.t = rand(1, 3); } break;
     case 'walk': if (arrived) { k.state = 'idle'; k.t = rand(2, 5); } break;
     case 'toFun': if (arrived) {
       const F = k.fun, s = F.spot.stages[F.stage];
@@ -4114,13 +4265,13 @@ function awayDay(id) {
   const wages = r.staff.reduce((a, key) => a + Math.round(ROLES[roleOf(key)].wage * SHIFTS[(r.sched[key] && r.sched[key].shift) || 'all'].pay), 0);
   const temp = crew ? 0 : Math.round(200 * D.cost), food = Math.round(revenue * .25);
   const exp = 10 + Math.floor(guests / 3), fans = Math.floor(guests / 15);
-  r.exp += exp; G.fans += fans; gainEarned(revenue);
+  r.exp += exp; G.fans += fans; gainEarned(revenue); { const l = plvOf(); G.pxp = (G.pxp || 0) + exp; plvCheck(l); } // 店長經驗 counts every shop
   G.cash += revenue - wages - temp - food; if (G.cash < 0) { G.debt += -G.cash; G.cash = 0; }
   return { id, name: r.shopName, guests, revenue, cost: wages + temp + food, temp, fans, exp, crew };
 }
 // 分店地圖: open the second shop, or go to another one
 // 貓咪庭院 needs the cumulative revenue goal; a shop with `need` needs that shop opened first instead
-const branchReady = id => SHOP_DEFS[id].fans ? G.fans >= SHOP_DEFS[id].fans : SHOP_DEFS[id].need ? G.owned.includes(SHOP_DEFS[id].need) : G.landReady;
+const branchReady = id => SHOP_DEFS[id].open ? true : SHOP_DEFS[id].fans ? G.fans >= SHOP_DEFS[id].fans : SHOP_DEFS[id].need ? G.owned.includes(SHOP_DEFS[id].need) : G.landReady;
 function openBranch(id) {
   const D = SHOP_DEFS[id];
   if (G.owned.includes(id) || !branchReady(id) || G.cash < D.price || S.phase === 'settle') return;
@@ -4129,7 +4280,7 @@ function openBranch(id) {
   const free = G.cats.map(c => c.id).filter(c => !catShop(c)), cap = dutyCapOf(id);
   G.shops[id].duty = free.slice(0, cap);
   sfx('build'); nameShop(id, true);
-  toast(`第${['', '一', '二', '三', '四'][G.owned.length]}家店「${G.shops[id].shopName}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
+  toast(`第${['', '一', '二', '三', '四', '五', '六', '七'][G.owned.length] || G.owned.length}家店「${G.shops[id].shopName}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
   saveProgress();
 }
 // every shop can be (re)named in 我的店 or 分店地圖 (player wish #172); a new branch asks right away. Empty = the shop's default name.
@@ -4217,6 +4368,12 @@ const COOK_STEPS = {
   shaveice: [['tap', '冰塊放進剉冰機', 3, '🧊'], ['hold', '轉動剉冰機', 1.6, '❄️'], ['tap', '堆成貓頭的形狀', 2, '🐱'], ['tap', '鋪上紅豆和芋圓', 4, '🫘'], ['tap', '放上芒果當耳朵', 2, '🥭'], ['time', '煉乳淋到剛好時按下', '🥛']],
 };
 Object.assign(COOK_STEPS, {
+  mangoice:  [['tap', '牛奶冰磚放進剉冰機', 2, '🧊'], ['hold', '刨出綿綿的雪花冰', 1.6, '❄️'], ['tap', '堆成貓頭的形狀', 2, '🐱'], ['tap', '切芒果丁鋪上去', 5, '🥭'], ['time', '煉乳淋到剛好時按下', '🥛']],
+  shrimpbun: [['tap', '剝蝦殼', 4, '🦐'], ['time', '蝦子煎到變紅時按下', '🔥'], ['tap', '切開貓掌麵包', 1, '🍞'], ['tap', '鋪上生菜和蝦子', 3, '🥬'], ['tap', '擠上塔塔醬', 2, '🥫']],
+  lemonsoda: [['tap', '切檸檬片', 3, '🍋'], ['tap', '杯子裝滿冰塊', 2, '🧊'], ['hold', '倒入氣泡水', 1.2, '🫧'], ['tap', '插上貓咪吸管', 1, '🐱']],
+  dorayaki:  [['tap', '打蛋加蜂蜜', 3, '🥚'], ['hold', '拌入麵粉和抹茶', 1.4, '🍵'], ['time', '煎到兩面金黃時按下', '🔥'], ['tap', '抹上紅豆餡', 2, '🫘'], ['tap', '烙上貓掌印', 1, '🐾']],
+  soba:      [['tap', '蕎麥麵放進滾水', 2, '🍜'], ['time', '煮到彈牙時撈起', '🔥'], ['tap', '泡冰水', 1, '🧊'], ['tap', '鋪上山菜', 3, '🌿'], ['tap', '放一顆溫泉蛋', 1, '🥚']],
+  dango:     [['tap', '倒入糯米粉', 3, '🌾'], ['hold', '揉成三色小糰子', 1.6, '🤲'], ['time', '煮到浮起來時按下', '🔥'], ['tap', '串成一串', 3, '🍡'], ['tap', '畫上貓咪的臉', 1, '🐱']],
   omurice: [['tap', '把白飯倒進鍋裡', 2, '🍚'], ['tap', '加番茄醬', 3, '🍅'], ['hold', '拌炒到粒粒分明', 1.4, '🍳'], ['tap', '打蛋', 2, '🥚'], ['time', '蛋煎到半熟時按下', '🔥'], ['tap', '用番茄醬畫貓臉', 3, '🐱']],
   curry:   [['tap', '切紅蘿蔔和洋蔥', 4, '🥕'], ['tap', '放肉下去炒', 2, '🥩'], ['hold', '加咖哩塊攪拌', 1.6, '🥄'], ['time', '燉到濃稠時按下', '🔥'], ['tap', '把白飯捏成貓掌', 3, '🍚']],
   pasta:   [['tap', '麵放進滾水', 2, '🍝'], ['time', '煮到彈牙時撈起', '🔥'], ['tap', '切香腸和青椒', 4, '🫑'], ['hold', '加番茄醬拌炒', 1.4, '🍳'], ['tap', '撒上起司', 2, '🧀']],
@@ -4431,6 +4588,8 @@ function later(t, fn) { S.later.push({ t, fn }); }
 function talk(a, la, b, lb) { say(a, la); later(1.7, () => { if (!b.gone) say(b, lb); }); }
 // 街坊秘密基地 has no stairs: its guests talk about finding the place instead
 const ALLEY_TALK = [['這家店好難找喔', '巷子轉了三個彎才看到燈籠'], ['你看角落那隻貓', '牠睡得好熟喔'], ['我是聽鄰居說才知道這裡', '感覺像秘密基地'], ['甜點好好吃喔', '等等去貓咪角落摸貓吧'], ['下次還要來這家', '不要告訴太多人喔']];
+const BEACH_TALK = [['剛剛那道浪好大', '下次換我先衝'], ['你看窗外的海', '好藍喔'], ['曬完太陽來吃冰最棒了', '貓咪也在窗邊曬太陽'], ['等等再去沙灘走走', '先摸一下貓'], ['下次還要來這家', '夏天天天來！']];
+const TEA_TALK = [['爬了兩個小時才到', '值得啦，風景好漂亮'], ['你看外面的茶園', '一層一層的好整齊'], ['這個銅鑼燒有抹茶香', '跟貓掌一樣軟'], ['山上好安靜喔', '只聽到貓咪打呼'], ['下次還要再上山', '帶爸媽一起來']];
 const CAFE_TALK = [['這個餅乾上面有貓掌耶', '好可愛，捨不得吃'], ['你看樓梯旁邊那隻貓', '牠睡得好熟喔'], ['下次還要來這家', '我也是！'], ['甜點好好吃喔', '等等上樓去摸貓吧'], ['這家店好溫暖', '陽光照進來好舒服']];
 const LOFT_TALK = [['牠剛剛蹭我的手！', '好羨慕～'], ['這隻是橘子嗎？', '對，圓滾滾好可愛'], ['好療癒喔', '真的，都不想回家了'], ['黑豆一直看我們', '牠的眼睛好漂亮'], ['雪球好蓬喔', '像一顆棉花糖']];
 const STAFF_TALK = [['今天也要加油喔', '嗯，一起努力吧'], ['剛剛有客人說甜點很好吃', '太好了！'], ['樓上的貓咪好黏人', '牠們很喜歡大家呢'], ['這首歌好好聽', '是我挑的喔']];
@@ -4499,7 +4658,7 @@ function chatter(dt) {
   const near = (a, b, d = 340) => a !== b && a.floor === b.floor && Math.abs(a.x - b.x) < d;
   const m = S.mgr, opts = [];
   const seated = S.customers.filter(c => free(c) && (c.state === 'eating' || c.state === 'petting'));
-  for (const a of seated) for (const b of seated) if (a.id < b.id && near(a, b)) opts.push(() => { const [x, y] = pick(a.state === 'petting' ? LOFT_TALK : G.at === 4 ? ALLEY_TALK : CAFE_TALK); talk(a, x, b, y); });
+  for (const a of seated) for (const b of seated) if (a.id < b.id && near(a, b)) opts.push(() => { const [x, y] = pick(a.state === 'petting' ? LOFT_TALK : G.at === 4 ? ALLEY_TALK : G.at === 5 ? BEACH_TALK : G.at === 6 ? TEA_TALK : CAFE_TALK); talk(a, x, b, y); });
   for (const st of S.staff) if (free(st) && free(m) && near(st, m, 420)) opts.push(() => {
     let l = pick(STAFF_TALK);
     if (st.role === 'cook' && G.stock.flour < 4) l = ['麵粉快用完了喔', '好，我等等叫貨'];
@@ -4647,14 +4806,14 @@ function drawWorld() {
   const f = S.view;
   const bgi = art(bgName(f));
   const dbg = Z.on && art(deepBg(f));
-  if (dbg) { ctx.drawImage(dbg, 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(bgi, 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
+  if (dbg) { ctx.drawImage(floorImg(f, dbg, DEEP_H), 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(floorImg(f, bgi, H), 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
   drawWeather(f, true);
   if (f === 1) { if (G.at !== 3) drawMenuBoard(); drawOvenGlow(); drawRestroomState(); doorSign(); drawFurn1(); }
   if (f === LOFT_F()) { zAt(LITTER.x, LITTER.y, drawFurn2); zAt(BOWL.x, BOWL.y, drawBowl); zAt(LITTER.x, LITTER.y, drawLitter); }
   else if (f === 3) { g.globalAlpha = .4; for (let i = 0; i < 3; i++) ell(ROOM.steam.x + Math.sin(S.t * 2 + i) * 3, ROOM.steam.y - i * 10 - (S.t * 8 % 10), 5 + i * 2, 3, '#FFFFFF', '#C9B8A8', .8); g.globalAlpha = 1; }
   drawOldSeats(f); drawBarCase(f);
   if (Z.on) { // the deep paintings carry no floor cushions: the loft's rug seats and the break room's two poufs are drawn instead
-    if (f === LOFT_F() && G.at !== 3 && G.at !== 4) for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
+    if (f === LOFT_F() && G.at !== 3 && !ONE()) for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
     if (f === 3) for (const p of SOFA_SEATS) if (p.y > Z.B) cushion(p.x, p.y, G.at === 3 ? '#D8574A' : '#D9E2D0');
   }
   for (const k of S.cats) zAt(k.bed.x, k.bed.y, () => { const b = k.bed; if (b.basket && b.f === f && propArt('basket', b.x, b.y + 12, 66)) return; if (b.basket && b.f === f) { ell(b.x, b.y + 4, 30, 9, b.basket, INK, 1.3); ell(b.x, b.y - 1, 24, 6, '#F4EBDD', null); for (let i = -2; i <= 2; i++) line(b.x + i * 11, b.y + 2, b.x + i * 11 + 2, b.y + 11, 'rgba(90,60,40,.35)', 1); } });
@@ -4664,7 +4823,7 @@ function drawWorld() {
   if (f === 1 && S.stray) items.push({ x: S.stray.x, y: S.stray.y, d: drawStray });
   if (f === 4) G.garden.forEach((p, i) => items.push({ x: PLOTS[i].x, y: PLOTS[i].y, d: () => drawPlot(p, i) }));
   if (f === 4) items.push({ x: VEG_STALL.x, y0: VEG_STALL.y, y: VEG_STALL.y - 20, d: drawVegCrate });
-  if (G.at === 3 || G.at === 4) drawPalace(f, items);
+  if (G.at === 3 || ONE()) drawPalace(f, items);
   oldPieces(f, items);
   for (const d of DECO_PIECES) if (d.P.f === f && !hid(d.P)) { const { x, y } = d.P, D = d.D, oy = D.seats ? 6 : 0;
     items.push({ x: D.mode === 'hang' ? null : x, y0: y + oy, y: D.mode === 'hang' ? -1 : y - 1, d: () => { if (!propArt('fx_' + d.id, x, y + oy, D.w)) rrect(x - D.w / 2, y + oy - D.h, D.w, D.h, 8, '#F1D9B5', INK, 1.2); } }); }
@@ -4830,7 +4989,7 @@ function hitTest(x, y) {
     if (x > 440 && x < 636 && y > 300 && y < 520) return { act: actOrder };
     if (x > 766 && x < 852 && y > 280 && y < 500) return { act: actRestroom };
     if (S.stray) { const q = at(S.stray); if (Math.abs(q.x - S.stray.x) < 36 && q.y < S.stray.y + 10 && q.y > S.stray.y - 60) return { act: actStray }; }
-    if (G.at === 4) {
+    if (ONE()) {
       if (hitBowl(vx, vy)) return { act: actBowl };
       if (hitLitter(vx, vy)) return { act: actLitter };
       if (x > 222 && x < 300 && y > 230 && y < 500) return { act: actEnterRoom };
@@ -5005,7 +5164,7 @@ function stairLanding(from, to) {
 // the stick near a staircase: up at the foot of the stairs going up, down where the stairs from below come out
 function stickStairs(m, jx, jy) {
   if (S.view !== m.floor) { walkToFloor(S.view); return true; }
-  if (G.at === 4) { if (m.floor === 1 && Math.abs(m.x - 262) < 50 && m.y < 520 && jy < -.5) { walkToFloor(3); return true; } if (m.floor === 3 && m.x < 175 && jx < -.6) { walkToFloor(1); return true; } return false; }
+  if (ONE()) { if (m.floor === 1 && Math.abs(m.x - 262) < 50 && m.y < 520 && jy < -.5) { walkToFloor(3); return true; } if (m.floor === 3 && m.x < 175 && jx < -.6) { walkToFloor(1); return true; } return false; }
   if ((m.floor === 1 && m.x < 150 && jy < -.5) || (m.floor === 2 && m.x < 120 && (jy > .5 || jx < -.6))) { climbStairs(); return true; }
   const U = m.floor !== 1 && linkUp(m.floor), D = m.floor !== 2 && linkDown(m.floor);
   if (U && Math.abs(m.x - U.pts[0].x) < 50 && m.y < 516 && jy < -.5) { walkToFloor(U.b); return true; }
@@ -5029,7 +5188,7 @@ function nearbyActions() {
     if (S.stray && G.stray && G.stray.last !== G.day) add(S.stray.x - 40, S.stray.y + 10, '餵流浪貓肉泥', actStray);
     if (window.OUTING) OUTING.door(add); // 出門走走 by the front door
     if (window.ALLEY) ALLEY.near(add, list);
-    if (G.at === 4) { add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl); add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter); add(262, 506, '進入員工休息室', () => walkToFloor(3)); }
+    if (ONE()) { add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl); add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter); add(262, 506, '進入員工休息室', () => walkToFloor(3)); }
   } else if (f === 2) {
     add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl);
     add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter);
@@ -5050,7 +5209,7 @@ function nearbyActions() {
     const p = catSpot(k);
     add(p.x, p.y, k.state === 'sleep' ? (S.phase === 'closing' ? `跟${k.name}說晚安` : '叫醒' + k.name) : '摸摸' + k.name, () => actPet(k));
   }
-  if ((f === 1 || f === 2) && G.at !== 4) add(STAIRS[f].x, STAIRS[f].y, f === 1 ? '上 2F' : '下 1F', climbStairs);
+  if ((f === 1 || f === 2) && !ONE()) add(STAIRS[f].x, STAIRS[f].y, f === 1 ? '上 2F' : '下 1F', climbStairs);
   if (LAYOUT.LINKS) { // the switchback stairs of 貓咪室內樂園
     const U = f !== 1 && linkUp(f), D = f !== 2 && f !== 1 && linkDown(f);
     if (U) add(U.pts[0].x, U.pts[0].y, '上 ' + fname(U.b), () => walkToFloor(U.b));
@@ -5305,6 +5464,7 @@ let phoneApp = 'home', storeTab = 'stock', furnCat = '', ivRole = null, ivSeen =
 function openPhone(app) { sfx('phone_open'); phoneApp = app; if (window.DIARY) DIARY.cur = null; S.uiPause = true; $('phoneOv').hidden = false; renderPhone(); }
 function closePhone(force) { if (force === true || (CALL && CALL.result)) CALL = null; if (CALL) return; if (PG.run) playMusic(G.music); if (!$('phoneOv').hidden) sfx('phone_close'); PG.run = false; $('phoneOv').hidden = true; if (S) S.uiPause = false; }
 $('phoneOv').addEventListener('click', e => { if (e.target.id === 'phoneOv') closePhone(); });
+let mapSel = 0; // the place picked on the 分店地圖 town map (0 = the shop you are in)
 function renderPhone() {
   const sc = $('phoneScreen'); sc.classList.toggle('home', phoneApp === 'home');
   const hh = Math.floor(S.time / 60), mm = Math.floor(S.time % 60);
@@ -5478,21 +5638,26 @@ function renderPhone() {
       for (let l = 2; l <= MAX_LV; l++) h += `<div class="item${l > lv ? ' locked' : ''}"><div class="top"><span class="nm">${l > lv ? '🔒' : '✓'} Lv.${l}</span><span class="sub">${l > lv ? `經驗 ${LV_EXP[l - 1]}` : '已解鎖'}</span></div><div class="sub">${unlockNames(l)}</div></div>`;
       h += `<div class="item"><div class="top"><span class="nm">開拓新土地</span><b>${yen(G.earned)} / ${yen(LAND_GOAL)}</b></div>
         <div class="prog"><i style="width:${clamp(G.earned / LAND_GOAL, 0, 1) * 100}%"></i></div>
-        <div class="sub">${G.owned.includes(3) ? '三家店都開張了，到手機「分店地圖」換店。' : G.owned.includes(2) ? `第二家店「貓咪庭院」已經開張了。存到 ${yen(SHOP_DEFS[3].price)} 現金，就能在「分店地圖」開第三家店「貓咪室內樂園」。` : G.landReady ? '累計營收已達標！到手機「分店地圖」花 ¥100,000 開第二家店「貓咪庭院」。' : '累計營收（兩家店的營業額都算）達到 ¥100,000，就可以開第二家店「貓咪庭院」。'}</div></div>`;
+        <div class="sub">${G.owned.includes(3) ? `${G.owned.length} 家店都開張了，到手機「分店地圖」換店，或用現金開海邊小屋、山上茶屋。` : G.owned.includes(2) ? `第二家店「貓咪庭院」已經開張了。存到 ${yen(SHOP_DEFS[3].price)} 現金，就能在「分店地圖」開第三家店「貓咪室內樂園」。` : G.landReady ? '累計營收已達標！到手機「分店地圖」花 ¥100,000 開第二家店「貓咪庭院」。' : '累計營收（兩家店的營業額都算）達到 ¥100,000，就可以開第二家店「貓咪庭院」。'}</div></div>`;
     } else if (phoneApp === 'map') {
-      h += `<p class="muted">每天開店前選一家店去顧，其他的店由那家店的員工照常營業，營業額一樣算進來（沒雇員工的店要付代班費）。${S.phase === 'prep' ? '現在是開店前，可以直接過去。' : '現在換店，明天開店時生效。'}</p>`;
-      for (const id of Object.keys(SHOP_DEFS).map(Number)) {
-        const D = SHOP_DEFS[id], own = G.owned.includes(id);
-        if (own) {
-          const r = shopRec(id), here = id === G.at, lv = shopLv(r.exp), cats = dutyList(id).filter(c => G.cats.some(x => x.id === c)).length;
-          h += `<div class="item"><div class="top"><span class="nm">${here ? '📍 ' : ''}${r.shopName}</span><b>Lv.${lv}</b></div><div class="sub">${D.desc}<br>上班的貓 ${cats}/${dutyCapOf(id)} 隻（最多 ${D.cats} 隻）・員工 ${r.staff.length} 位${D.cost > 1 ? `・進貨價 ×${D.cost}、售價 ×${D.sale}` : ''}</div>
-            <div class="row" style="margin:0"><button data-shopname="${id}">✏️ 改店名</button>${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
-        } else {
-          const ready = branchReady(id), ok = ready && G.cash >= D.price, need = D.need && SHOP_DEFS[D.need].name;
-          h += `<div class="item${ready ? '' : ' locked'}"><div class="top"><span class="nm">${ready ? '🌱 ' : '🔒 '}${D.name}</span><b>${yen(D.price)}</b></div><div class="sub">${D.desc}<br>${id === 2 ? '一樓的露天座位下雨天不能坐；' : ''}這裡買東西是 ${D.cost} 倍價錢，餐點也能賣 ${D.sale} 倍。最多 ${D.cats} 隻貓上班。</div>
-            ${ready ? '' : D.fans ? `<div class="prog"><i style="width:${clamp(G.fans / D.fans, 0, 1) * 100}%"></i></div><div class="sub">粉絲 ${G.fans.toLocaleString()} / ${D.fans.toLocaleString()} 位才找得到這條小巷</div>` : need ? `<div class="sub">先開「${need}」才能開</div>` : `<div class="prog"><i style="width:${clamp(G.earned / LAND_GOAL, 0, 1) * 100}%"></i></div><div class="sub">累計營收 ${yen(G.earned)} / ${yen(LAND_GOAL)} 才能開</div>`}
-            <div class="row" style="margin:0">${!ready ? `<button disabled>${D.fans ? '粉絲還不夠' : need ? `還沒有${need}` : '累計營收還沒到'}</button>` : !ok ? `<button disabled>現金不夠（還差 ${yen(D.price - G.cash)}）</button>` : `<button class="primary" data-branch="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>開分店</button>`}</div></div>`;
-        }
+      // 地圖選店 (Chuck's daughter, 2026-12-26): the whole town on one map; tap a place to see its scenery photo and price first
+      const ids = Object.keys(SHOP_DEFS).map(Number), sel = ids.includes(mapSel) ? mapSel : G.at;
+      h += `<div class="tmap"><img src="assets/townmap.webp" alt="小鎮地圖">${ids.map(id => { const D = SHOP_DEFS[id], own = G.owned.includes(id), k = own ? 'own' : branchReady(id) ? 'new' : 'lock';
+        return `<button class="tpin ${k}${id === sel ? ' sel' : ''}" data-mappin="${id}" style="left:${D.pin[0] * 100}%;top:${D.pin[1] * 100}%"><i>${id === G.at ? '📍' : own ? D.ic : k === 'new' ? '🌱' : '🔒'}</i><b>${own ? shopRec(id).shopName : D.name}</b></button>`; }).join('')}</div>
+        <p class="muted" style="margin:6px 0">🏠 黃色是你的店・🌱 綠色有錢就能開・🔒 灰色還沒達到條件。每天開店前選一家店去顧，其他的店由那家店的員工照常營業，營業額一樣算進來（沒雇員工的店要付代班費）。${S.phase === 'prep' ? '現在是開店前，可以直接過去。' : '現在換店，明天開店時生效。'}</p>`;
+      const id = sel, D = SHOP_DEFS[id], own = G.owned.includes(id);
+      h += `<div class="item tcard"><img class="tphoto" src="assets/map_${id}.webp" alt="" onerror="this.remove()">`;
+      if (own) {
+        const r = shopRec(id), here = id === G.at, lv = shopLv(r.exp), cats = dutyList(id).filter(c => G.cats.some(x => x.id === c)).length;
+        h += `<div class="top"><span class="nm">${here ? '📍 ' : ''}${r.shopName}</span><b>Lv.${lv}</b></div><div class="sub">${D.desc}<br>上班的貓 ${cats}/${dutyCapOf(id)} 隻（最多 ${D.cats} 隻）・員工 ${r.staff.length} 位${D.cost > 1 ? `・進貨價 ×${D.cost}、售價 ×${D.sale}` : ''}</div>
+          <div class="row" style="margin:0"><button data-shopname="${id}">✏️ 改店名</button>${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
+      } else {
+        const ready = branchReady(id), ok = ready && G.cash >= D.price, need = D.need && SHOP_DEFS[D.need].name;
+        const locals = LOCALS(id).map(c => GUEST_DEX.find(x => x.id === c).name), dishes = DISHES.filter(d => MENU[d].shop === id).map(d => MENU[d].name);
+        h += `<div class="top"><span class="nm">${D.ic || ''} ${D.name}</span><b>${yen(D.price)}</b></div><div class="sub">${D.desc}<br>${id === 2 ? '一樓的露天座位下雨天不能坐；' : ''}這裡買東西是 ${D.cost} 倍價錢，餐點也能賣 ${D.sale} 倍。最多 ${D.cats} 隻貓上班。</div>
+          ${locals.length ? `<div class="sub">只在這裡遇得到的客人：${locals.map(n => `<span class="ttag">${n}</span>`).join('')}</div>` : ''}${dishes.length ? `<div class="sub">這裡才有的食譜：${dishes.map(n => `<span class="ttag">${n}</span>`).join('')}</div>` : ''}
+          ${ready ? '' : D.fans ? `<div class="prog"><i style="width:${clamp(G.fans / D.fans, 0, 1) * 100}%"></i></div><div class="sub">粉絲 ${G.fans.toLocaleString()} / ${D.fans.toLocaleString()} 位才找得到這條小巷</div>` : need ? `<div class="sub">先開「${need}」才能開</div>` : `<div class="prog"><i style="width:${clamp(G.earned / LAND_GOAL, 0, 1) * 100}%"></i></div><div class="sub">累計營收 ${yen(G.earned)} / ${yen(LAND_GOAL)} 才能開</div>`}
+          <div class="row" style="margin:0">${!ready ? `<button disabled>${D.fans ? '粉絲還不夠' : need ? `還沒有${need}` : '累計營收還沒到'}</button>` : !ok ? `<button disabled>現金不夠（還差 ${yen(D.price - G.cash)}）</button>` : `<button class="primary" data-branch="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>開分店 ${yen(D.price)}</button>`}</div></div>`;
       }
     } else if (phoneApp === 'promo') {
       h += `<p class="muted">每種宣傳一天可以做一次，效果到今天打烊。今天客人上門速度 ×${S.promoMul.toFixed(2)}。</p>`;
@@ -5704,6 +5869,7 @@ function renderPhone() {
     G.stats.rename++; toast(`以後就叫牠「${catNameOf(id)}」了`); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-promo]').forEach(b => b.onclick = () => { doPromo(b.dataset.promo); renderPhone(); });
   sc.querySelectorAll('[data-branch]').forEach(b => b.onclick = () => { openBranch(+b.dataset.branch); renderPhone(); });
+  sc.querySelectorAll('[data-mappin]').forEach(b => b.onclick = () => { mapSel = +b.dataset.mappin; sfx('ui_click'); renderPhone(); });
   sc.querySelectorAll('[data-shopname]').forEach(b => b.onclick = () => { nameShop(+b.dataset.shopname); renderPhone(); });
   sc.querySelectorAll('[data-goshop]').forEach(b => b.onclick = () => { goShop(+b.dataset.goshop); if (!$('phoneOv').hidden) renderPhone(); });
   q('#igShoot') && (q('#igShoot').onclick = () => { igSnap(); renderPhone(); });
@@ -5911,6 +6077,7 @@ function decodeSave(code) {
       sched: Object.fromEntries(Object.keys(s.sched || {}).filter(r => validKey(r) && s.sched[r]).map(r => [r, { shift: SHIFTS[s.sched[r].shift] ? s.sched[r].shift : 'all', brk: [0, ...BREAK_HOURS].includes(s.sched[r].brk) ? s.sched[r].brk : defSched(r).brk }])),
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
+      floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
       garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
@@ -5961,6 +6128,7 @@ function decodeSave(code) {
     // 活動代幣 (TOKEN) and the New Year event's progress (cny.js)
     tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null,
     frames: Array.isArray(o.frames) ? [...new Set(o.frames.filter(f => FRAMES[f]))] : [], frame: FRAMES[o.frame] && Array.isArray(o.frames) && o.frames.includes(o.frame) ? o.frame : '',
+    pxp: Math.max(0, Math.floor(num(o.pxp, -1))), // 店長經驗; -1 = a save from before, filled in below from its shops
     // 我的紀錄 / 喵喵銀行 (bank.js): real-world dates like 每日簽到; bpaid = badges whose cash reward was already taken
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
     bank: { n: clamp(Math.floor(num(o.bank?.n, 0)), 0, 15), last: ymdOk(o.bank?.last), sum: clamp(Math.floor(num(o.bank?.sum, 0)), 0, 15000), won: clamp(Math.floor(num(o.bank?.won, 0)), 0, 99999) },
@@ -5986,6 +6154,8 @@ function decodeSave(code) {
   if (!recOf(1).duty.length) { const c = own.find(c => !taken.has(c)) || own[0]; for (const id of owned) { const d = recOf(id).duty, i = d.indexOf(c); if (i >= 0) d.splice(i, 1); } recOf(1).duty.push(c); }
   for (const id of own) if (!out.seen.includes(id)) out.seen.push(id);
   if (!out.wardrobe.includes(out.outfit)) out.outfit = 'basic';
+  if (!(num(o.pxp, -1) >= 0)) out.pxp = out.exp + Object.values(out.shops).reduce((t, r) => t + (r.exp || 0), 0); // 店長等級 starts from the shops' experience
+  out.frames = [...new Set([...out.frames, ...lvFramesTo(plvOf(out.pxp))])]; // level frames already earned
   return out;
 }
 function cleanName(v, d, n) { return String(typeof v === 'string' ? v : '').replace(/[<>&"'`\\]/g, '').trim().slice(0, n) || d; }
@@ -6454,7 +6624,7 @@ function boardHtml() {
     return h;
   }
   h += tab === 'all'
-    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
+    ? `${B.rows && B.rows[0] && B.rows[0].total ? `<div class="item" style="margin:0 0 6px;text-align:center"><b>🏪 現在一共有 ${Number(B.rows[0].tshops) || Number(B.rows[0].total)} 家店</b><div class="sub">${Number(B.rows[0].total)} 位店長在經營（分店也算進去）</div></div>` : ''}<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
     : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。只列出前 100 名。</p>`;
   if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
   if (!B.rows.length) return h + `<p class="muted">${tab === 'all' ? '還沒有店上榜，營業完一天第一名就是你的！' : '今天還沒有店打烊，第一名就是你的！'}</p>`;
@@ -6462,7 +6632,8 @@ function boardHtml() {
   h += B.rows.map(r => {
     if (r.off) return `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 ${TOP_N} 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${cleanName(r.shop_name, '貓咪咖啡廳', 12)}（你的店）</span><b>未上榜</b></div><div class="sub">${tab === 'all' ? '累計營收' : '今天'} ${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}・再加油就能擠進前 ${TOP_N} 名！</div></div>`;
     const today = tab === 'all' && r.today != null ? `・今天 ${yen(Number(r.today) || 0)}` : '';
-    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div></div>`;
+    const body = `<div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">${tab === 'all' && r.xp != null ? `店長 Lv.${plvOf(Number(r.xp) || 0)}・` : ''}店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${Number(r.shops) > 1 ? `・🏠 ${Number(r.shops)} 家店` : ''}${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div>`;
+    return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}>${tab === 'all' && r.xp != null ? `<div style="display:flex;gap:10px;align-items:center">${avatarHtml(46, FRAMES[r.frame] ? r.frame : '', mgrSprOf(r.outfit, r.sex) + '_0')}<div style="flex:1;min-width:0">${body}</div></div>` : body}</div>`;
   }).join('');
   if (!B.rows.some(r => r.is_me)) h += `<p class="muted">${tab === 'all' ? '你還沒營業完一天，打烊之後就會上榜。' : '你今天還沒打烊過，營業完一天就會上榜。'}</p>`;
   return h;
@@ -6704,7 +6875,7 @@ async function begin(newG) {
   const outfit = [0, 1, 2].map(i => (OUTFITS.find(o => o.id === newG.outfit) || OUTFITS[0]).spr + (newG.mgrSex === 'm' ? 'm' : '') + '_' + i);
   if (newG.at === 2) outfit.push('s2bg1', 's2bg2', 's2bg4');
   if (newG.at === 3) outfit.push(...S3BG(newG.decor));
-  if (newG.at === 4) outfit.push('s4bg1');
+  if (ONE(newG.at)) outfit.push('s' + newG.at + 'bg1');
   for (const k of newG.staff) { const r = roleOf(k), own = staffDef(r, newG.at, newG.decor).spr, n = slotSpr(r, slotOf(k), own); if (LAZY_ART.test(n + '_0')) outfit.push(n + '_0'); }
   outfit.forEach(n => art(n));
   if (![...CORE_ART, ...outfit].every(artOk)) {
