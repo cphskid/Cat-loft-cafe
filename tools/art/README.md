@@ -46,3 +46,7 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `fx_couplet`（貓年春聯，DECOR w 70）、`fx_nian`（年獸娃娃，DECOR w 66）：Gemini 畫在白底上，自己用 numpy 去背，寬度約 2.2 倍場景寬。
 - `acc_cat_knot`（中國結項圈墜子）、`acc_clip_lantern`（紅燈籠髮夾）、`acc_scarf_cny`（紅色招財圍巾）：同一張飾品圖切出來。
 - `frame_cny`（過年頭像框，中間透明），頭像本身是當下店長衣服的 `<衣服>_0` 圖裁出臉。
+## Deep floors and second sitting pose (2026-12)
+- `deepfloor.py` repaints each background's floor deeper (`<bg>d.webp`, world W×920, original wall pasted back above FLOOR). Prompts per background are in its CFG.
+- `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
+- Both call `gen2.py`; the Gemini key comes from the environment only.
