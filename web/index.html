@@ -734,8 +734,15 @@ const COATS = [
   { base: 'milk',   name: '藍點暹羅',   dot: '#C9D2DC', r: 2, t: [180, .4, 1, 0] },
   { base: 'milk',   name: '巧克力暹羅', dot: '#E3C9A8', r: 2, t: [0, 1.1, 1, .1] },
   { base: 'milk',   name: '火焰暹羅',   dot: '#F0B48A', r: 3, t: [-10, 1.8, 1, 0] },
+  // added 2026-12 (player wish #113): new coats go at the END so older cats keep their ids.
+  // 緬因貓 come only as kittens or 大隻 (BODIES[3]); 米克斯 are everyday Taiwanese mixed cats.
+  { base: 'fluffy', name: '緬因貓',     dot: '#8A6446', r: 1, t: [0, 1, .6, 0, [28, .5, 1]], bodies: [0, 3] },
+  { base: 'fluffy', name: '銀色緬因貓', dot: '#AEB4BA', r: 2, t: [0, 1, .8, 0, [210, .07, 1]], bodies: [0, 3] },
+  { base: 'fluffy', name: '紅緬因貓',   dot: '#D0844E', r: 2, t: [0, 1, .74, 0, [24, .75, 1]], bodies: [0, 3] },
+  { base: 'tux',    name: '橘白米克斯', dot: '#E3A262', r: 0, t: [0, 1, .85, .2, [30, .7, 1]] },
+  { base: 'tabby',  name: '虎斑米克斯', dot: '#B39270', r: 0, t: [4, .8, 1.05, 0] },
 ];
-const BODIES = [{ name: '小', desc: '還是小貓', s: .78, sx: .78 }, { name: '', desc: '', s: 1, sx: 1 }, { name: '胖', desc: '圓滾滾', s: 1.1, sx: 1.22 }];
+const BODIES = [{ name: '小', desc: '還是小貓', s: .78, sx: .78 }, { name: '', desc: '', s: 1, sx: 1 }, { name: '胖', desc: '圓滾滾', s: 1.1, sx: 1.22 }, { name: '大', desc: '大隻又毛茸茸', s: 1.24, sx: 1.24 }];
 // personality: hunger / energy drain, how much it likes guests, how often it asks for pets, bonus bond
 const PERSONAS = [
   { name: '黏人', desc: '一直想要店長摸摸',       want: 2, bond: 1 },
@@ -752,13 +759,13 @@ const NAME_SUFFIX = ['', '丸', '寶', '醬'];
 for (const [id, d] of Object.entries(CAT_DEFS)) Object.assign(d, { base: id, coat: COATS.findIndex(c => c.base === id && !c.t), size: 1, pers: { orange: 1, tux: 6, fluffy: 2, calico: 3, gray: 4, tabby: 7, milk: 0 }[id], rarity: 0, no: Object.keys(CAT_DEFS).indexOf(id) + 1, orig: true });
 (function makeDex() {
   let n = Object.keys(CAT_DEFS).length;
-  COATS.forEach((C, ci) => BODIES.forEach((B, bi) => { for (let j = 0; j < 4; j++) {
+  COATS.forEach((C, ci) => (C.bodies || [0, 1, 2]).forEach(bi => { const B = BODIES[bi]; for (let j = 0; j < 4; j++) {
     const pi = (ci + bi * 3 + j * 2) % PERSONAS.length, i = n - 7, R = RARITY[C.r], P = PERSONAS[pi];
     const o = CAT_DEFS[C.base];
     CAT_DEFS['x' + ++n] = { ...o, orig: false, no: n, base: C.base, coat: ci, size: bi, pers: pi, rarity: C.r, body: C.dot,
       name: NAME_POOL[i % NAME_POOL.length] + NAME_SUFFIX[Math.floor(i / NAME_POOL.length) % NAME_SUFFIX.length],
       desc: `${B.desc ? B.desc + '、' : ''}${P.name}的${C.name}，${P.desc}`,
-      price: Math.round(R.price * (bi === 0 ? 1.15 : bi === 2 ? 1.1 : 1) / 10) * 10, lv: R.lv };
+      price: Math.round(R.price * (bi === 0 ? 1.15 : bi === 2 ? 1.1 : bi === 3 ? 1.2 : 1) / 10) * 10, lv: R.lv };
   } }));
 })();
 const CAT_IDS = Object.keys(CAT_DEFS);
@@ -3910,8 +3917,17 @@ function openBranch(id) {
   // cats resting in the dorm come along, up to what the new shop can hold
   const free = G.cats.map(c => c.id).filter(c => !catShop(c)), cap = dutyCapOf(id);
   G.shops[id].duty = free.slice(0, cap);
-  sfx('build'); toast(`第${['', '一', '二', '三', '四'][G.owned.length]}家店「${D.name}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
+  sfx('build'); nameShop(id, true);
+  toast(`第${['', '一', '二', '三', '四'][G.owned.length]}家店「${G.shops[id].shopName}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
   saveProgress();
+}
+// branches get the player's own name (player wish #172); the first shop was named at the start. Empty = the shop's default name.
+function nameShop(id, fresh) {
+  const r = shopRec(id), D = SHOP_DEFS[id]; if (!r || id === 1) return;
+  const v = prompt(`${fresh ? `「${D.name}」開張了！` : ''}幫這家店取個名字（最多 10 個字，留空就叫「${D.name}」）`, r.shopName); if (v === null) return;
+  const nm = cleanName(v, D.name, 10); if (nm === r.shopName) return;
+  r.shopName = nm; if (id === G.at) $('shopLogo').textContent = nm;
+  if (!fresh) { toast(`以後這家店就叫「${nm}」了`); saveProgress(); }
 }
 // during morning prep you can go straight there; otherwise it takes effect tomorrow
 function goShop(id) {
@@ -5202,7 +5218,7 @@ function renderPhone() {
         if (own) {
           const r = shopRec(id), here = id === G.at, lv = shopLv(r.exp), cats = dutyList(id).filter(c => G.cats.some(x => x.id === c)).length;
           h += `<div class="item"><div class="top"><span class="nm">${here ? '📍 ' : ''}${r.shopName}</span><b>Lv.${lv}</b></div><div class="sub">${D.desc}<br>上班的貓 ${cats}/${dutyCapOf(id)} 隻（最多 ${D.cats} 隻）・員工 ${r.staff.length} 位${D.cost > 1 ? `・進貨價 ×${D.cost}、售價 ×${D.sale}` : ''}</div>
-            <div class="row" style="margin:0">${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
+            <div class="row" style="margin:0">${id !== 1 ? `<button data-shopname="${id}">✏️ 改店名</button>` : ''}${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
         } else {
           const ready = branchReady(id), ok = ready && G.cash >= D.price, need = D.need && SHOP_DEFS[D.need].name;
           h += `<div class="item${ready ? '' : ' locked'}"><div class="top"><span class="nm">${ready ? '🌱 ' : '🔒 '}${D.name}</span><b>${yen(D.price)}</b></div><div class="sub">${D.desc}<br>${id === 2 ? '一樓的露天座位下雨天不能坐；' : ''}這裡買東西是 ${D.cost} 倍價錢，餐點也能賣 ${D.sale} 倍。最多 ${D.cats} 隻貓上班。</div>
@@ -5418,6 +5434,7 @@ function renderPhone() {
     G.stats.rename++; toast(`以後就叫牠「${catNameOf(id)}」了`); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-promo]').forEach(b => b.onclick = () => { doPromo(b.dataset.promo); renderPhone(); });
   sc.querySelectorAll('[data-branch]').forEach(b => b.onclick = () => { openBranch(+b.dataset.branch); renderPhone(); });
+  sc.querySelectorAll('[data-shopname]').forEach(b => b.onclick = () => { nameShop(+b.dataset.shopname); renderPhone(); });
   sc.querySelectorAll('[data-goshop]').forEach(b => b.onclick = () => { goShop(+b.dataset.goshop); if (!$('phoneOv').hidden) renderPhone(); });
   q('#igShoot') && (q('#igShoot').onclick = () => { igSnap(); renderPhone(); });
   q('#igRetake') && (q('#igRetake').onclick = () => { IG_SNAP = null; renderPhone(); });
