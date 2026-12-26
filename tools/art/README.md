@@ -42,6 +42,10 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 ## 過年活動（mo12、acc_*cny / fu / gold / lion）
 `mo12` / `mo12m`（紅色小旗袍、紅色唐裝）used the outfits3.py prompts (manager stand/walk/sit on white as reference), cut with cut.py (threshold 235) and packed like `pack.py people`. The five New Year accessories were one gen2.py sheet on white; the collar and the bib were cropped to the pendant only (the strap is drawn by the game, `band`), the lion head was cut with threshold 250 to keep its white fur, and the lucky-cat clip was repainted once with gen2.py so its coin reads 福. Sizes: clip 100 px tall, cat pendants 90-100 px tall, cat headwear 130-140 px wide (`FIT` in photo.js).
 
+### 過年補齊（2026-12-26）
+- `fx_couplet`（貓年春聯，DECOR w 70）、`fx_nian`（年獸娃娃，DECOR w 66）：Gemini 畫在白底上，自己用 numpy 去背，寬度約 2.2 倍場景寬。
+- `acc_cat_knot`（中國結項圈墜子）、`acc_clip_lantern`（紅燈籠髮夾）、`acc_scarf_cny`（紅色招財圍巾）：同一張飾品圖切出來。
+- `frame_cny`（過年頭像框，中間透明），頭像本身是當下店長衣服的 `<衣服>_0` 圖裁出臉。
 ## Deep floors and second sitting pose (2026-12)
 - `deepfloor.py` repaints each background's floor deeper (`<bg>d.webp`, world W×920, original wall pasted back above FLOOR). Prompts per background are in its CFG.
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
