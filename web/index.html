@@ -365,6 +365,30 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 // ====================== constants ======================
 // W is the width of the floor being drawn: 960 in the first shop, 1440 on the bigger floors of the second (see fw)
 let W = 960; const H = 600, FLOOR = 478, VIEW_W = 960;
+// ---- 加深地板 (2026-12-26): a floor with a deep painting (LAYOUT.DEEP[f]) keeps its logic floor (y FLOOR..H) but is drawn
+// deep: everything in front of the back line Z.B is pushed down to DEEP_H and grows up to DEEP_GROW bigger, so guests at the
+// back stand at the scale of the wall, the counter and the doors, and near ones are bigger. The high ceiling above DEEP_TOP
+// is left off tall screens. Logic, saves and routes stay in floor coordinates; only drawing, taps and walking speed convert.
+const DEEP_H = 920, DEEP_TOP = 184, DEEP_GROW = .3, DEEP_WALK = .6;
+const Z = { on: false, B: 500, K: 1, f: 0, in: 0 };
+const deepOf = f => typeof LAYOUT !== 'undefined' && LAYOUT.DEEP && LAYOUT.DEEP[f];
+const deepBg = f => { const d = deepOf(f); return d && (d.bg || bgName(f) + 'd'); }; // <floor background>d.webp (tools/art/deepfloor.py)
+const deepK = f => { const d = deepOf(f), B = d && (d.B || 500); return d && art(deepBg(f)) ? (DEEP_H - B) / (H - B) : 1; };
+function zSet(f) { const d = deepOf(f); Z.f = f; Z.B = d && d.B || 500; Z.K = deepK(f); Z.on = Z.K !== 1; }
+const viewH = () => Z.on ? DEEP_H : H, viewTop = () => Z.on ? DEEP_TOP : 0;
+const zy = y => Z.on && y > Z.B ? Z.B + (y - Z.B) * Z.K : y; // floor y → drawn y
+const zs = y => Z.on && y > Z.B ? 1 + DEEP_GROW * Math.min(1, (y - Z.B) / (H - Z.B)) : 1; // how big something standing at y is drawn
+const zInv = vy => Z.on && vy > Z.B ? Math.min(H, Z.B + (vy - Z.B) / Z.K) : vy; // drawn y → floor y (empty-floor taps)
+// a tap at drawn (x, y), in the frame of something standing at (ex, ey): the hit boxes are written in floor units around its feet
+function zLoc(ex, ey, x, y) { if (!Z.on || ey <= Z.B) return { x, y }; const s = zs(ey); return { x: ex + (x - ex) / s, y: ey + (y - zy(ey)) / s }; }
+// draw fn as if it stood at (x, y) on the deep floor (does nothing extra on flat floors, behind the back line, or when already inside one)
+function zAt(x, y, fn) {
+  if (!Z.on || Z.in || !(y > Z.B)) return fn();
+  const s = zs(y); g.save(); g.translate(x, zy(y)); g.scale(s, s); g.translate(-x, -y); Z.in++;
+  try { return fn(); } finally { Z.in--; g.restore(); }
+}
+// walking toward the viewer covers more of the drawn floor, so it goes slower in floor units (not all the way: that felt sluggish)
+const zWalkK = (f, y0, y1) => { const K = deepK(f); if (K === 1) return 1; const B = deepOf(f).B || 500; return y0 > B || y1 > B ? 1 + (K - 1) * DEEP_WALK : 1; };
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let g = ctx; // current drawing context (swapped while pre-rendering backgrounds)
@@ -382,9 +406,10 @@ fit(); addEventListener('resize', fit);
 // Landscape phones (short screens) zoom in too, showing LAND_VIEW_H of the shop's height; drag pans both ways.
 const CAM = { x: 0, y: 0, hold: 0, snap: true }, CAM_HOLD = 2500, PORTRAIT_VIEW = 320, LAND_VIEW_H = 330, LAND_MAX_H = 540;
 function viewScale(w, h) {
-  if (h > w) return Math.min(w / PORTRAIT_VIEW, h / H);
-  if (h <= LAND_MAX_H) return Math.max(h / LAND_VIEW_H, Math.min(w / VIEW_W, h / H));
-  return Math.min(w / VIEW_W, h / H);
+  const vh = viewH() - viewTop();
+  if (h > w) return Math.min(w / PORTRAIT_VIEW, h / vh);
+  if (h <= LAND_MAX_H) return Math.max(h / LAND_VIEW_H, Math.min(w / VIEW_W, h / vh));
+  return Math.min(w / VIEW_W, h / vh);
 }
 function updateCam(dt) {
   const w = cv.clientWidth || 1, h = cv.clientHeight || 1;
@@ -394,8 +419,10 @@ function updateCam(dt) {
     V.s = s; V.tx = w / 2 - (box.x + box.w / 2) * s; V.ty = h / 2 - (box.y + box.h / 2) * s; V.cx = box.x + box.w / 2; V.cy = box.y + box.h / 2;
     return;
   }
+  zSet(S ? S.view : 1);
   const hv = h - (S && S.edit && window.DECO ? DECO.barH() : 0); // 佈置: keep the floor above its tool bar
-  const s = S && S.edit && window.DECO ? DECO.scale(w, hv) : viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = H - vh;
+  const s = S && S.edit && window.DECO ? DECO.scale(w, hv) : viewScale(w, hv), vw = w / s, vh = hv / s, maxX = W - vw, maxY = viewH() - vh;
+  const top = viewTop(), my = m => zy(m.y); // deep floors: the ceiling above top only shows while the manager is up the stairs
   const m = S && S.mgr, follow = m && m.floor === S.view && !DRAG.moved && performance.now() > CAM.hold && !S.edit;
   const k = CAM.snap ? 1 : Math.min(1, dt * 5);
   if (maxX <= 0) CAM.x = maxX / 2;
@@ -403,10 +430,16 @@ function updateCam(dt) {
     if (follow) CAM.x += (clamp(m.x - vw / 2, 0, maxX) - CAM.x) * k;
     CAM.x = clamp(CAM.x, 0, maxX);
   }
-  if (maxY <= 0) CAM.y = S && S.edit ? maxY : maxY / 2;
-  else { // the manager's feet sit about two thirds down the screen
-    if (follow) CAM.y += (clamp(m.y - vh * .68, 0, maxY) - CAM.y) * k;
-    CAM.y = clamp(CAM.y, 0, maxY);
+  if (maxY <= top + .5) { // the whole floor fits (deep floors: with the ceiling left off)
+    const base = S && S.edit ? maxY : (top + maxY) / 2;
+    if (!Z.on) CAM.y = base;
+    else if (follow) CAM.y += (Math.min(base, Math.max(0, my(m) - 110)) - CAM.y) * k; // up the stairs: show the ceiling too
+    else CAM.y = DRAG.moved ? clamp(CAM.y, Math.min(0, maxY), base) : CAM.y + (base - CAM.y) * k; // a look at the ceiling eases back after letting go
+  } else { // the manager's feet sit about two thirds down the screen
+    const lo = !Z.on ? 0 : follow ? Math.min(top, Math.max(0, my(m) - 110)) : Math.min(top, CAM.y);
+    if (follow) CAM.y += (clamp(my(m) - vh * .68, lo, maxY) - CAM.y) * k;
+    else if (Z.on && !DRAG.moved && CAM.y < top) CAM.y += (top - CAM.y) * k; // no manager here: ease back down past the ceiling
+    CAM.y = clamp(CAM.y, Math.max(0, lo), maxY);
   }
   if (follow) CAM.snap = false;
   V.s = s; V.tx = -CAM.x * s; V.ty = -CAM.y * s; V.cx = CAM.x + vw / 2; V.cy = CAM.y + vh / 2;
@@ -496,8 +529,8 @@ const DECOR = {
   logtower:  { name: '原木高塔貓跳台', cat: 'tree',  lv: 4, price: 340, w: 84, h: 190, mode: 'wall', f: 2, fx: 'energy30', perch: [.74, -.24], desc: '跟豪華貓跳台一樣：貓咪醒著時體力消耗慢 30%' },
   cloudtree: { name: '雲朵貓跳台',     cat: 'tree',  lv: 6, price: 420, w: 89, h: 170, mode: 'wall', f: 2, fx: 'play',   perch: [.84, 0], desc: '軟綿綿的雲朵平台，貓咪醒著時更愛找客人玩' },
   pawseat:   { name: '貓掌坐墊',       cat: 'seat',  lv: 2, price: 120, w: 59, h: 58, mode: 'floor', f: 2, seats: [[0, 6]],               desc: '粉紅肉球的大坐墊，2F 多 1 個座位' },
-  catbag:    { name: '貓咪懶骨頭',     cat: 'seat',  lv: 4, price: 200, w: 65, h: 62, mode: 'floor', f: 2, seats: [[0, 14]],              desc: '貓咪臉的懶骨頭，2F 多 1 個座位' },
-  cloudsofa: { name: '雲朵沙發',       cat: 'seat',  lv: 3, price: 260, w: 89, h: 62, mode: 'floor', f: 2, seats: [[-20, 12], [22, 12]],  desc: '像雲一樣的矮沙發，2F 多 2 個座位' },
+  catbag:    { name: '貓咪懶骨頭',     cat: 'seat',  lv: 4, price: 200, w: 65, h: 62, mode: 'floor', f: 2, chair: 0, seats: [[0, 14]],              desc: '貓咪臉的懶骨頭，2F 多 1 個座位' },
+  cloudsofa: { name: '雲朵沙發',       cat: 'seat',  lv: 3, price: 260, w: 89, h: 62, mode: 'floor', f: 2, chair: 0, seats: [[-20, 12], [22, 12]],  desc: '像雲一樣的矮沙發，2F 多 2 個座位' },
   lowcab:    { name: '木頭矮櫃',       cat: 'cab',   lv: 2, price: 160, w: 85, h: 62, mode: 'wall', f: 1,                desc: '擺著幾個茶杯的拉門矮櫃，純裝飾' },
   dishcab:   { name: '玻璃餐具櫃',     cat: 'cab',   lv: 3, price: 240, w: 80, h: 122, mode: 'wall', f: 1, fx: 'reorder', desc: '整齊的盤子和碗，客人吃完再加點的機會高一點' },
   figcab:    { name: '貓咪公仔展示櫃', cat: 'cab',   lv: 5, price: 300, w: 70, h: 118, mode: 'wall', f: 1, fx: 'star',   desc: '滿滿的貓咪公仔，客人比較容易給 5 星' },
@@ -868,9 +901,9 @@ const cost = n => Math.round(n * costMul());
 // staff-room door) so the same walking routes work, and adds room on the right: every table sits right of the counter,
 // the back of 1F opens onto the courtyard (x > OUT_X), and stairs at the right end of 2F lead up to the rooftop garden (floor 4).
 const LAYOUTS = {
-  1: { FW: { 1: 960, 2: 960, 3: 960 }, PROP, SHOWCASE, WARMER, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, MAX_TABLES, EXPANSIONS, TABLE_CAPS, CUSHION_POS, BEDS, EXTRA_BEDS,
+  1: { FW: { 1: 960, 2: 960, 3: 960 }, DEEP: { 1: {}, 2: {}, 3: { B: 530 } }, PROP, SHOWCASE, WARMER, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, MAX_TABLES, EXPANSIONS, TABLE_CAPS, CUSHION_POS, BEDS, EXTRA_BEDS,
        OUT_X: 99999, catCap: (lv, ex) => 3 + lv + ex, WINDOWS: { 1: [[904, 40, 56, 430]], 2: [[660, 80, 210, 330]] }, RUG: { x: 770, rx: 200 } },
-  2: { FW: { 1: 1440, 2: 1440, 3: 960, 4: 1440 },
+  2: { FW: { 1: 1440, 2: 1440, 3: 960, 4: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 530 }, 4: {} },
        PROP: { plant: { x: 1062, y: 480 }, lamp: { x: 660, y: 480 }, chalk: { x: 290, y: 488 }, cattree: { x: 410, y: 480 }, books: { x: 1210, y: 480 }, plantAlt: { x: 1062, y: 480 } },
        CUSHION_EXTRA: [{ x: 1090, y: 586 }, { x: 1190, y: 592 }],
        BAR_SEATS: [{ x: 1150, y: 506 }, { x: 1204, y: 506 }],
@@ -904,7 +937,7 @@ const LAYOUTS = {
   // same walking routes work; the staff elevator stands where 2F's staff-room door was (and behind the 1F counter).
   // Floor ids: 1 = 1F, 2 = 2F toy hall, 5 = 3F, 6 = 4F, 3 = 5F staff rest area (the staff room keeps id 3 everywhere).
   // A switchback stair: 2F up at the right end -> 3F, 3F up at the left end -> 4F, 4F up at the right end -> 5F's door.
-  3: { FW: { 1: 1440, 2: 1440, 3: 960, 5: 1440, 6: 1440 },
+  3: { FW: { 1: 1440, 2: 1440, 3: 960, 5: 1440, 6: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 510 }, 5: {}, 6: {} },
        STACK: [1, 2, 5, 6, 3],
        LINKS: [
          { a: 1, b: 2, pts: [{ f: 1, ...STAIRS[1] }, { f: 1, ...STAIR_BOTTOM }, { f: 1, ...STAIR_TOP }, { f: 2, ...WELL_2F }, { f: 2, ...STAIRS[2] }] },
@@ -967,7 +1000,7 @@ const STRAY_SPOT = { sun: { x: 1336, y: 500 }, rain: { x: 1132, y: 494 } };
 // Stage 2「街坊秘密基地」: ONE floor. The left half keeps the first shop's 1F (oven, counter, menu board, restroom) so the same
 // walking routes work; the stairs became the alley doorway and the staff-room back door, and the right end is the cat corner
 // (loft guests, the bowl, the litter box and the cats all stay on 1F). The staff room is "floor 3", through the back door.
-LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, LOFT_F: 1,
+LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, DEEP: { 1: {}, 3: { B: 530 } }, LOFT_F: 1,
   STACK: [1, 3],
   LINKS: [{ a: 1, b: 3, pts: [{ f: 1, x: 262, y: 506 }, { f: 3, ...ROOM_IN }] }],
   ELEV: {},
@@ -1033,7 +1066,10 @@ function tagPlaces(id) {
   for (const k of ['plant', 'lamp', 'chalk', 'record', 'cattree', 'books', 'bed']) tag(PROP[k], k);
   BEANBAG_SEATS.forEach((p, i) => tag(p, 'bb' + i)); HAMMOCK_SEATS.forEach((p, i) => tag(p, 'hm' + i)); CUSHION_EXTRA.forEach((p, i) => tag(p, 'ce' + i));
   EXPANSIONS.forEach((e, i) => e.cushions.forEach((p, j) => tag(p, 'xc' + i + '_' + j)));
-  CUSHION_POS.forEach((p, i) => tag(p, id >= 3 ? 'c' + i : null, 'c' + i)); // shops 3 and 4 draw their loft cushions, so they can be moved
+  const deepLoft = !!(LAYOUT.DEEP && LAYOUT.DEEP[LOFT_F()]);
+  CUSHION_POS.forEach((p, i) => tag(p, id >= 3 || deepLoft ? 'c' + i : null, 'c' + i)); // shops 3 and 4 (and deep floors) draw their loft cushions, so they can be moved
+  // the cats' bowl and litter box can be moved around their floor; the feeder's spot beside each one goes with it
+  for (const o of [BOWL, LITTER]) { if (o.staff) { o.sdx = o.sdx ?? o.staff.x - (o.bx ?? o.x); o.sdy = o.sdy ?? o.staff.y - (o.by ?? o.y); } tag(o, o === BOWL ? 'bowl' : 'litter'); o.f0 = LOFT_F(); }
   for (const t of TOY_IDS) { tag(TOYS[t], t); tag(TOYS[t].seat, t, 'seat_' + t); }
   // the newer furniture: one position per piece bought (its G.place record holds where it is, as dx/dy from 0,0, and which floor)
   DECO_PIECES = [];
@@ -1054,7 +1090,8 @@ function applyPlace() {
   for (const o of PLACED) { const r = o.ik && P[o.ik]; if (!r || r.dx == null) continue;
     const x = o.deco ? r.dx : o.bx + (r.dx || 0); if (x >= 20 && x <= maxX - 20) continue;
     delete r.dx; delete r.dy; delete r.f; if (!Object.keys(r).length) delete P[o.ik]; }
-  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik) o.f = placeF(o.ik, HOME_F(o)); }
+  for (const o of PLACED) { const r = o.ik && P[o.ik]; o.x = o.bx + (r ? r.dx || 0 : 0); o.y = o.by + (r ? r.dy || 0 : 0); if (o.deco) o.f = (r && r.f) || o.f0; else if (o.ik === 'bowl' || o.ik === 'litter') o.f = o.f0; else if (o.ik) o.f = placeF(o.ik, HOME_F(o)); }
+  for (const o of [BOWL, LITTER]) if (o.staff && o.sdx != null) { o.staff.x = o.x + o.sdx; o.staff.y = o.y + o.sdy; }
   if (window.DECO) DECO.refresh();
 }
 const hid = p => { // put away in 佈置 (a newer piece that was never placed counts as put away)
@@ -1527,7 +1564,7 @@ const igToday = () => G.ig.filter(p => p.d === S.day).length;
 function igProg(p) { return p.d < S.day ? 1 : clamp((S.time - p.t) / IG_GROW, 0, 1); }
 function igSnap() {
   const vx0 = Math.max(0, -V.tx / V.s), vy0 = Math.max(0, -V.ty / V.s);
-  const vx1 = Math.min(W, (cv.width / DPR - V.tx) / V.s), vy1 = Math.min(H, (cv.height / DPR - V.ty) / V.s);
+  const vx1 = Math.min(W, (cv.width / DPR - V.tx) / V.s), vy1 = Math.min(viewH(), (cv.height / DPR - V.ty) / V.s);
   const sx = DPR * (V.s * vx0 + V.tx), sy = DPR * (V.s * vy0 + V.ty), sw = DPR * V.s * (vx1 - vx0), sh = DPR * V.s * (vy1 - vy0);
   const tw = 360, th = Math.round(tw * sh / sw), c = document.createElement('canvas'); c.width = tw; c.height = th;
   c.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, tw, th);
@@ -2044,7 +2081,7 @@ function plant(x, y, s = 1) {
 }
 function mug(x, y, c) { rrect(x, y - 15, 13, 15, 3, c, INK, 1.2); g.beginPath(); g.arc(x + 14, y - 7.5, 3.5, -1.2, 1.2); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }
 function coffeeBag(x, y, c) { poly([[x, y - 26], [x + 17, y - 26], [x + 19, y], [x - 2, y]], c, INK, 1.2); rect(x + 4, y - 16, 10, 8, '#FFFDF8', null); ell(x + 9, y - 12, 2, 2, '#6A4B3A'); }
-function cushion(x, y, c = '#E8DCC6') { if (g === ctx && propArt('cushion', x, y + 7, 62)) return; poly([[x - 30, y - 4], [x - 24, y - 16], [x + 24, y - 16], [x + 30, y - 4], [x + 26, y + 6], [x - 26, y + 6]], c, INK, 1.2); line(x - 16, y - 6, x + 16, y - 6, 'rgba(120,90,60,.3)', 1); }
+function cushion(x, y, c = '#E8DCC6') { zAt(x, y, () => { if (g === ctx && propArt('cushion', x, y + 7, 62)) return; poly([[x - 30, y - 4], [x - 24, y - 16], [x + 24, y - 16], [x + 30, y - 4], [x + 26, y + 6], [x - 26, y + 6]], c, INK, 1.2); line(x - 16, y - 6, x + 16, y - 6, 'rgba(120,90,60,.3)', 1); }); }
 function pawPrint(x, y, s, c) {
   ell(x, y + 4 * s, 7 * s, 6 * s, c);
   for (let i = 0; i < 4; i++) ell(x - 8 * s + i * 5.3 * s, y - 5 * s - (i === 1 || i === 2 ? 3 * s : 0), 2.6 * s, 3.2 * s, c);
@@ -2079,7 +2116,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[234]\w+)_\d|acc_\w+|s[234]bg\d|s3eu\d|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -2560,8 +2597,8 @@ function drawFurn1() {
 // the window bar and the dessert showcase start on 1F but can be carried to any floor
 function drawBarCase(f) {
   if ((BAR_SEATS[0].f || 1) === f) { const bx = (BAR_SEATS[0].x + BAR_SEATS[1].x) / 2 - 11;
-  if (onF('bar', BAR_SEATS[0]) && !propArt('winbar', bx, BAR_SEATS[0].y + 2, 100)) { const by = BAR_SEATS[0].y - 32; wood(bx - 38, by, 92, 8, '#B98B5F', 1.4); line(bx - 32, by + 8, bx - 32, by + 32, INK, 2.5); line(bx + 48, by + 8, bx + 48, by + 32, INK, 2.5); } }
-  if ((SHOWCASE.f || 1) === f && onF('showcase', SHOWCASE) && !propArt('showcase', SHOWCASE.x, SHOWCASE.y, 70)) { wood(SHOWCASE.x - 34, SHOWCASE.y - 36, 68, 36, '#A9774B', 1.3); rrect(SHOWCASE.x - 32, SHOWCASE.y - 70, 64, 34, 6, 'rgba(235,246,250,.8)', INK, 1.2); }
+  zAt(bx, BAR_SEATS[0].y, () => { if (onF('bar', BAR_SEATS[0]) && !propArt('winbar', bx, BAR_SEATS[0].y + 2, 100)) { const by = BAR_SEATS[0].y - 32; wood(bx - 38, by, 92, 8, '#B98B5F', 1.4); line(bx - 32, by + 8, bx - 32, by + 32, INK, 2.5); line(bx + 48, by + 8, bx + 48, by + 32, INK, 2.5); } }); }
+  zAt(SHOWCASE.x, SHOWCASE.y, () => { if ((SHOWCASE.f || 1) === f && onF('showcase', SHOWCASE) && !propArt('showcase', SHOWCASE.x, SHOWCASE.y, 70)) { wood(SHOWCASE.x - 34, SHOWCASE.y - 36, 68, 36, '#A9774B', 1.3); rrect(SHOWCASE.x - 32, SHOWCASE.y - 70, 64, 34, 6, 'rgba(235,246,250,.8)', INK, 1.2); } });
 }
 function drawFurn2() {
   const ox = LITTER.x - LITTER1.x, oy = LITTER.y - LITTER1.y; g.save(); g.translate(ox, oy); // the deodoriser stands next to the litter box
@@ -2571,16 +2608,16 @@ function drawFurn2() {
 }
 // 懶骨頭、藤編吊椅、貓咪坐墊 can be carried to 3F/4F of the third shop (G.place[key].f), so they are drawn on whichever floor they are on
 function drawOldSeats(f) {
-  if (hasF('beanbag')) for (const p of BEANBAG_SEATS) if ((p.f || 2) === f && !hid(p) && !propArt('beanbag', p.x, p.y + 6, 62)) { ell(p.x, p.y - 12, 30, 20, '#F1E6D2', INK, 1.3); ell(p.x, p.y - 16, 14, 6, '#E3D4BC', null); }
-  if (hasF('hammock')) for (const p of HAMMOCK_SEATS) if ((p.f || 2) === f && !hid(p) && !propArt('eggchair', p.x, p.y + 4, 54)) { line(p.x - 20, p.y, p.x - 20, p.y - 92, '#B98B5F', 3); ell(p.x + 4, p.y - 40, 20, 30, '#E8D3AE', INK, 1.3); }
+  if (hasF('beanbag')) for (const p of BEANBAG_SEATS) zAt(p.x, p.y, () => { if ((p.f || 2) === f && !hid(p) && !propArt('beanbag', p.x, p.y + 6, 62)) { ell(p.x, p.y - 12, 30, 20, '#F1E6D2', INK, 1.3); ell(p.x, p.y - 16, 14, 6, '#E3D4BC', null); } });
+  if (hasF('hammock')) for (const p of HAMMOCK_SEATS) zAt(p.x, p.y, () => { if ((p.f || 2) === f && !hid(p) && !propArt('eggchair', p.x, p.y + 4, 54)) { line(p.x - 20, p.y, p.x - 20, p.y - 92, '#B98B5F', 3); ell(p.x + 4, p.y - 40, 20, 30, '#E8D3AE', INK, 1.3); } });
   if (hasF('cushion')) for (const c of CUSHION_EXTRA) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#EAD3C6');
   for (const c of expandCushions()) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, G.at === 3 && f !== 2 ? '#E3B0A0' : '#D9E2D0');
 }
 // 佈置 can move the older pieces to any floor of the shop (G.place[key].f) and pull the standing ones forward off the wall,
 // so they are drawn among the people and the newer furniture, in front-to-back order (hang = always at the back)
 function oldPieces(f, items) {
-  const put = (k, y, d) => { if (oldF(k) === f) items.push({ y, d }); };
-  const plant = plantSpot();
+  const put = (k, y, d, at = AT[k]) => { if (oldF(k) === f) items.push({ y, d, x: at && at.x, y0: at && at.y }); }; // at: where it stands (deep floors)
+  const plant = plantSpot(), AT = { plant, lamp: PROP.lamp, chalk: PROP.chalk, record: PROP.record, cattree: PROP.cattree, books: PROP.books, bed: PROP.bed };
   if (onF('plant', PROP.plant)) put('plant', plant.y - 1, () => { if (!propArt('plant', plant.x, plant.y, 44)) { rect(plant.x - 10, plant.y - 18, 20, 18, '#C98B62', INK, 1.1); ell(plant.x, plant.y - 30, 16, 14, '#7FA66A', INK, 1.1); } });
   if (onF('lamp', PROP.lamp)) { const { x, y } = PROP.lamp; put('lamp', y - 1, () => { g.globalAlpha = .25 + Math.sin(S.t * 1.5) * .05; ell(x, y - 118, 40, 30, '#FFE7A8'); g.globalAlpha = 1;
     if (!propArt('lamp', x, y, 40)) { line(x, y, x, y - 110, INK, 2); poly([[x - 16, y - 108], [x + 16, y - 108], [x + 11, y - 132], [x - 11, y - 132]], '#FFF1D2', INK, 1.2); } }); }
@@ -2629,13 +2666,25 @@ function doorSign() {
 
 // ====================== characters ======================
 const PS = 1.35; // people scale
+// 坐姿 (2026-12-26): every guest has two sitting poses, kneeling (on floor cushions, at the low tables and the window bar) and
+// sitting on a chair (sofas, beanbags, the hanging chair). c1-c8 were first painted kneeling and the others on a chair, so
+// <look>_2 is that first pose and <look>_3 the other one (tools/art/seatpose.py). chair = how high the guest sits on a chair seat.
+const KNEEL_LOOKS = new Set(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
+const CHAIR_LIFT = { beanbag: 0, hammock: 12 };
+function seatPose(c) {
+  const k = c.cushion; if (!k || c.table) return null;
+  if (k.kind in CHAIR_LIFT) return { pose: 'chair', lift: CHAIR_LIFT[k.kind] };
+  const D = k.kind === 'deco' && DECOR[k.deco]; if (D && D.chair != null) return { pose: 'chair', lift: D.chair };
+  return null;
+}
 const PH = 132; // on-screen height of a standing painted person (the sprites are 300 px tall)
 // the cash register, cooking and restroom mini-games stop the shop while S.t keeps ticking: everyone stands still meanwhile,
 // otherwise whoever was mid-step walks on the spot until the mini-game closes
 const stepping = p => p.moving && !(S.mini || S.cook || S.reg);
 function personArt(p, o) {
   const walk = stepping(p) && !o.sit && Math.floor(S.t * 5) % 2;
-  const im = art(`${o.spr}_${o.sit ? 2 : walk ? 1 : 0}`) || art(`${o.spr}_0`); if (!im) return false;
+  const other = o.sit && (o.sit === 'chair') === KNEEL_LOOKS.has(o.spr) && /^c\d+$/.test(o.spr); // the guest's second sitting pose
+  const im = (other && art(`${o.spr}_3`)) || art(`${o.spr}_${o.sit ? 2 : walk ? 1 : 0}`) || art(`${o.spr}_0`); if (!im) return false;
   const f = p.face || 1, bob = stepping(p) ? Math.abs(Math.sin(S.t * 10)) * 1.5 : 0;
   ell(p.x, p.y, 18, 4.5, 'rgba(70,45,30,.16)');
   sprite(im, p.x, p.y - bob, im.naturalHeight * PH / 300, f < 0);
@@ -2778,9 +2827,10 @@ function drawStaff(s) {
 function drawCustomer(c) {
   if (c.hidden) return;
   const sit = (c.state === 'waitFood' && !c.order?.takeout) || c.state === 'eating' || c.state === 'petting';
-  const lift = sit && c.cushion?.lift && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4 ? c.cushion.lift : 0;
-  if (lift) { c.y -= lift; try { drawCustomer(c); } finally { c.y += lift; } return; }
-  drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit, long: c.long });
+  const seated = c.lifted ? c.lifted.seated : sit && c.cushion && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4, sp = c.lifted ? c.lifted.sp : seated && seatPose(c);
+  const lift = seated ? (sp ? sp.lift : c.cushion.lift || 0) : 0;
+  if (lift && !c.lifted) { c.y -= lift; c.lifted = { seated, sp }; try { drawCustomer(c); } finally { c.y += lift; c.lifted = null; } return; }
+  drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit: sit && (sp ? 'chair' : 'kneel'), long: c.long });
   const hy = headY(c, sit);
   if (c.name) text(c.name, c.x, c.y + 12, 11, '#6B4A35', 'center', FONT, 700);
   if (c.say) { bubble(c.x, hy - 18, c.say.text); return; }
@@ -2791,7 +2841,8 @@ function drawCustomer(c) {
 // where a customer's order bubble is drawn: shared by drawCustomer and the tap test, so tapping the dish serves it
 function headY(c, sit) { return c.y - ((sit ? 14 : 36) + 50) * PS; }
 function hitOrder(c, x, y) {
-  const sit = c.state === 'waitFood' && !c.order?.takeout, lift = sit && c.cushion?.lift && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4 ? c.cushion.lift : 0;
+  ({ x, y } = zLoc(c.x, c.y, x, y));
+  const sit = c.state === 'waitFood' && !c.order?.takeout, seated = sit && c.cushion && Math.hypot(c.x - c.cushion.x, c.y - c.cushion.y - 4) < 4, sp = seated && seatPose(c), lift = seated ? (sp ? sp.lift : c.cushion.lift || 0) : 0;
   const by = headY(c, sit) - lift - 26;
   return Math.abs(x - c.x) < 34 && y > by - 26 && y < by + 22;
 }
@@ -2958,10 +3009,10 @@ function moveAlong(e, dt) {
       if (t >= 1) { e.jumpFrom = null; e.path.shift(); continue; }
       return false;
     }
-    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), sp = e.speed * (e.role && S.buff.brew ? 1.25 : 1), step = sp * dt;
+    const ky = zWalkK(e.floor, e.y, p.y), dx = p.x - e.x, dy = (p.y - e.y) * ky, d = Math.hypot(dx, dy), sp = e.speed * (e.role && S.buff.brew ? 1.25 : 1), step = sp * dt;
     if (Math.abs(dx) > 2) e.face = dx > 0 ? 1 : -1;
     if (d <= step) { e.x = p.x; e.y = p.y; e.path.shift(); dt -= d / sp; if (dt <= 0) return !e.path.length; continue; }
-    e.x += dx / d * step; e.y += dy / d * step; e.moving = true; return false;
+    e.x += dx / d * step; e.y += dy / d * step / ky; e.moving = true; return false;
   }
   return true;
 }
@@ -3049,7 +3100,7 @@ function updMgr(dt) {
     m.manual = true; m.path = [];
     const sp = m.speed * Math.min(1, mag);
     m.x = clamp(m.x + jx / mag * sp * dt, 12, fw(m.floor) - 12);
-    m.y = clamp(m.y + jy / mag * sp * dt, 484, 594); // full speed up/down too: the floor is shallow, so a slower vertical felt like left/right only
+    m.y = clamp(m.y + jy / mag * sp * dt / zWalkK(m.floor, m.y, m.y + jy), 484, 594); // full speed up/down too: the floor is shallow, so a slower vertical felt like left/right only
     if (Math.abs(jx) > .1) m.face = jx > 0 ? 1 : -1;
     m.moving = true;
     if (S.view !== m.floor) { S.view = m.floor; updateButtons(); }
@@ -4403,7 +4454,7 @@ function draw(dt = 1 / 60) {
   fit(); updateCam(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2E221B'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(DPR * V.s, 0, 0, DPR * V.s, DPR * V.tx, DPR * V.ty);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, viewH()); ctx.clip();
   drawWorld();
   ctx.restore();
 }
@@ -4412,29 +4463,34 @@ function drawWorld() {
   if (!BG[1]) return;
   const f = S.view;
   const bgi = art(bgName(f));
-  if (bgi) { ctx.drawImage(bgi, 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
+  const dbg = Z.on && art(deepBg(f));
+  if (dbg) { ctx.drawImage(dbg, 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(bgi, 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
   drawWeather(f, true);
   if (f === 1) { if (G.at !== 3) drawMenuBoard(); drawOvenGlow(); drawRestroomState(); doorSign(); drawFurn1(); }
-  if (f === LOFT_F()) { drawFurn2(); drawBowl(); drawLitter(); }
+  if (f === LOFT_F()) { zAt(LITTER.x, LITTER.y, drawFurn2); zAt(BOWL.x, BOWL.y, drawBowl); zAt(LITTER.x, LITTER.y, drawLitter); }
   else if (f === 3) { g.globalAlpha = .4; for (let i = 0; i < 3; i++) ell(ROOM.steam.x + Math.sin(S.t * 2 + i) * 3, ROOM.steam.y - i * 10 - (S.t * 8 % 10), 5 + i * 2, 3, '#FFFFFF', '#C9B8A8', .8); g.globalAlpha = 1; }
   drawOldSeats(f); drawBarCase(f);
-  for (const k of S.cats) { const b = k.bed; if (b.basket && b.f === f && propArt('basket', b.x, b.y + 12, 66)) continue; if (b.basket && b.f === f) { ell(b.x, b.y + 4, 30, 9, b.basket, INK, 1.3); ell(b.x, b.y - 1, 24, 6, '#F4EBDD', null); for (let i = -2; i <= 2; i++) line(b.x + i * 11, b.y + 2, b.x + i * 11 + 2, b.y + 11, 'rgba(90,60,40,.35)', 1); } }
+  if (Z.on) { // the deep paintings carry no floor cushions: the loft's rug seats and the break room's two poufs are drawn instead
+    if (f === LOFT_F() && G.at !== 3 && G.at !== 4) for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
+    if (f === 3) for (const p of SOFA_SEATS) if (p.y > Z.B) cushion(p.x, p.y, G.at === 3 ? '#D8574A' : '#D9E2D0');
+  }
+  for (const k of S.cats) zAt(k.bed.x, k.bed.y, () => { const b = k.bed; if (b.basket && b.f === f && propArt('basket', b.x, b.y + 12, 66)) return; if (b.basket && b.f === f) { ell(b.x, b.y + 4, 30, 9, b.basket, INK, 1.3); ell(b.x, b.y - 1, 24, 6, '#F4EBDD', null); for (let i = -2; i <= 2; i++) line(b.x + i * 11, b.y + 2, b.x + i * 11 + 2, b.y + 11, 'rgba(90,60,40,.35)', 1); } });
   const items = [];
   if (f === 1) items.push({ y: COUNTER.front, d: drawCounter });
-  S.tables.forEach(t => { if ((t.f || 1) === f) items.push({ y: t.y, d: () => drawTable(t) }); });
-  if (f === 1 && S.stray) items.push({ y: S.stray.y, d: drawStray });
-  if (f === 4) G.garden.forEach((p, i) => items.push({ y: PLOTS[i].y, d: () => drawPlot(p, i) }));
-  if (f === 4) items.push({ y: VEG_STALL.y - 20, d: drawVegCrate });
+  S.tables.forEach(t => { if ((t.f || 1) === f) items.push({ x: t.x, y: t.y, d: () => drawTable(t) }); });
+  if (f === 1 && S.stray) items.push({ x: S.stray.x, y: S.stray.y, d: drawStray });
+  if (f === 4) G.garden.forEach((p, i) => items.push({ x: PLOTS[i].x, y: PLOTS[i].y, d: () => drawPlot(p, i) }));
+  if (f === 4) items.push({ x: VEG_STALL.x, y0: VEG_STALL.y, y: VEG_STALL.y - 20, d: drawVegCrate });
   if (G.at === 3 || G.at === 4) drawPalace(f, items);
   oldPieces(f, items);
   for (const d of DECO_PIECES) if (d.P.f === f && !hid(d.P)) { const { x, y } = d.P, D = d.D, oy = D.seats ? 6 : 0;
-    items.push({ y: D.mode === 'hang' ? -1 : y - 1, d: () => { if (!propArt('fx_' + d.id, x, y + oy, D.w)) rrect(x - D.w / 2, y + oy - D.h, D.w, D.h, 8, '#F1D9B5', INK, 1.2); } }); }
-  if (S.mgr.floor === f && !S.out) items.push({ y: S.mgr.y, d: drawMgr });
-  S.staff.forEach(s => { if (s.floor === f) items.push({ y: s.y, d: () => drawStaff(s) }); });
-  S.cats.forEach(k => { if (k.floor === f) items.push({ y: k.onBed ? 0 : k.lift ?? (k.fun ? Math.max(k.y, k.fun.spot.ground.y) : k.y), d: () => drawCat(k) }); });
-  S.customers.forEach(c => { if (c.floor === f) items.push({ y: c.y + (c.table ? 1 : 0), d: () => drawCustomer(c) }); });
-  items.sort((a, b) => a.y - b.y).forEach(i => i.d());
-  for (const e of S.effects) if (e.f === f) { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; }
+    items.push({ x: D.mode === 'hang' ? null : x, y0: y + oy, y: D.mode === 'hang' ? -1 : y - 1, d: () => { if (!propArt('fx_' + d.id, x, y + oy, D.w)) rrect(x - D.w / 2, y + oy - D.h, D.w, D.h, 8, '#F1D9B5', INK, 1.2); } }); }
+  if (S.mgr.floor === f && !S.out) items.push({ x: S.mgr.x, y: S.mgr.y, d: drawMgr });
+  S.staff.forEach(s => { if (s.floor === f) items.push({ x: s.x, y: s.y, d: () => drawStaff(s) }); });
+  S.cats.forEach(k => { if (k.floor === f) items.push({ x: k.x, y0: k.fun && k.fun.spot.ground ? Math.max(k.y, k.fun.spot.ground.y) : k.y, y: k.onBed ? 0 : k.lift ?? (k.fun ? Math.max(k.y, k.fun.spot.ground.y) : k.y), d: () => drawCat(k) }); });
+  S.customers.forEach(c => { if (c.floor === f) items.push({ x: c.x, y0: c.y, y: c.y + (c.table ? 1 : 0), d: () => drawCustomer(c) }); });
+  items.sort((a, b) => a.y - b.y).forEach(i => i.x == null ? i.d() : zAt(i.x, i.y0 ?? i.y, i.d));
+  for (const e of S.effects) if (e.f === f) zAt(e.x, e.y, () => { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; });
   drawWeather(f, false);
   if (S.close && S.close.dim) drawNight(f);
   if (window.OUTING) OUTING.draw(f);
@@ -4450,7 +4506,7 @@ function drawWorld() {
 // 貓咪室內樂園: the painted floors carry no cushions, so the loft seats are drawn here; 2F also shows the toys you bought
 function drawPalace(f, items) {
   for (const c of CUSHION_POS) if ((c.f || 2) === f && !hid(c)) cushion(c.x, c.y, '#E9C9A8');
-  for (const t of toysHere()) { const T = TOYS[t]; if (hid(T) || toyF(t) !== f) continue; items.push({ y: T.y - (T.y < 520 ? 20 : 0), d: () => { if (!propArt(T.img, T.x, T.y, T.w)) { rrect(T.x - T.w / 2, T.y - 60, T.w, 60, 8, '#F1D9B5', INK, 1.3); text(T.name, T.x, T.y - 28, 10, '#8D4A3A'); } } }); }
+  for (const t of toysHere()) { const T = TOYS[t]; if (hid(T) || toyF(t) !== f) continue; items.push({ x: T.x, y0: T.y, y: T.y - (T.y < 520 ? 20 : 0), d: () => { if (!propArt(T.img, T.x, T.y, T.w)) { rrect(T.x - T.w / 2, T.y - 60, T.w, 60, 8, '#F1D9B5', INK, 1.3); text(T.name, T.x, T.y - 28, 10, '#8D4A3A'); } } }); }
 }
 // clouds and rain show through the windows (behind everyone) and over the open-air parts: the courtyard and the roof
 function drawWeather(f, back) {
@@ -4523,12 +4579,15 @@ function floorAlerts(f) {
 }
 // ====================== input ======================
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - V.tx) / V.s, y: (e.clientY - r.top - V.ty) / V.s }; }
-function hitPerson(p, x, y, sit) { return Math.abs(x - p.x) < 26 && y < p.y + 6 && y > p.y - (sit ? 80 : 100) * PS; }
+function hitBowl(x, y) { ({ x, y } = zLoc(BOWL.x, BOWL.y, x, y)); return Math.abs(x - BOWL.x) < 40 && y > BOWL.y - 50 && y < BOWL.y + 20; }
+function hitLitter(x, y) { ({ x, y } = zLoc(LITTER.x, LITTER.y, x, y)); return Math.abs(x - LITTER.x) < 44 && y > LITTER.y - 50 && y < LITTER.y + 16; }
+function hitPerson(p, x, y, sit) { ({ x, y } = zLoc(p.x, p.y, x, y)); return Math.abs(x - p.x) < 26 && y < p.y + 6 && y > p.y - (sit ? 80 : 100) * PS; }
 function hitTest(x, y) {
-  const f = S.view, hk = heldCat(), m = S.mgr;
+  const f = S.view, hk = heldCat(), m = S.mgr, vx = x, vy = y; zSet(f);
+  const at = (e, ex = e.x, ey = e.y) => zLoc(ex, ey, vx, vy); // the tap in the frame of something standing on a deep floor
   if (window.PHOTO) { const ph = PHOTO.hit(f, x, y); if (ph) return ph; } // a 抓拍時刻 sparkle only lasts a few seconds, so it wins
   // the held cat is drawn in the manager's arms, so tapping her (or the cat) puts it down
-  if (hk && m.floor === f && (f !== 3 || LAYOUT.LINKS) && Math.abs(x - m.x) < 40 && y < m.y + 8 && y > m.y - 130) return { act: () => putDown(hk) };
+  if (hk && m.floor === f && (f !== 3 || LAYOUT.LINKS)) { const q = at(m); if (Math.abs(q.x - m.x) < 40 && q.y < m.y + 8 && q.y > m.y - 130) return { act: () => putDown(hk) }; }
   // the order bubble comes first: it overlaps the counter and the tables behind it
   for (const c of S.customers) {
     if (c.floor !== f || c.hidden || !c.order) continue; // a speech bubble sits in the same spot, so it counts too
@@ -4540,12 +4599,13 @@ function hitTest(x, y) {
     if (c.state === 'waitFood' && hitPerson(c, x, y, true)) return { act: () => actServe(c) };
     if (c.state === 'queue' && hitPerson(c, x, y)) return { act: actOrder };
   }
-  for (const k of S.cats) if (k.floor === f && Math.abs(x - k.x) < 32 && y < k.y + 8 && y > k.y - 46) return { act: () => actPet(k) };
+  for (const k of S.cats) { if (k.floor !== f) continue; const q = at(k, k.x, k.fun && k.fun.spot.ground ? Math.max(k.y, k.fun.spot.ground.y) : k.y); if (Math.abs(q.x - k.x) < 32 && q.y < k.y + 8 && q.y > k.y - 46) return { act: () => actPet(k) }; }
   for (const s of S.staff) if (s.floor === f && !s.hidden && hitPerson(s, x, y)) return { act: () => { toast(`${s.name}（${s.title}）體力 ${Math.round(s.stamina)}${s.task ? '・正在' + s.task.label : ''}`); if (!s.resting && !(s.chatting > 0)) walkChat(s); } };
+  y = zInv(vy); // from here on: fixed spots, written in floor units (the wall, the counter and the back line are drawn as is)
   if (LAYOUT.LINKS && f !== 1) { const h = tapStairs(f, x, y); if (h) return h; }
   // 1F: the elevator door stands behind the counter, so only its upper half (above the counter top) calls the elevator
   if (LAYOUT.LINKS && f === 1 && G.elev && LAYOUT.ELEV[1] && Math.abs(x - LAYOUT.ELEV[1].x) < 70 && y > 200 && y < 372) return { act: chooseElev };
-  for (const t of S.tables) if ((t.f || 1) === f && x > t.x - 76 && x < t.x + 46 && y > t.y - 60 && y < t.y + 12) {
+  for (const t of S.tables) if ((t.f || 1) === f) { const q = at(t); if (!(q.x > t.x - 76 && q.x < t.x + 46 && q.y > t.y - 60 && q.y < t.y + 12)) continue;
     if (t.cust && t.cust.state === 'waitFood') return { act: () => actServe(t.cust) };
     if (t.dirty) return { act: () => actClear(t) };
   }
@@ -4555,10 +4615,10 @@ function hitTest(x, y) {
     if (x > 300 && x < 430 && y > 360 && y < 500) return { act: chooseBake };
     if (x > 440 && x < 636 && y > 300 && y < 520) return { act: actOrder };
     if (x > 766 && x < 852 && y > 280 && y < 500) return { act: actRestroom };
-    if (S.stray && Math.abs(x - S.stray.x) < 36 && y < S.stray.y + 10 && y > S.stray.y - 60) return { act: actStray };
+    if (S.stray) { const q = at(S.stray); if (Math.abs(q.x - S.stray.x) < 36 && q.y < S.stray.y + 10 && q.y > S.stray.y - 60) return { act: actStray }; }
     if (G.at === 4) {
-      if (Math.abs(x - BOWL.x) < 40 && y > BOWL.y - 50 && y < BOWL.y + 20) return { act: actBowl };
-      if (Math.abs(x - LITTER.x) < 44 && y > LITTER.y - 50 && y < LITTER.y + 16) return { act: actLitter };
+      if (hitBowl(vx, vy)) return { act: actBowl };
+      if (hitLitter(vx, vy)) return { act: actLitter };
       if (x > 222 && x < 300 && y > 230 && y < 500) return { act: actEnterRoom };
     } else if (x < 300 && y > 160 && y < 500) return { act: actStairs };
   } else if (f === 3) {
@@ -4568,13 +4628,13 @@ function hitTest(x, y) {
     if (inB(ROOM.coffeeBox)) return { act: actCoffee };
     if (ROOM.sitBoxes.some(inB)) return { act: () => actSit(x) };
   } else if (f === 2) {
-    if (Math.abs(x - BOWL.x) < 40 && y > BOWL.y - 50 && y < BOWL.y + 20) return { act: actBowl };
-    if (Math.abs(x - LITTER.x) < 44 && y > LITTER.y - 50 && y < LITTER.y + 16) return { act: actLitter };
+    if (hitBowl(vx, vy)) return { act: actBowl };
+    if (hitLitter(vx, vy)) return { act: actLitter };
     if (x < 145 && y > 300) return { act: actStairs };
     if (x > 516 && x < 598 && y > 296 && y < 480) return { act: actEnterRoom };
     if (G.at === 2 && x > 1300 && y > 40 && y < 480) return { act: () => addTask('上 3F', [{ f: 4, x: ROOF_IN.x - 80, y: ROOF_IN.y, dur: 0 }]) };
   } else if (f === 4) {
-    for (let i = 0; i < PLOTS.length; i++) if (Math.abs(x - PLOTS[i].x) < 56 && y > PLOTS[i].y - 90 && y < PLOTS[i].y + 4) return { act: () => actPlot(i) };
+    for (let i = 0; i < PLOTS.length; i++) { const q = at(PLOTS[i]); if (Math.abs(q.x - PLOTS[i].x) < 56 && q.y > PLOTS[i].y - 90 && q.y < PLOTS[i].y + 4) return { act: () => actPlot(i) }; }
     if (x > 1340 && y > 300 && y < 490) return { act: () => addTask('下 2F', [{ f: 2, x: ROOF_DOOR2.x - 60, y: ROOF_DOOR2.y + 30, dur: 0 }]) };
   }
   if (y > FLOOR + 8) return { act: () => actWalk(x, y), weak: true };
