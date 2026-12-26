@@ -684,6 +684,7 @@ let EXPANSIONS = [
 ];
 let TABLE_CAPS = [5, 6, 8]; // how many tables fit before / after each expansion
 const maxTables = () => TABLE_CAPS[G.expand] || MAX_TABLES;
+const expName = E => (G.decor === 'eu' && E.eu) || E.name; // 貓咪室內樂園 in 歐洲風 names its expansions to match
 const expandFlow = () => G.expand ? EXPANSIONS[G.expand - 1].flow : 1;
 const expandCushions = () => EXPANSIONS.slice(0, G.expand).flatMap(e => e.cushions);
 const WC = { door: { x: 808, y: 498 }, inside: { x: 808, y: 486 } };
@@ -961,10 +962,10 @@ const LAYOUTS = {
        MAX_TABLES: 10, TABLE_CAPS: [6, 7, 8, 9, 10],
        // four expansions (the other shops have two); each opens more seats upstairs on 3F (5) or 4F (6)
        EXPANSIONS: [
-         { lv: 2, price: 200000, name: '3F 擺上屏風雅座', desc: '1F 多 1 張桌子的位置、3F 多 2 個坐墊、多 2 隻貓的位置，客人上門速度 ×1.15', cushions: [{ f: 5, x: 920, y: 586 }, { f: 5, x: 1040, y: 546 }], flow: 1.15 },
-         { lv: 3, price: 400000, name: '4F 鋪上龍鳳地毯', desc: '1F 再多 1 張桌子的位置、4F 多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.3', cushions: [{ f: 6, x: 500, y: 600 }, { f: 6, x: 1180, y: 556 }], flow: 1.3 },
-         { lv: 5, price: 700000, name: '掛滿宮燈、打通 3F 側廳', desc: '1F 再多 1 張桌子的位置、3F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.45', cushions: [{ f: 5, x: 1160, y: 586 }, { f: 5, x: 360, y: 586 }], flow: 1.45 },
-         { lv: 7, price: 1200000, name: '金色大殿：4F 貴賓席', desc: '1F 再多 1 張桌子的位置、4F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.6', cushions: [{ f: 6, x: 680, y: 520 }, { f: 6, x: 1000, y: 520 }], flow: 1.6 },
+         { lv: 2, price: 200000, name: '3F 擺上屏風雅座', eu: '3F 擺上絲絨沙龍雅座', desc: '1F 多 1 張桌子的位置、3F 多 2 個坐墊、多 2 隻貓的位置，客人上門速度 ×1.15', cushions: [{ f: 5, x: 920, y: 586 }, { f: 5, x: 1040, y: 546 }], flow: 1.15 },
+         { lv: 3, price: 400000, name: '4F 鋪上龍鳳地毯', eu: '4F 鋪上玫瑰花紋地毯', desc: '1F 再多 1 張桌子的位置、4F 多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.3', cushions: [{ f: 6, x: 500, y: 600 }, { f: 6, x: 1180, y: 556 }], flow: 1.3 },
+         { lv: 5, price: 700000, name: '掛滿宮燈、打通 3F 側廳', eu: '掛滿水晶吊燈、打通 3F 側廳', desc: '1F 再多 1 張桌子的位置、3F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.45', cushions: [{ f: 5, x: 1160, y: 586 }, { f: 5, x: 360, y: 586 }], flow: 1.45 },
+         { lv: 7, price: 1200000, name: '金色大殿：4F 貴賓席', eu: '金色宮廷大廳：4F 貴賓席', desc: '1F 再多 1 張桌子的位置、4F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.6', cushions: [{ f: 6, x: 680, y: 520 }, { f: 6, x: 1000, y: 520 }], flow: 1.6 },
        ],
        // loft guests sit on 2F, 3F and 4F
        CUSHION_POS: [{ x: 680, y: 546 }, { x: 790, y: 586 }, { x: 900, y: 546 }, { x: 1010, y: 586 },
@@ -4591,6 +4592,8 @@ function hitTest(x, y) {
   for (const k of S.cats) if (k.floor === f && Math.abs(x - k.x) < 32 && y < k.y + 8 && y > k.y - 46) return { act: () => actPet(k) };
   for (const s of S.staff) if (s.floor === f && !s.hidden && hitPerson(s, x, y)) return { act: () => { toast(`${s.name}（${s.title}）體力 ${Math.round(s.stamina)}${s.task ? '・正在' + s.task.label : ''}`); if (!s.resting && !(s.chatting > 0)) walkChat(s); } };
   if (LAYOUT.LINKS && f !== 1) { const h = tapStairs(f, x, y); if (h) return h; }
+  // 1F: the elevator door stands behind the counter, so only its upper half (above the counter top) calls the elevator
+  if (LAYOUT.LINKS && f === 1 && G.elev && LAYOUT.ELEV[1] && Math.abs(x - LAYOUT.ELEV[1].x) < 70 && y > 200 && y < 372) return { act: chooseElev };
   for (const t of S.tables) if ((t.f || 1) === f && x > t.x - 76 && x < t.x + 46 && y > t.y - 60 && y < t.y + 12) {
     if (t.cust && t.cust.state === 'waitFood') return { act: () => actServe(t.cust) };
     if (t.dirty) return { act: () => actClear(t) };
@@ -5231,7 +5234,7 @@ function renderPhone() {
       h += '<p class="kh">貓咪親密度</p>' + S.cats.map(k => { const v = bondOf(k), b = BOND[bondLv(k)], nb = BOND[bondLv(k) + 1];
         return `<div class="item"><div class="top"><span class="nm">${k.name}・${b.title}</span><b>♥ ${v}</b></div><div class="prog"><i style="width:${bondPct(v)}%"></i></div><div class="sub">${nb ? `親密度 ${nb.at} ${nb.act ? `解鎖「${nb.name}」` : `變成「${nb.title}」`}` : '已經是最高的親密度了'}</div></div>`; }).join('');
       h += '<p class="kh">擴大店面</p>' + EXPANSIONS.map((E, i) => { const done = G.expand > i, next = G.expand === i, locked = E.lv > lv;
-        return `<div class="item${locked && !done ? ' locked' : ''}"><div class="top"><span class="nm">${done ? '✓ ' : locked ? '🔒 ' : ''}第 ${i + 1} 次擴建：${E.name}</span><b>${yen(E.price)}</b></div><div class="sub">${E.desc}</div>
+        return `<div class="item${locked && !done ? ' locked' : ''}"><div class="top"><span class="nm">${done ? '✓ ' : locked ? '🔒 ' : ''}第 ${i + 1} 次擴建：${expName(E)}</span><b>${yen(E.price)}</b></div><div class="sub">${E.desc}</div>
           <div class="row" style="margin:0">${done ? '<button disabled>已完成</button>' : !next ? '<button disabled>先完成上一次擴建</button>' : locked ? `<button disabled>店鋪 Lv.${E.lv} 才能擴建</button>` : G.cash < E.price ? '<button disabled>現金不夠</button>' : `<button class="primary" id="expandBtn" ${S.phase === 'settle' ? 'disabled' : ''}>開始擴建</button>`}</div></div>`; }).join('');
       if (G.at === 3) h += `<p class="kh">電梯</p><div class="item"><div class="top"><span class="nm">${G.elev ? '✓ ' : ''}加裝電梯</span><b>${yen(ELEV_PRICE)}</b></div><div class="sub">1F 到 5F 都停，員工和店長都能搭（上 5F 休息、去 3F 4F 帶貓陪客都快很多）。走到電梯門口按「搭電梯」選樓層。</div>
           <div class="row" style="margin:0">${G.elev ? '<button disabled>已經裝好了</button>' : G.cash < ELEV_PRICE ? `<button disabled>現金不夠（還差 ${yen(ELEV_PRICE - G.cash)}）</button>` : `<button class="primary" id="elevBtn" ${S.phase === 'settle' ? 'disabled' : ''}>加裝電梯</button>`}</div></div>`;
@@ -5539,7 +5542,7 @@ function doExpand() {
   if (!E || E.lv > shopLv() || G.cash < E.price || S.phase === 'settle') return;
   G.cash -= E.price; S.today.spent += E.price; G.expand++; sfx('build');
   S.cushions.push(...E.cushions.map(p => ({ ...p, cust: null })));
-  toast(`擴建完成：${E.name}！`); say(S.mgr, '店變大了，好開心！'); gainExp(15); saveProgress();
+  toast(`擴建完成：${expName(E)}！`); say(S.mgr, '店變大了，好開心！'); gainExp(15); saveProgress();
 }
 function buyElev() {
   if (G.at !== 3 || G.elev || G.cash < ELEV_PRICE || S.phase === 'settle') return;
