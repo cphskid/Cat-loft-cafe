@@ -894,6 +894,52 @@ function tintImage(im, t) {
   }
   x.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
 }
+// 佈置 → 地板顏色 (Chuck 2026-12-26): each floor of each shop can repaint its wooden floor, saved as G.floors[f].
+// Only the painted floor below the wall line is recoloured, and only wood-coloured pixels, so rugs, stone and the wall stay.
+const FLOOR_COLS = {
+  oak:    { name: '淺橡木', rgb: [226, 200, 160], k: 1.05 },
+  walnut: { name: '深胡桃', rgb: [132, 84, 54],   k: .85 },
+  grey:   { name: '灰洗木', rgb: [198, 190, 180], k: 1 },
+  white:  { name: '白木',   rgb: [238, 230, 216], k: 1.05 },
+  sakura: { name: '櫻花粉', rgb: [238, 188, 178], k: 1 },
+  mint:   { name: '薄荷綠', rgb: [176, 206, 182], k: 1 },
+};
+const FLOOR_PRICE = 300;
+const FLOOR_ART = {};
+function floorTint(im, worldH, col) {
+  const C = FLOOR_COLS[col]; if (!C) return im;
+  const c = document.createElement('canvas'), w = c.width = im.naturalWidth || im.width, h = c.height = im.naturalHeight || im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  try {
+    const y0 = Math.round(FLOOR / worldH * h), d = x.getImageData(0, y0, w, h - y0), p = d.data, n = p.length / 4;
+    const HU = new Float32Array(n).fill(-1), SA = new Float32Array(n), L = new Float32Array(n), hist = new Float32Array(72);
+    for (let i = 0, j = 0; j < n; i += 4, j++) {
+      const r = p[i], g2 = p[i + 1], b = p[i + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), dd = mx - mn;
+      L[j] = (r * .3 + g2 * .59 + b * .11) / 255;
+      if (!mx || dd < 8) continue;
+      let hu = mx === r ? ((g2 - b) / dd + 6) % 6 : mx === g2 ? (b - r) / dd + 2 : (r - g2) / dd + 4; hu *= 60;
+      HU[j] = hu; SA[j] = dd / mx; if (SA[j] > .15) hist[Math.floor(hu / 5) % 72]++;
+    }
+    // the floor is whatever wood colour covers the most of it; rugs and stone in other colours are left alone
+    let top = 0; for (let k = 0; k < 72; k++) { const v = hist[k] + .5 * (hist[(k + 71) % 72] + hist[(k + 1) % 72]); if (v > top) { top = v; var mode = k * 5 + 2.5; } }
+    const mk = new Float32Array(n); let sum = 0, cnt = 0;
+    for (let j = 0; j < n; j++) { if (HU[j] < 0) continue;
+      let dh = Math.abs(HU[j] - mode); dh = Math.min(dh, 360 - dh);
+      const m = clamp((SA[j] - .1) / .12, 0, 1) * clamp(1 - Math.max(0, dh - 10) / 10, 0, 1) * clamp(Math.floor(j / w) / 40, 0, 1);
+      mk[j] = m; if (m > .5) { sum += L[j]; cnt++; } }
+    const mean = cnt ? sum / cnt : .6, [tr, tg, tb] = C.rgb;
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const m = mk[j]; if (!m) continue;
+      const v = Math.min(1.25, (.35 + .65 * L[j] / mean) * C.k); // keeps the planks' light and shade, a little softened
+      p[i] += (Math.min(255, tr * v) - p[i]) * m; p[i + 1] += (Math.min(255, tg * v) - p[i + 1]) * m; p[i + 2] += (Math.min(255, tb * v) - p[i + 2]) * m; }
+    x.putImageData(d, 0, y0);
+  } catch { return im; }
+  return c;
+}
+// the background for floor f with its chosen floor colour (made once, then kept)
+function floorImg(f, im, worldH) {
+  const col = G && G.floors && G.floors[f]; if (!col || !FLOOR_COLS[col]) return im;
+  const k = (im.currentSrc || im.src) + ':' + col; return FLOOR_ART[k] || (FLOOR_ART[k] = floorTint(im, worldH, col));
+}
 const REAL_IMG = {};
 function realImg(d, pose) {
   const key = d.real + '_' + pose; let im = REAL_IMG[key];
@@ -1378,17 +1424,17 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
+           exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '' };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {} };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -4529,7 +4575,7 @@ function drawWorld() {
   const f = S.view;
   const bgi = art(bgName(f));
   const dbg = Z.on && art(deepBg(f));
-  if (dbg) { ctx.drawImage(dbg, 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(bgi, 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
+  if (dbg) { ctx.drawImage(floorImg(f, dbg, DEEP_H), 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(floorImg(f, bgi, H), 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
   drawWeather(f, true);
   if (f === 1) { if (G.at !== 3) drawMenuBoard(); drawOvenGlow(); drawRestroomState(); doorSign(); drawFurn1(); }
   if (f === LOFT_F()) { zAt(LITTER.x, LITTER.y, drawFurn2); zAt(BOWL.x, BOWL.y, drawBowl); zAt(LITTER.x, LITTER.y, drawLitter); }
@@ -5751,6 +5797,7 @@ function decodeSave(code) {
       sched: Object.fromEntries(Object.keys(s.sched || {}).filter(r => validKey(r) && s.sched[r]).map(r => [r, { shift: SHIFTS[s.sched[r].shift] ? s.sched[r].shift : 'all', brk: [0, ...BREAK_HOURS].includes(s.sched[r].brk) ? s.sched[r].brk : defSched(r).brk }])),
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
+      floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
       garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
