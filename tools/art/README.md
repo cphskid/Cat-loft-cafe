@@ -35,6 +35,7 @@ Staff in a European shop 3 wear `s3e<role>_0/1/2` (cook, server, cashier, feeder
 
 ## 明星客人（c28-c33）
 Six made-up celebrities (not real people), painted with the same prompt as `people2.py` guests, using c17's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like the other guests (stand 300 px tall, sit 204 px; the child actress c32 like c11, 225 / 187 px).
+
 ## 街坊秘密基地（Stage 2，s4*）
 `web/assets/s4bg1.webp` (2880x1200) repaints `s2bg1` with gen2.py into a one-floor alley shop (stairs -> alley doorway + staff-room back door, no loft, courtyard -> indoor cat corner), keeping the oven cabinet, menu board, restroom door and window in place, plus the style reference. The crew `s4<role>_0/1/2` were painted with gen2.py from `s2cook_0` on white plus the style reference (cream shirt + indigo denim apron), cut with cut.py (threshold 235) and scaled like `pack.py people`; the feeder's sitting pose was mirrored to face right.
 
