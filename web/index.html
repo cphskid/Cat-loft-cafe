@@ -5085,6 +5085,8 @@ function renderPhone() {
           <div class="row" style="margin:0">${done ? '<button disabled>已完成</button>' : !next ? '<button disabled>先完成上一次擴建</button>' : locked ? `<button disabled>店鋪 Lv.${E.lv} 才能擴建</button>` : G.cash < E.price ? '<button disabled>現金不夠</button>' : `<button class="primary" id="expandBtn" ${S.phase === 'settle' ? 'disabled' : ''}>開始擴建</button>`}</div></div>`; }).join('');
       if (G.at === 3) h += `<p class="kh">電梯</p><div class="item"><div class="top"><span class="nm">${G.elev ? '✓ ' : ''}加裝電梯</span><b>${yen(ELEV_PRICE)}</b></div><div class="sub">1F 到 5F 都停，員工和店長都能搭（上 5F 休息、去 3F 4F 帶貓陪客都快很多）。走到電梯門口按「搭電梯」選樓層。</div>
           <div class="row" style="margin:0">${G.elev ? '<button disabled>已經裝好了</button>' : G.cash < ELEV_PRICE ? `<button disabled>現金不夠（還差 ${yen(ELEV_PRICE - G.cash)}）</button>` : `<button class="primary" id="elevBtn" ${S.phase === 'settle' ? 'disabled' : ''}>加裝電梯</button>`}</div></div>`;
+      if (G.at === 3) h += `<p class="kh">裝潢風格</p><div class="item"><div class="sub">整間店的牆、地板、窗戶和燈，還有員工制服，會一起換。桌椅、貓咪和佈置都不變，隨時可以換回來，不用錢。</div>
+          <div class="row decorPick" style="margin:6px 0 0">${[['', '🏮 中國宮廷風'], ['eu', '🕯️ 歐洲宮廷風']].map(([d, n]) => `<button data-decor="${d}" class="${G.decor === d ? 'primary' : ''}" ${G.decor === d ? 'disabled' : ''}>${G.decor === d ? '✓ ' : ''}${n}</button>`).join('')}</div></div>`;
       for (let l = 2; l <= MAX_LV; l++) h += `<div class="item${l > lv ? ' locked' : ''}"><div class="top"><span class="nm">${l > lv ? '🔒' : '✓'} Lv.${l}</span><span class="sub">${l > lv ? `經驗 ${LV_EXP[l - 1]}` : '已解鎖'}</span></div><div class="sub">${unlockNames(l)}</div></div>`;
       h += `<div class="item"><div class="top"><span class="nm">開拓新土地</span><b>${yen(G.earned)} / ${yen(LAND_GOAL)}</b></div>
         <div class="prog"><i style="width:${clamp(G.earned / LAND_GOAL, 0, 1) * 100}%"></i></div>
@@ -5287,6 +5289,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-fcat]').forEach(b => b.onclick = () => { sfx('ui_click'); furnCat = b.dataset.fcat; renderPhone(); sc.scrollTop = 0; });
   q('#expandBtn') && (q('#expandBtn').onclick = () => { doExpand(); renderPhone(); });
   q('#elevBtn') && (q('#elevBtn').onclick = () => { buyElev(); renderPhone(); });
+  sc.querySelectorAll('[data-decor]').forEach(b => b.onclick = () => { setDecor(b.dataset.decor); renderPhone(); });
   sc.querySelectorAll('[data-call]').forEach(b => b.onclick = () => startCall(b.dataset.call));
   q('#hangUp') && (q('#hangUp').onclick = () => { CALL = null; renderPhone(); });
   sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { claimDaily(+b.dataset.claim); renderPhone(); });
@@ -6276,6 +6279,14 @@ async function begin(newG) {
   }
   opening = false;
   openShop(newG);
+}
+// 貓咪室內樂園 換裝潢（'' 中國宮廷風、'eu' 歐洲宮廷風）：背景和全部店員的制服一起換，隨時可以換、免費
+function setDecor(d) {
+  if (!G || G.at !== 3 || G.decor === d) return;
+  G.decor = d === 'eu' ? 'eu' : '';
+  S3BG().forEach(n => art(n));
+  if (S) for (const s of S.staff) { s.spr = slotSpr(s.role, s.slot, staffDef(s.role).spr); [0, 1, 2].forEach(i => art(s.spr + '_' + i)); }
+  sfx('coins'); toast(G.decor === 'eu' ? '換成歐洲宮廷風了！' : '換回中國宮廷風了！'); saveProgress();
 }
 function openShop(newG) { G = newG; S = null; applyLayout(G.at); startDay(); S.startG = snapshotG(G); started = true; $('titleOv').hidden = true; CAM.snap = true; renderTutorial(); setMusic(G.music); sfx('morning'); saveProgress(); if (window.MEOW) MEOW.onOpen(); setTimeout(acctNag, 3000); }
 function openSetup() {
