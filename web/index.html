@@ -33,7 +33,9 @@ body{background:radial-gradient(ellipse at 20% 0%,#FBF3E4 0,rgba(251,243,228,0) 
 .stat b{font-size:16px;color:var(--ink);font-weight:700}
 .stat.debt b{color:var(--bad)}
 canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
-#toasts{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:80%;z-index:3}
+#toasts{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(80%,calc(100% - 132px));z-index:3}
+#toasts .toast{background:rgba(74,52,38,.9);color:#fff;border-radius:14px;padding:6px 14px;font-size:14px;line-height:1.45;text-align:center;max-width:100%;box-shadow:0 4px 12px rgba(60,40,30,.25);animation:toastIn .25s ease-out}
+@keyframes toastIn{from{opacity:0;transform:translateY(-6px)}}
 .controls{display:flex;flex-wrap:wrap;gap:8px}
 button{font-family:var(--body);font-size:14px;border:1px solid var(--wood-l);background:var(--white);color:var(--wood-d);border-radius:10px;padding:8px 14px;cursor:pointer;position:relative}
 button:hover{background:#FBF4EA}
@@ -239,6 +241,7 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 .hudbar .caret{font-size:12px;color:var(--muted);transition:transform .15s}
 .hudbar[aria-expanded="true"] .caret{transform:rotate(180deg)}
 .hudmore{background:rgba(253,251,247,.95);box-shadow:0 4px 14px rgba(60,40,30,.2)}
+.hudtop .falert{margin-left:52px;max-width:calc(100% - 52px)}
 .falert{border-radius:16px;padding:4px 12px 4px 6px;font-size:13px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.95);border:2px solid var(--accent);display:flex;align-items:center;gap:6px;max-width:100%;text-align:left}
 .falert.stock{border-color:#B4561F;background:#FFF4E4}
 .falert.stock i{background:none;font-size:15px}
@@ -2198,7 +2201,7 @@ function seasonMorning() {
 }
 function winterCard(n = 0) {
   if (!S || S.phase === 'settle') return;
-  if (!$('chooseOv').hidden || !$('phoneOv').hidden || S.cook || S.reg || S.mini || S.out || !$('loadOv').hidden) { if (n < 40) setTimeout(() => winterCard(n + 1), 1500); return; }
+  if (!$('chooseOv').hidden || !$('phoneOv').hidden || S.cook || S.reg || S.mini || S.out || S.edit || !$('loadOv').hidden) { if (n < 40) setTimeout(() => winterCard(n + 1), 1500); return; }
   const food = DISHES.filter(d => MENU[d].sea === 'win' && dishHere(d));
   const card = $('chooseCard');
   card.innerHTML = `<h2>❄️ 冬天到了</h2><p class="muted">店裡換上冬天的燈光，窗外開始下雪了。冬季限定一直到 2 月底。</p>
@@ -5245,7 +5248,12 @@ addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; syncKeys
 // ====================== DOM UI ======================
 const $ = id => document.getElementById(id);
 function toast(msg) {
-  const box = $('toasts'); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; box.appendChild(d);
+  const box = $('toasts');
+  // start below the clock bar, the streak flame and any floor/stock alert, so a toast never covers them
+  // (and below the day-1 guide card while it shows)
+  const gb = $('game').getBoundingClientRect(), co = $('coach');
+  const low = [document.querySelector('.hudtop'), co && !co.hidden && co.offsetParent ? co : null].filter(Boolean).reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
+  box.style.top = Math.max(58, Math.round(low - gb.top + 8)) + 'px'; const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; box.appendChild(d);
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => d.remove(), 2600);
 }
@@ -5348,9 +5356,13 @@ function chooseBake() {
   card.innerHTML = `<h2>廚房</h2><p class="muted">現在有麵粉 ${G.stock.flour} 份、正餐食材 ${G.stock.food} 份、剉冰配料 ${G.stock.ice} 份${G.at === 2 ? `、庭院蔬果 ${G.stock.garden} 份` : ''}。一份材料做一份。${G.mgrName}店長會照食譜一步一步親手做，火候抓得完美會多做一份。</p>`;
   const row = document.createElement('div'); row.className = 'row'; row.style.flexDirection = 'column';
   const groups = [['food', '🍳 正餐（用正餐食材）'], ['flour', '🧁 甜點（用麵粉）'], ['ice', '🍧 冰品（用剉冰配料）'], ['garden', '🌱 庭院餐點（用頂樓種的庭院蔬果）']];
-  for (const [res, title] of groups) for (const d of DISHES.filter(d => dishHere(d) && RES(d) === res)) {
-    if (d === DISHES.find(d => dishHere(d) && RES(d) === res)) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
-    const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt';
+  // what you have material for comes first, and in each group what you can make before what is still locked
+  // (a new player with only flour used to scroll past six locked meals to find the cookies)
+  groups.sort((a, b) => (G.stock[a[0]] > 0 ? 0 : 1) - (G.stock[b[0]] > 0 ? 0 : 1));
+  const locked = d => MENU[d].lv > shopLv() ? 1 : 0;
+  for (const [res, title] of groups) for (const [i, d] of DISHES.filter(d => dishHere(d) && RES(d) === res).sort((a, b) => locked(a) - locked(b)).entries()) {
+    if (i === 0) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
+    const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt'; b.dataset.dish = d;
     const fresh = M.lv > S.lv0, unmade = G.made && !G.made[d];
     b.innerHTML = open ? `<span>做${M.name}${fresh || unmade ? ' 🆕' : ''}${M.sea ? ' ' + SEASONS[M.sea].icon : ''}</span><small>${M.sea ? SEASONS[M.sea].name.slice(0, 1) + '季限定・' : ''}${fresh ? '今天剛解鎖・明天開始客人才會點・' : unmade ? '還沒做過・做好一批後客人才會開始點・' : ''}一批 ${M.batch} 份・${COOK_STEPS[d].length} 個步驟・售價 ${yen(G.prices[d])}</small>`
                        : `<span>🔒 ${M.name}</span><small>店鋪 Lv.${M.lv} 解鎖</small>`;
@@ -5373,7 +5385,8 @@ function chooseElev() {
   const c = document.createElement('button'); c.textContent = '取消'; c.onclick = closeChoose; row.appendChild(c);
   card.appendChild(row); $('chooseOv').hidden = false; S.uiPause = true;
 }
-function closeChoose() { $('chooseOv').hidden = true; if (S) S.uiPause = false; }
+// a card that popped up over 佈置 or the phone must not start the clock again underneath them
+function closeChoose() { $('chooseOv').hidden = true; if (S) S.uiPause = !!S.edit || !$('phoneOv').hidden; }
 
 // ---- phone ----
 function outfitItem(o) {
@@ -6410,7 +6423,7 @@ function openReset(token) {
 const nagToday = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function nagged(kind) { return lsGet('catloft-nag-' + kind) === nagToday(); }
 function markNag(kind) { try { localStorage.setItem('catloft-nag-' + kind, nagToday()); } catch {} }
-const nagFree = () => started && S && $('chooseOv').hidden && $('phoneOv').hidden && $('settleOv').hidden && !S.cook && !S.reg && !S.mini && !S.out;
+const nagFree = () => started && S && $('chooseOv').hidden && $('phoneOv').hidden && $('settleOv').hidden && !S.cook && !S.reg && !S.mini && !S.out && !S.edit;
 async function acctNag() {
   if (!CLOUD.sb || CLOUD.db) return;
   await CLOUD.checked; if (sbSaving) await sbSaving;
