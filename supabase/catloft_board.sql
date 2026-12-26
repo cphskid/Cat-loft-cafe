@@ -86,3 +86,29 @@ $$;
 
 revoke all on function public.catloft_board_all() from public;
 grant execute on function public.catloft_board_all() to anon, authenticated;
+
+-- catloft_board_puzzle（2026-12-25）：小遊戲「拼拼圖」永久排名，依存檔裡拼好的總幅數 mg.pzd 排名（拼完一幅以上才上榜），
+-- lv = 現在的拼圖關卡（0 起算，mg.pz）。依賴 catloft_admin.sql 的 catloft_save_json。
+create or replace function public.catloft_board_puzzle()
+returns table (rank bigint, shop_name text, done integer, lv integer, is_me boolean)
+language sql
+stable
+security definer
+set search_path to 'public', 'pg_temp'
+as $$
+  with s as (
+    select s.user_id, s.shop_name, s.updated_at, public.catloft_save_json(s.code) -> 'mg' as mg
+    from public.catloft_saves s
+  ), r as (
+    select row_number() over (order by (s.mg ->> 'pzd')::int desc, s.updated_at) as rank,
+           coalesce(nullif(btrim(s.shop_name), ''), '貓咪咖啡廳') as shop_name,
+           (s.mg ->> 'pzd')::int as done, coalesce((s.mg ->> 'pz')::int, 0) as lv,
+           coalesce(s.user_id = auth.uid(), false) as is_me
+    from s
+    where jsonb_typeof(s.mg -> 'pzd') = 'number' and (s.mg ->> 'pzd')::int > 0
+  )
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
+$$;
+
+revoke all on function public.catloft_board_puzzle() from public;
+grant execute on function public.catloft_board_puzzle() to anon, authenticated;
