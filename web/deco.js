@@ -115,7 +115,7 @@
       [MGR_COUNTER, CASHIER_SPOT, SERVER_PICK, OVEN_SPOT, KGATE, KGATE_L].forEach(p => pt(p, 38, '櫃台和烤箱'));
       if (G.at !== 3) pt(WC.door, 40, '廁所門口');
       pt({ x: 30, y: 560 }, 60, '大門口');
-      if (G.at === 4) [BOWL, BOWL.staff, LITTER, LITTER.staff].forEach(p => pt(p, 34, '飯碗和貓砂'));
+      if (ONE()) [BOWL, BOWL.staff, LITTER, LITTER.staff].forEach(p => pt(p, 34, '飯碗和貓砂'));
     }
     if (f === 2) {
       if (!LAYOUT.LINKS) { pt(STAIRS[2], 70, '樓梯口'); pt({ x: 150, y: 560 }, 70, '樓梯口'); }
@@ -127,7 +127,7 @@
   }
   // the stairs painted into each floor's background (x ranges, negative = counted from the floor's right end):
   // nothing stands or hangs on the 1F staircase; on the upper floors nothing stands by the stairwell (wall hangings are fine)
-  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] }, 4: { 1: [[0, 205]] } }; // 4: the alley doorway
+  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] }, 4: { 1: [[0, 205]] } }; STAIR_ZONES[5] = STAIR_ZONES[6] = STAIR_ZONES[4]; // 4: the alley doorway
   function onStairs(it, b, f) {
     if (it.mode === 'hang' && f !== 1) return false;
     return ((STAIR_ZONES[G.at] || {})[f] || []).some(([a, z]) => { const x0 = a < 0 ? fw(f) + a : a, x1 = z <= 0 && a < 0 ? fw(f) + z : z; return b.x0 < x1 && b.x1 > x0; });
@@ -140,6 +140,7 @@
     3: { 1: [[296, 422], [460, 652], [763, 844]], 2: [[140, 270], [502, 594]] },
     4: { 1: [[222, 425], [765, 856]] }, // the staff-room back door and the oven cabinet, the restroom door
   };
+  PAINTED[5] = PAINTED[6] = PAINTED[4]; // 海邊小屋 and 山上茶屋 share the alley shop's floor plan
   function onPaint(it, b, f) {
     const z = it.mode === 'floor' ? [] : (PAINTED[G.at] || {})[f] || [];
     if (it.mode === 'hang' && LAYOUT.ELEV && LAYOUT.ELEV[f] && b.x0 < LAYOUT.ELEV[f].x + 64 && b.x1 > LAYOUT.ELEV[f].x - 64) return true;
@@ -299,6 +300,7 @@
     if (kind === 'snap') { try { localStorage.setItem('catloft-snap', snapOn() ? 'off' : 'on'); } catch {} toast(snapOn() ? '吸附開了：會自動對齊旁邊的傢俱' : '吸附關了：可以一點一點挪'); render(); return; }
     const it = sel();
     if (kind === 'done') return close();
+    if (kind === 'colors' && !it) { S.edit.colors = !S.edit.colors; S.edit.fl = false; sfx('ui_click'); render(); return; } // nothing picked: the floor's colour
     if (kind === 'up' || kind === 'down') { const fl = floorsHere().filter(f => f !== 4), i = fl.indexOf(S.view); const n = fl[i + (kind === 'up' ? 1 : -1)]; if (n) { S.view = n; S.edit.sel = null; CAM.snap = true; render(); } return; }
     if (!it) return;
     const r = G.place[it.key] = G.place[it.key] || {};
@@ -352,6 +354,19 @@
     saveProgress(); render();
   }
 
+  // 地板顏色: the floor you're looking at, original free, others FLOOR_PRICE each time
+  function paintFloor(col) {
+    const f = S.view; G.floors = G.floors || {};
+    if ((G.floors[f] || '') === col) return;
+    const price = col ? FLOOR_PRICE : 0;
+    if (G.cash < price) return toast(`錢不夠，換地板顏色要 ${yen(price)}`);
+    G.cash -= price; if (S.today) S.today.spent = (S.today.spent || 0) + price;
+    if (col) G.floors[f] = col; else delete G.floors[f];
+    sfx(col ? 'coins' : 'ui_click'); toast(col ? `${fname(f)} 地板換成${FLOOR_COLS[col].name}（${yen(price)}）` : `${fname(f)} 地板換回原色`);
+    $('cash').textContent = yen(G.cash); saveProgress(); render();
+  }
+  const chip = rgb => `<span class="dfloor" style="--c:rgb(${rgb.join(',')})"></span>`;
+
   // ---------- the bar at the bottom ----------
   const swatch = (it, col) => { const c = it.calls()[0], im = art(c.n); if (!im) return '';
     try { return (col ? tinted(c.n, im, col) : (() => { const k = document.createElement('canvas'); k.width = im.naturalWidth; k.height = im.naturalHeight; k.getContext('2d').drawImage(im, 0, 0); return k; })()).toDataURL(); } catch { return ''; } };
@@ -365,7 +380,7 @@
         <button class="dzoom" data-d="zoom">${far() ? '🔍 放大' : '🔍 看整層'}</button><button class="dzoom ${snapOn() ? 'on' : ''}" data-d="snap">🧲 吸附${snapOn() ? '開' : '關'}</button></div>
       ${away.length ? `<div class="daway"><small>收起來的</small>${away.map(o => `<button data-un="${o.key}">${o.name}</button>`).join('')}</div>` : ''}
       <div class="dbtns">
-        <button data-d="colors" ${it ? '' : 'disabled'} class="${S.edit.colors ? 'on' : ''}"><i>🎨</i>換顏色</button>
+        <button data-d="colors" class="${S.edit.colors ? 'on' : ''}"><i>🎨</i>${it ? '換顏色' : '地板顏色'}</button>
         <button data-d="flip" ${it && it.flip ? '' : 'disabled'}><i>↔️</i>翻轉</button>
         <button data-d="hide" ${it && !it.stay ? '' : 'disabled'}><i>📦</i>收起來</button>
         <button data-d="floor" ${it && carry(it) && decoFloors(it).length > 1 ? '' : 'disabled'} class="${S.edit.fl ? 'on' : ''}"><i>⇅</i>換樓層</button>
@@ -377,6 +392,11 @@
       pal.innerHTML = `<div class="dph"><b>${it.name}</b><small>搬到哪一層？會放在那層的空位，再拖到想放的地方</small></div><div class="dsw">` +
         decoFloors(it).map(f => `<button data-mf="${f}" ${f === it.f ? 'disabled' : ''} class="${f === it.f ? 'on' : ''}"><b style="font-size:18px">${fname(f)}</b>${f === it.f ? '現在這層' : '搬過去'}</button>`).join('') + '</div>';
       return; }
+    if (!it && S.edit.colors) { const cur = (G.floors || {})[S.view] || ''; pal.hidden = false;
+      pal.innerHTML = `<div class="dph"><b>${fname(S.view)} 地板</b><small>原色免費，換其他顏色每次 ${yen(FLOOR_PRICE)}・手上 ${yen(G.cash)}</small></div><div class="dsw">` +
+        [['', '原色', null], ...Object.entries(FLOOR_COLS).map(([k, c]) => [k, c.name, c.rgb])].map(([k, nm, rgb]) =>
+          `<button data-fcol="${k}" class="${cur === k ? 'on' : ''}">${chip(rgb || [196, 140, 88])}${nm}</button>`).join('') + '</div>';
+      return; }
     pal.hidden = !(it && S.edit.colors);
     if (!pal.hidden) pal.innerHTML = `<div class="dph"><b>${it.name}</b><small>原色免費，換其他顏色每次 ${yen(it.price)}・手上 ${yen(G.cash)}</small></div><div class="dsw">` +
       [['', '原色'], ...Object.entries(COLORS).map(([k, c]) => [k, c.name])].map(([k, nm]) =>
@@ -385,6 +405,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('#decoUi button'); if (!b || b.disabled) return;
     if (b.dataset.mf) { const it = sel(); if (it) carryTo(it, +b.dataset.mf); return; }
+    if (b.dataset.fcol !== undefined) return paintFloor(b.dataset.fcol);
     if (b.dataset.d) act(b.dataset.d); else if (b.dataset.un) unhide(b.dataset.un); else if (b.dataset.col !== undefined) paint(b.dataset.col);
   });
   // drawn over the scene while arranging: outlines, the red no-go spots and the piece being dragged
@@ -441,6 +462,7 @@
   #decoPal .dsw{display:flex;gap:6px;overflow-x:auto}
   #decoPal .dsw button{font:inherit;font-size:12px;font-weight:700;color:#4A3426;border:2px solid transparent;background:#F3E6D2;border-radius:12px;padding:4px 4px 5px;width:68px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
   #decoPal .dsw button.on{border-color:#D9773E;background:#FFF1E2}#decoPal .dsw img{height:44px;max-width:58px;object-fit:contain}
+  #decoPal .dfloor{width:52px;height:40px;border-radius:6px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 1px,transparent 1px 13px),linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,.08)),var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);margin:2px 0}
   @media (max-width:560px){#decoBar .dbtns button{min-width:52px;font-size:12px}#decoPal{bottom:calc(150px + env(safe-area-inset-bottom))}}`;
   document.head.appendChild(css);
   const ui = document.createElement('div'); ui.id = 'decoUi'; ui.hidden = true;
