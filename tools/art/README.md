@@ -72,7 +72,7 @@ The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `serv
 - `c60`–`c67`（小學生 3 位、明星 2 位、街頭畫家、愛貓人士 2 位）用 `people2.py` 的 `COMMON` prompt，大人用 c9、小孩用 c11 的三個姿勢（白底）當參考，cut.py（threshold 235）切開；大人跟 c9 一樣大（站 300 px、坐 244 px），小孩跟 c11 一樣（站 225 px、坐 187 px）。跪坐 `_3` 用 `seatpose.py`。
 - `ic_lab` / `ic_story` / `ic_read`（手機圖示）一張 gen2.py 圖，用 `ic_daily` / `ic_menu` / `ic_record` 當參考，cut.py 切開後縮成 144 px。
 - `acc_h_tophat`（紳士小禮帽，長篇任務《神秘的貓紳士》的獎勵）用 `acc_h_crown` / `acc_h_beret` / `acc_h_straw` 當參考畫一張，cut.py 切開後寬 130 px；戴在頭上的位置是 photo.js `FIT.tophat`。
-- 新菜（研發的 8 道、隱藏食譜 2 道）跟其他菜一樣是畫布畫的（index.html `drawRollcake` … `drawRamen`），不用圖檔。
+- 新菜（研發的 8 道、隱藏食譜 2 道）原本跟其他菜一樣是畫布畫的，現在有水彩圖（見下方餐點圖）（index.html `drawRollcake` … `drawRamen`），不用圖檔。
 
 ## 情人節活動（2027-02-01 ～ 02-20，web/val.js）
 - 草圖：`/mnt/project-files/previews/情人節活動/草圖/`（gen2.py，水彩，咖啡／白／粉紅）。女兒和 Chuck「全部都要」。
@@ -80,6 +80,12 @@ The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `serv
 - 飾品（`acc_clip_heart` `acc_clip_choc` `acc_cat_heart` `acc_cat_cbow` `acc_cat_lace` `acc_h_heart`）、傢俱（`fx_valsofa` `fx_valbed` `fx_valtree` `fx_valtable` `fx_valwall` `fx_valfount` `fx_valarch` `fx_valcase`，寬度約 2.2 倍 `DECOR[id].w`）、代幣 `tok_choc`、送禮用的 `choc_heart` / `fx_valgift`：直接從草圖切出來（傢俱那張是米色底，cut.py threshold -30）。項圈只留墜子，帶子由遊戲畫（`band`）。
 - `frame_val`（頭像框，中間白色 flood fill 成透明）和 `ic_val`（手機圖示）各畫一張，參考 `frame_cny` / `ic_sign`。
 - 巧巧沒有新圖：用賓士貓的圖加「棕白貓」毛色（COATS）。
+
+## 餐點圖（dish_*）
+`web/assets/dish_<id>.webp` (every dish in `DISH_DRAW`, plus the dishes of the 食譜研發 and 情人節 branches) were painted in four gen2.py sheets of up to 12 dishes on white (4 columns), with watercolor props (co_mug, co_tea, bowl, fx_dishcab, basket, co_paw) as the style reference. The dish list and descriptions are `tools/art/dishes/items.py`; `p0.txt` is the prompt of the first sheet (the others only swap the list). `dishcut.py sheet.png N rows prefix` cuts them in reading order, then each is scaled to 200 px on its longest side. `drawDish` fits the picture into the canvas drawing's spot (30×26 at scale 1, bottom 8 below y); the canvas drawing stays as the fallback. The Valentine chocolate parfait is `dish_chocparfait`, because the 食譜研發 strawberry sundae also uses the id `parfait`.
+
+## 廚具（ck_*）
+`ck_bowl` / `ck_pan` / `ck_oven` / `ck_whisk` / `ck_spoon` (the cooking minigame's mixing bowl, frying pan, toaster oven, whisk and wooden spoon) were painted in one 3x2 sheet on white with gemini-3-pro-image through the ElevenLabs image tool (the direct Gemini key had hit its spend cap), using `dish_cocoa` as the style reference. The pan came with a second handle, which was painted out by mirroring the pan's left rim. Cut with dishcut.py and kept at cut size. `drawCook` places the bowl/pan opening and the oven window where the old drawn shapes were; the canvas shapes stay as the fallback.
 
 ## 出去玩、貓咪卡冊、設定 圖示
 `ic_outing` / `ic_cards` / `ic_settings` (phone icons; until 2026-12-26 these three showed a plain letter) were painted together in one gen2.py 16:9 sheet using `ic_daily` / `ic_sign` / `ic_wallet` / `ic_game` on white as the style reference, cropped by their tiles (white corners flood-filled to transparent) and scaled to 144 px.
