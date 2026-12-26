@@ -63,3 +63,7 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
 ## 常客故事 紀念物（2026-12-26）
 `acc_cat_rbell`（小橘的舊鈴鐺）、`acc_cat_rtie`（小領帶）、`reg_book`（簽名小說）、`reg_wand`（手作逗貓棒）、`reg_draw`（小朋友的貓咪畫）: one gen2.py 16:9 sheet on white, with acc_cat_clover / acc_cat_bowtie / acc_bell / fx_couplet on white as the only reference (adding the style reference painted a whole room behind them), cut with cut.py (threshold 235). The two collar pendants were cropped below their string loops (the game draws the band) and scaled to 100 / 120 px tall; the three keepsakes to 200 px.
+
+
+## 實習生小晨（helper_0/1/2，2026-12-26）
+The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `server_0/1/2` on white plus the style reference ("new person, same uniform, short bob, sun hair clip, yellow name badge"), cut with cut.py (threshold 235) and scaled like `pack.py people` (stand 300 px tall, sit 228 px).
