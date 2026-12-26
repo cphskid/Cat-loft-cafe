@@ -19,7 +19,7 @@
     milk:   { 0: [91, 10, 14, 0], 1: [80, 9, 23, 0], 3: [74, 8, 15, 0] },
   };
   // 每個頭飾：[寬度＝兩耳距離的幾倍, 圖的下面幾成蓋在頭頂下, 往後移多少（兩耳距離的幾倍）]
-  const FIT = { hstraw: [1.25, .4, 0], hcrown: [1.05, .55, 0], hberet: [1, .45, 0], hribbon: [.7, .5, -.3], hberry: [1, .5, 0], hstar: [.5, .5, -.3], cnylion: [1.45, .6, 0], cnyhat: [1.1, .42, 0] };
+  const FIT = { hstraw: [1.25, .4, 0], hcrown: [1.05, .55, 0], hberet: [1, .45, 0], hribbon: [.7, .5, -.3], hberry: [1, .5, 0], hstar: [.5, .5, -.3], cnylion: [1.45, .6, 0], cnyhat: [1.1, .42, 0], valband: [1.05, .5, 0] };
   function headOn(id, k, ci, pose, x, y, f) {
     const C = CHARMS[id], im = C && art(C.img), a = (HEAD[k.def.base] || HEAD.orange)[pose], fit = FIT[id] || [1, .5, 0];
     if (!im || !a) return;

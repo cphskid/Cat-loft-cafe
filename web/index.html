@@ -480,6 +480,9 @@ const MENU = {
   shaveice: { name: '雪山貓貓剉冰', short: '剉冰', base: 55, batch: 5, bake: 3, lv: 2, res: 'ice' },
   // 過年活動限定（cny.js 的活動期間才賣）：藏著一隻小瓷貓的國王派
   kingpie:  { name: '招財貓國王派', short: '國王派', base: 70, batch: 4, bake: 5, lv: 1, cny: true },
+  // 情人節活動限定（val.js 的活動期間 2/1–2/20 才賣）
+  lavacake: { name: '愛心巧克力熔岩蛋糕', short: '熔岩蛋糕', base: 75, batch: 4, bake: 5, lv: 1, val: true },
+  cocoa:    { name: '貓掌棉花糖熱可可', short: '熱可可', base: 45, batch: 6, bake: 3, lv: 1, val: true },
   // main meals: cooked from 正餐食材 instead of flour
   omurice: { name: '貓臉蛋包飯',   short: '蛋包飯', base: 90,  batch: 3, bake: 5, lv: 1, meal: true },
   curry:   { name: '肉球咖哩飯',   short: '咖哩飯', base: 100, batch: 3, bake: 5, lv: 2, meal: true },
@@ -495,7 +498,7 @@ const MENU = {
 };
 const RES = d => MENU[d].res || (MENU[d].meal ? 'food' : 'flour');
 const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果', ice: '剉冰配料' };
-const dishHere = d => (!MENU[d].shop || MENU[d].shop === (G ? G.at : 1)) && (!MENU[d].cny || !!(window.CNY && CNY.on())); // sold in the shop you are in (event dishes only during the event)
+const dishHere = d => (!MENU[d].shop || MENU[d].shop === (G ? G.at : 1)) && (!MENU[d].cny || !!(window.CNY && CNY.on())) && (!MENU[d].val || !!(window.VAL && VAL.on())); // sold in the shop you are in (event dishes only during the event)
 const DISHES = Object.keys(MENU);
 // shop level: experience needed to reach Lv.2, Lv.3 ... (customers' stars, perfect bakes, petting cats, each closed day)
 // 2026-12-25 (Chuck: 目標一下子就達成了): Lv.4 and up take longer; Lv.2 and Lv.3 are where they were, so days 1-3 feel the same.
@@ -559,6 +562,16 @@ const DECOR = {
   catclock:  { name: '貓咪掛鐘',       cat: 'wall',  lv: 2, price: 150, w: 41, h: 72, mode: 'hang', f: 1,                desc: '貓咪臉的掛鐘，尾巴是鐘擺，純裝飾' },
   // 過年活動（cny.js）：用福氣幣換，不在商店賣
   couplet:   { name: '貓年春聯',       cat: 'wall',  lv: 1, price: 0, cny: 600,  w: 70, h: 95, mode: 'hang', f: 1, fx: 'star2', desc: '過年限定：「貓年納福・喵歲平安」一對春聯加一張福，客人比較容易給 5 星（效果小一點）' },
+  // 情人節活動（val.js）：用巧克力幣換，不在商店賣
+  valsofa:   { name: '愛心雙人沙發',   cat: 'seat',  lv: 1, price: 0, val: 1500, w: 89, h: 78, mode: 'floor', f: 2, chair: 0, seats: [[-20, 14], [22, 14]], desc: '情人節限定：粉紅色的愛心椅背，2F 多 2 個座位，情侶客人最愛' },
+  valbed:    { name: '愛心巧克力盒貓窩', cat: 'bed', lv: 1, price: 0, val: 1000, w: 56, h: 60, mode: 'floor', f: 2, fx: 'sleep50', perch: [.3, 0], desc: '情人節限定：打開的愛心巧克力禮盒，貓咪睡覺回復體力快 50%' },
+  valtree:   { name: '愛心貓跳台',     cat: 'tree',  lv: 1, price: 0, val: 1500, w: 75, h: 94, mode: 'wall', f: 2, fx: 'energy30', perch: [.86, -.05], desc: '情人節限定：咖啡色和粉紅色的愛心平台，貓咪醒著時體力消耗慢 30%' },
+  valtable:  { name: '松露巧克力圓桌', cat: 'etc',   lv: 1, price: 0, val: 800,  w: 60, h: 54, mode: 'floor', f: 1, fx: 'reorder', desc: '情人節限定：像一顆松露巧克力的小圓桌，客人吃完再加點的機會高一點' },
+  valwall:   { name: '告白心形牆',     cat: 'wall',  lv: 1, price: 0, val: 800,  w: 60, h: 52, mode: 'hang', f: 1, fx: 'star2', desc: '情人節限定：貼滿告白小紙條的愛心板，客人比較容易給 5 星（效果小一點）' },
+  valfount:  { name: '巧克力噴泉推車', cat: 'cab',   lv: 1, price: 0, val: 1200, w: 62, h: 85, mode: 'wall', f: 1, fx: 'reorder', desc: '情人節限定：咕嘟咕嘟冒著巧克力的噴泉，客人吃完再加點的機會高一點' },
+  valarch:   { name: '愛心氣球拱門',   cat: 'etc',   lv: 1, price: 0, val: 1000, w: 92, h: 89, mode: 'wall', f: 1, fx: 'star', desc: '情人節限定：粉紅和白色的愛心氣球拱門，客人比較容易給 5 星' },
+  valcase:   { name: '巧克力展示櫃',   cat: 'cab',   lv: 1, price: 0, val: 1200, w: 72, h: 82, mode: 'wall', f: 1, fx: 'pat', desc: '情人節限定：擺滿愛心巧克力的玻璃櫃，客人排隊和等餐的耐心 +10%' },
+  valgift:   { name: '好友送的巧克力', cat: 'etc',   lv: 1, price: 0, val: 0, gift: true, w: 34, h: 34, mode: 'wall', f: 1, desc: '情人節好友送你的愛心巧克力，擺在店裡當紀念' },
   nian:      { name: '年獸娃娃',       cat: 'etc',   lv: 1, price: 0, cny: 1200, w: 66, h: 79, mode: 'floor', f: 2, fx: 'play', perch: [.55, 0], desc: '過年限定：軟綿綿的紅色年獸布偶，一點都不可怕，貓咪醒著時更愛找客人玩' },
   catpaint:  { name: '睡貓水彩畫',     cat: 'wall',  lv: 3, price: 180, w: 51, h: 40, mode: 'hang', f: 1, fx: 'star2',  desc: '小小的睡貓畫，客人比較容易給 5 星（效果小一點）' },
 };
@@ -666,6 +679,13 @@ const CHARMS = {
   cnyknot: { cny: 600,  slot: 'cat', name: '中國結項圈', price: 0, lv: 1, img: 'acc_cat_knot', band: '#C8372D', ph: 30, desc: '過年限定：紅色項圈垂著一個小小的中國結和金色流蘇' },
   cnylantern: { cny: 600, slot: 'hair', name: '紅燈籠髮夾', price: 0, lv: 1, img: 'acc_clip_lantern', desc: '過年限定：一顆圓圓的小紅燈籠，下面有金色流蘇' },
   cnyscarf: { cny: 1000, slot: 'neck', name: '紅色招財圍巾', price: 0, lv: 1, img: 'acc_scarf_cny', desc: '過年限定：紅色圍巾印著金色的錢幣和梅花，繫在店長脖子上' },
+  // 情人節活動（val.js）：用巧克力幣換，不賣
+  valclip:  { val: 600,  slot: 'hair', name: '粉紅愛心髮夾', price: 0, lv: 1, img: 'acc_clip_heart', desc: '情人節限定：粉紅色的愛心髮夾' },
+  valchoc:  { val: 600,  slot: 'hair', name: '巧克力片髮夾', price: 0, lv: 1, img: 'acc_clip_choc', desc: '情人節限定：被咬了一口的巧克力片髮夾' },
+  valheart: { val: 800,  slot: 'cat', name: '粉紅愛心項圈', price: 0, lv: 1, img: 'acc_cat_heart', band: '#E9A3B5', ph: 18, desc: '情人節限定：粉紅項圈掛著一顆小愛心' },
+  valbow:   { val: 800,  slot: 'cat', name: '巧克力蝴蝶結', price: 0, lv: 1, img: 'acc_cat_cbow', band: '#6B4630', ph: 15, desc: '情人節限定：咖啡色的大蝴蝶結，像一盒巧克力' },
+  vallace:  { val: 1000, slot: 'cat', name: '白色蕾絲項圈', price: 0, lv: 1, img: 'acc_cat_lace', band: '#F6EEE6', ph: 16, desc: '情人節限定：白色蕾絲項圈垂著粉紅小愛心' },
+  valband:  { val: 1000, slot: 'chead', name: '愛心頭箍', price: 0, lv: 1, img: 'acc_h_heart', desc: '情人節限定：彈簧上有兩顆毛毛愛心，一走路就晃來晃去' },
   cnyhat:  { cny: 500,  slot: 'chead', name: '春聯小紅帽', price: 0, lv: 1, img: 'acc_h_cny', desc: '過年限定：圓圓的紅色瓜皮帽，前面貼著倒過來的「福」' },
   hstar:   { alb: 1, slot: 'chead', name: '小星星髮夾', price: 0, lv: 1, img: 'acc_h_star', desc: '寫真集限定：金色小星星配粉紅蝴蝶結。抓拍時刻集滿 12 張才拿得到' },
 };
@@ -676,7 +696,7 @@ const evEarned = E => (E && G.ev[E.key]) || 0;
 // 活動代幣 G.tok: one currency for every event (Chuck 2026-11-15: 聯名代幣 = 活動代幣), called 福氣幣 during the New Year event (cny.js).
 // Only earned by playing, never bought with ¥. add() also updates the day-start snapshot so the save code shows the same number.
 // 頭像框: the avatar is the manager's face in today's outfit; frames are kept for good once got (G.frames), G.frame = the one in use
-const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' } };
+const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' }, val: { name: '情人節頭像框', img: 'frame_val', how: '情人節活動領取' } };
 function avatarHtml(size = 72, frame = G && G.frame) {
   const F = FRAMES[frame], sp = (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
   return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm" src="assets/${F.img}.webp" alt="${F.name}">` : ''}</span>`;
@@ -692,8 +712,9 @@ const TOKEN = window.TOKEN = {
   get: () => (G && G.tok) || 0,
   add(n, why) { n = Math.round(n); if (!G || !n) return; G.tok = Math.max(0, (G.tok || 0) + n); if (S && S.startG) S.startG.tok = Math.max(0, (S.startG.tok || 0) + n); },
   spend(n) { if (TOKEN.get() < n) return false; TOKEN.add(-n, 'spend'); return true; },
-  name: () => window.CNY && CNY.on() ? '福氣幣' : '活動代幣',
+  name: () => window.CNY && CNY.on() ? '福氣幣' : window.VAL && VAL.on() ? '巧克力幣' : '活動代幣',
 };
+const VAL_SET = 40; // 情人節雙人套餐：情侶客人每人多付的錢（巧克力小點心 + 拍照用的愛心盤）
 const LV2_FANS = 5000; // Stage 2「街坊秘密基地」opens at this many fans (SHOP_DEFS[4].fans)
 
 // ---- 1F layout (mirrors the reference illustration: stairs left, shelf + oven, counter centre, loft railing above, window right)
@@ -844,6 +865,8 @@ for (const t of window.CATQ ? CATQ.TYPES : []) { const o = CAT_DEFS[t.base];
   CAT_DEFS[HONMEI(t.id)] = { ...o, orig: false, honmei: t.id, no: 0, size: 1, pers: t.p, pers2: t.q, rarity: 0, price: 0, lv: 1, name: t.cat, desc: `${t.name}的本命貓，${CATQ.persName(t)}` }; }
 // 過年貓「年年」(cny.js): comes to stay after praying on 7 days of the New Year event; a golden lucky-cat coat, never in the dex or for sale
 CAT_DEFS.cny_cat = { ...CAT_DEFS.orange, orig: false, cny: true, no: 0, coat: COATS.findIndex(c => c.name === '金色招財貓'), size: 1, pers: 0, rarity: 3, price: 0, lv: 1, name: '年年', body: '#F2C24E', desc: '過年祈福 7 天才會來的金色招財貓，會帶來好運' };
+// 情人節限定貓「巧巧」(val.js): comes to stay after signing in on 7 days of the Valentine event; a brown-and-white coat like milk and white chocolate
+CAT_DEFS.val_cat = { ...CAT_DEFS.tux, orig: false, val: true, no: 0, coat: COATS.findIndex(c => c.name === '棕白貓'), size: 1, pers: 0, rarity: 3, price: 0, lv: 1, name: '巧巧', body: '#9C6B45', desc: '情人節簽到 7 天才會來的巧克力色貓咪，最黏人了' };
 // 真實店貓 (realcat.js, supabase/catloft_realcats.sql): cats from real cat cafes, painted from the owner's photo.
 // Their details live in the save (G.real = { r<id>: {n name, p [personas], t intro, s shop, l link, b stand-in cat, m mine} }),
 // so they load before the cats list is read and keep working offline. Sprites come from Supabase storage (REAL_ART).
@@ -1274,6 +1297,10 @@ const OUTFITS = [
   { id: 'mo5', name: '聖誕毛衣', desc: '紅色雪花貓咪毛衣和綠圍巾', price: 70000, lv: 5, spr: 'mo5', scarf: true },
   { id: 'mo11', inv: 3, name: '暖陽好友咖啡師套裝', desc: '芥末黃針織外套、白襯衫、繡著太陽的亞麻圍裙和咖啡色裙子', descM: '芥末黃針織外套、白襯衫、繡著太陽的亞麻圍裙和卡其褲', price: 0, lv: 1, spr: 'mo11' },
   // 過年活動（cny.js）：用福氣幣換，或抽抽樂抽到，不賣
+  // 情人節活動（val.js）：用巧克力幣換，不賣
+  { id: 'mo13', val: 3000, name: '粉紅圍裙洋裝', nameM: '巧克力背心配粉紅領結', desc: '粉紅色泡泡袖洋裝，白色荷葉邊圍裙上有愛心口袋', descM: '咖啡色咖啡師背心、白襯衫和粉紅色小領結', price: 0, lv: 1, spr: 'mo13' },
+  { id: 'mo14', val: 2500, name: '巧克力背心', nameM: '愛心開襟毛衣', desc: '咖啡色背心配奶油色襯衫，別著粉紅愛心胸針', descM: '奶油色麻花開襟毛衣，點綴著小小的粉紅愛心', price: 0, lv: 1, spr: 'mo14' },
+  { id: 'mo15', val: 2500, name: '愛心毛衣配咖啡裙', nameM: '粉紅襯衫配愛心圍裙', desc: '奶油色毛衣織著一排粉紅愛心，配咖啡色長裙', descM: '粉紅色襯衫，咖啡色圍裙上印滿白色小愛心', price: 0, lv: 1, spr: 'mo15' },
   { id: 'mo12', cny: 3000, name: '紅色小旗袍', nameM: '紅色唐裝', desc: '紅色立領小旗袍，金色盤扣、梅花和貓掌印，配白色內搭褲', descM: '紅色立領唐裝，金色盤扣、梅花和貓掌印，配深藍長褲', price: 0, lv: 1, spr: 'mo12' },
   { id: 'mo10', ev: 'halloween', name: '萬聖節小魔女', nameM: '萬聖節小巫師', desc: '尖尖的魔女帽、紫色蝙蝠洋裝、小斗篷和橘黑條紋襪', descM: '尖尖的巫師帽、紫色蝙蝠外套和小斗篷', price: 36000, lv: 1, spr: 'mo10', hat: true },
 ];
@@ -1558,7 +1585,7 @@ function checkDaily() {
 }
 function claimDaily(i) {
   const q = S.daily[i]; if (!q || !q.done || q.got) return;
-  q.got = true; sfx('wallet'); G.cash += q.cash; gainExp(q.exp); const fu = window.CNY && CNY.on(); if (fu) CNY.quest(); toast(`領到 ${yen(q.cash)}，經驗 +${q.exp}${fu ? '，福氣幣 +100' : ''}`);
+  q.got = true; sfx('wallet'); G.cash += q.cash; gainExp(q.exp); const fu = (window.CNY && CNY.on()) || (window.VAL && VAL.on()); if (window.CNY && CNY.on()) CNY.quest(); else if (window.VAL) VAL.quest(); toast(`領到 ${yen(q.cash)}，經驗 +${q.exp}${fu ? `，${TOKEN.name()} +100` : ''}`);
   if (S.daily.every(q => q.got)) { G.cash += 100; toast('三個每日任務全部完成！額外獎勵 ¥100'); }
 }
 // ---- promotion (phone app 喵喵宣傳): each one once per day, boosts how often customers come today
@@ -1744,7 +1771,7 @@ const BADGES = [
   { id: 'change50', icon: '🧮', name: '心算高手',  desc: '正確找錢 50 次',              ok: () => G.stats.change >= 50 },
   { id: 'gamer60', icon: '🕹️', name: '接點心大師', desc: '小遊戲拿到 60 分',            ok: () => G.stats.best >= 60 },
   { id: 'dress3',  icon: '👗', name: '愛打扮的店長', desc: '衣櫃裡有 3 套衣服',         ok: () => G.wardrobe.length >= 3 },
-  { id: 'dressall', icon: '🎀', name: '時尚店長',  desc: '收集全部衣服',               ok: () => OUTFITS.every(o => o.ev || o.inv || o.cny || G.wardrobe.includes(o.id)) },
+  { id: 'dressall', icon: '🎀', name: '時尚店長',  desc: '收集全部衣服',               ok: () => OUTFITS.every(o => o.ev || o.inv || o.cny || o.val || G.wardrobe.includes(o.id)) },
   { id: 'shop2',   icon: '🏡', name: '第二家店',   desc: '開了第二家店「貓咪庭院」',    ok: () => G.owned.includes(2) },
   { id: 'shop3',   icon: '🏯', name: '第三家店',   desc: '開了第三家店「貓咪室內樂園」', ok: () => G.owned.includes(3) },
   { id: 'rehome',  icon: '💌', name: '幸福的新家', desc: '送養一隻貓到愛牠的新家',     ok: () => G.stats.rehome >= 1 },
@@ -2549,6 +2576,26 @@ function drawKingpie(x, y, s = 1) {
   poly([[x - 6 * s, y - 5 * s], [x - 6 * s, y - 11 * s], [x - 3 * s, y - 8 * s], [x, y - 12 * s], [x + 3 * s, y - 8 * s], [x + 6 * s, y - 11 * s], [x + 6 * s, y - 5 * s]], '#F2C14E', INK, 1);
   ell(x, y - 8.5 * s, 1.1 * s, 1.1 * s, '#C8372D');
 }
+function drawLavacake(x, y, s = 1) {
+  // a small chocolate cake on a white plate, molten chocolate running out of a cut, a pink heart on top and a dusting of sugar
+  ell(x, y + 5 * s, 14 * s, 4 * s, '#FFFFFF', INK, 1);
+  poly([[x - 9 * s, y + 4 * s], [x - 8 * s, y - 6 * s], [x + 8 * s, y - 6 * s], [x + 9 * s, y + 4 * s]], '#6B3F2A', INK, 1.1);
+  ell(x, y - 6 * s, 8 * s, 2.6 * s, '#7E4B33', INK, 1);
+  poly([[x + 3 * s, y - 1 * s], [x + 7 * s, y - 1 * s], [x + 12 * s, y + 5 * s], [x + 4 * s, y + 6 * s]], '#4A2618', null);
+  for (const [dx, dy] of [[-5, -6], [-1, -7], [4, -6], [-3, -5]]) ell(x + dx * s, y + dy * s, .7 * s, .5 * s, '#FFFFFF');
+  ell(x - 1.6 * s, y - 9 * s, 2 * s, 1.8 * s, '#E9839C', INK, .8); ell(x + 1.6 * s, y - 9 * s, 2 * s, 1.8 * s, '#E9839C', INK, .8);
+  poly([[x - 3.4 * s, y - 8.4 * s], [x + 3.4 * s, y - 8.4 * s], [x, y - 5 * s]], '#E9839C', null);
+}
+function drawCocoa(x, y, s = 1) {
+  // a cream mug of hot cocoa with a cat-paw marshmallow floating on top and a heart on the mug
+  poly([[x - 8 * s, y - 7 * s], [x + 8 * s, y - 7 * s], [x + 7 * s, y + 6 * s], [x - 7 * s, y + 6 * s]], '#F6EEE2', INK, 1.1);
+  ell(x + 10 * s, y - 1 * s, 3.4 * s, 4 * s, null, INK, 1.4);
+  ell(x, y - 7 * s, 8 * s, 2.4 * s, '#6B3F2A', INK, 1);
+  ell(x - 1 * s, y - 7.6 * s, 3 * s, 1.6 * s, '#FFFFFF', INK, .7);
+  for (const dx of [-3, -1, 1]) ell(x + dx * s, y - 9.4 * s, .9 * s, .8 * s, '#FFFFFF', INK, .5);
+  ell(x - 1.2 * s, y + .4 * s, 1.6 * s, 1.5 * s, '#E9839C'); ell(x + 1.2 * s, y + .4 * s, 1.6 * s, 1.5 * s, '#E9839C');
+  poly([[x - 2.7 * s, y + .8 * s], [x + 2.7 * s, y + .8 * s], [x, y + 3.6 * s]], '#E9839C', null);
+}
 function drawShaveice(x, y, s = 1) {
   // glass bowl with a snowy cat-head mound: mango ears, red beans, taro balls, condensed milk on top
   poly([[x - 11 * s, y - 1 * s], [x + 11 * s, y - 1 * s], [x + 6 * s, y + 6 * s], [x - 6 * s, y + 6 * s]], 'rgba(214,236,242,.95)', INK, 1);
@@ -2561,7 +2608,7 @@ function drawShaveice(x, y, s = 1) {
   ell(x + 2 * s, y + 1.2 * s, 1.8 * s, 1.6 * s, '#B99BD6');
   ell(x - 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK);
 }
-const DISH_DRAW = { kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
+const DISH_DRAW = { kingpie: drawKingpie, lavacake: drawLavacake, cocoa: drawCocoa, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -3558,6 +3605,12 @@ function spawnCustomer(special) {
   const rec = G.guests[c.look] || (G.guests[c.look] = { n: 0, d: G.day }); rec.n++; G.stats.guests++;
   if (rec.n === 1) later(2.5, () => toast(`📖 客人圖鑑新增：${gd.name}（${GUEST_R[gd.r].name}）`));
   S.customers.push(c); S.queue.push(c); sfx('door_bell', 1);
+  // 情人節（val.js）：有時候是一對情侶一起來，兩個人都點餐就是「情人節雙人套餐」
+  if (window.VAL && VAL.on() && !special && !c.rare && !S.coupleLock && S.queue.length < QUEUE.length && Math.random() < .18) {
+    S.coupleLock = true;
+    later(.6, () => { if (c.gone || S.phase !== 'open') { S.coupleLock = false; return; } const n = S.customers.length; spawnCustomer(); S.coupleLock = false; const p = S.customers[S.customers.length - 1];
+      if (S.customers.length > n && p !== c && !p.rare) { c.couple = p.id; p.couple = c.id; sayFor(c, '💕 我們一起來的'); later(1, () => { if (!p.gone) sayFor(p, '💕'); }); } });
+  }
   const hr = Math.floor(S.time / 60); S.today.hours[hr] = (S.today.hours[hr] || 0) + 1;
 }
 // most guests are regulars; rarer ones only show up once the shop is big enough, each SR/SSR at most once a day
@@ -3607,6 +3660,7 @@ function decideOrder(c) {
   const CO = collabNow();
   if (CO && !c.special && (o.dish || o.loft) && Math.random() < CO.rate) o.merch = true;
   if (window.ALLEY) ALLEY.order(c, o); // 街坊秘密基地: office workers order to go
+  if (c.couple && o.dish && !o.takeout && window.VAL && VAL.on()) { o.set = true; if (!o.say) o.say = '我們要情人節雙人套餐 💕'; }
   return o;
 }
 // returns true when the front customer was handled
@@ -3631,6 +3685,7 @@ function takeOrder(quiet, w) {
   if (o.treat && G.stock.treat > 0) { G.stock.treat--; paid += G.prices.treat; S.today.treat += G.prices.treat; S.today.treatN++; } else o.treat = false;
   if (o.beans && G.stock.beans > 0) { G.stock.beans--; paid += G.prices.beans; S.today.beans += G.prices.beans; S.today.beansN++; } else o.beans = false;
   if (o.merch && collabNow()) { const p = collabNow().sell; paid += p; S.today.merch += p; S.today.merchN++; } else o.merch = false;
+  if (o.set) { paid += VAL_SET; S.today.dessert += VAL_SET; S.today.setN = (S.today.setN || 0) + 1; }
   G.cash += paid; gainEarned(paid); floatText(1, 560, 300, '+' + yen(paid), '#6E9B4E'); if (paid > 0 && !(w && isMgr(w))) sfx('register', 1);
   if (w && isMgr(w) && paid > 0) openReg(c, o, paid);
   if (o.say) sayFor(c, o.say);
@@ -4095,6 +4150,8 @@ function drawMini() {
 // ====================== step-by-step baking (the manager's own hands) ======================
 // [kind, label, taps / hold seconds, icon]; 'time' steps are [kind, label, icon]
 const COOK_STEPS = {
+  lavacake: [['tap', '把巧克力和奶油放進碗裡', 3, '🍫'], ['hold', '隔水加熱慢慢融化', 1.4, '♨️'], ['tap', '打進雞蛋和砂糖', 3, '🥚'], ['tap', '倒進愛心模具', 3, '💗'], ['time', '外面熟、裡面還流心時按下', '🔥']],
+  cocoa:    [['tap', '把可可粉倒進杯子', 3, '🍫'], ['hold', '倒入熱牛奶攪拌', 1.2, '🥛'], ['tap', '放上貓掌棉花糖', 2, '🐾'], ['time', '棉花糖剛好軟軟的時候按下', '☕']],
   kingpie: [['tap', '鋪上第一層派皮', 2, '🥧'], ['tap', '抹上杏仁奶油餡', 3, '🥄'], ['tap', '偷偷藏進一隻小瓷貓', 1, '🐱'], ['tap', '蓋上第二層派皮', 2, '🥧'], ['tap', '刻出貓掌花紋', 4, '🐾'], ['time', '烤到金黃酥脆時按下', '🔥']],
   cookie:  [['tap', '倒入麵粉', 3, '🌾'], ['tap', '加入奶油和砂糖', 2, '🧈'], ['hold', '攪拌成麵團', 1.4, '🥄'], ['tap', '壓出貓掌形狀', 5, '🐾'], ['time', '烤到金黃色時按下', '🔥']],
   pudding: [['tap', '打蛋', 3, '🥚'], ['tap', '倒入牛奶和砂糖', 2, '🥛'], ['hold', '攪拌均勻', 1.4, '🥄'], ['tap', '倒進貓耳模具', 4, '🐾'], ['time', '蒸到剛好凝固時按下', '🔥'], ['tap', '淋上焦糖', 1, '🍯']],
@@ -5076,6 +5133,8 @@ function outfitItem(o) {
   if (o.ev && !own && locked) return '';
   if (o.cny && !own) return `<div class="item locked"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">🔒 ${outfitName(o)}</span><b>過年限定</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
     <div class="row" style="margin:0"><button disabled>過年「新年廟會」用福氣幣換</button></div></div></div></div>`;
+  if (o.val && !own) return `<div class="item locked"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">🔒 ${outfitName(o)}</span><b>情人節限定</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
+    <div class="row" style="margin:0"><button disabled>情人節活動用巧克力幣換</button></div></div></div></div>`;
   if (o.inv && !own) return `<div class="item locked"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">🔒 ${outfitName(o)}</span><b>限定</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
     <div class="row" style="margin:0"><button disabled>邀請 ${o.inv} 位朋友來玩就能拿到</button></div></div></div></div>`;
   return `<div class="item${locked && !own ? ' locked' : ''}"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">${wear ? '✓ ' : locked && !own ? '🔒 ' : ''}${outfitName(o)}</span><b>${own ? (wear ? '穿著中' : '已擁有') : yen(o.price)}</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
@@ -5099,6 +5158,7 @@ function charmItem(id, wear) {
 // 只是畫面上方會多一排同組的分頁。首頁圖示用該組第一個 App 的圖示和 data-app，所以教學的 [data-app="shop"] 也照舊。
 const PHONE_GROUPS = [ // [App 名稱, 裡面的分頁, 首頁小字, 首頁圖示（沒寫就用第一個分頁的）]
   ['新年廟會', ['cny']],
+  ['情人節', ['val']],
   ['喵信', ['news', 'report'], '公告・問題回報', 'mail'], ['商店', ['shop', 'closet'], '買東西・衣櫃'], ['掌上菜單', ['menu']], ['喵才獵人', ['hire']],
   ['出去玩', ['outing']], ['電話', ['phone']], ['喵喵家族', ['cats', 'realcat'], '貓咪・真實店貓'], ['喵IG', ['ig', 'photo'], '拍照・寫真館'],
   ['任務', ['daily', 'sign', 'badge'], '任務・簽到・徽章'], ['我的店', ['myshop', 'map', 'music'], '擴建・分店・音樂'], ['行銷', ['promo', 'collab'], '宣傳・聯名'], ['喵錢包', ['wallet', 'bank'], '借錢・銀行'],
@@ -5130,7 +5190,7 @@ function groupOf(id, titles) {
 }
 const APP_NAMES = { cards: '貓咪卡冊', phone: '電話', ig: '喵IG', music: '喵音樂', badge: '徽章', guests: '客人圖鑑', review: '喵評論', game: '小遊戲', photo: '喵喵寫真館', promo: '喵喵宣傳', rank: '排行榜', record: '我的紀錄', bank: '喵喵銀行', friend: '好友', collab: '聯名合作', map: '分店地圖' };
 const newApps = l => G.day >= APP_OPEN_DAY ? [] : Object.keys(APP_LV).filter(id => APP_LV[id] === l && (!PHONE_AVAIL || PHONE_AVAIL.includes(id))).map(id => APP_NAMES[id]);
-const appBadge = id => !!((id === 'cards' && window.CARDS && CARDS.can()) || (id === 'cny' && window.CNY && CNY.praysLeft()) || (id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
+const appBadge = id => !!((id === 'cards' && window.CARDS && CARDS.can()) || (id === 'cny' && window.CNY && CNY.praysLeft()) || (id === 'val' && window.VAL && VAL.badge()) || (id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
 // a one-time note for players who knew the old phone; new players (day 1) never see it
 const PHV_KEY = 'catloft-phone-v2';
 function phoneNewsCard() {
@@ -5159,6 +5219,7 @@ function renderPhone() {
     if (CLOUD.sb && !CLOUD.db && window.FRIENDS) apps.splice(apps.length - 2, 0, ['friend', '好友', FRIENDS.sub(), '#D98AA0', '友']);
     if (window.MEOW) apps.splice(apps.length - 2, 0, ['quiz', '喵型測驗', MEOW.sub(), '#E0A040', '喵']);
     if (window.REALCAT && REALCAT.open && CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['realcat', '我的真實店貓', REALCAT.sub(), '#6E9B4E', '🏠']);
+    if (window.VAL && VAL.on()) apps.unshift(['val', '情人節', VAL.sub(), '#D9839A', '💝']);
     if (window.CNY && CNY.on()) apps.unshift(['cny', '新年廟會', CNY.sub(), '#C8372D', '🧧']);
     if (window.CatFeedback && CLOUD.sb) apps.push(['report', '問題回報', FB.unread ? `${FB.unread} 則新回覆` : '壞掉了・想法', '#9A7FB0', '💬']);
     PHONE_AVAIL = apps.map(a => a[0]);
@@ -5167,7 +5228,7 @@ function renderPhone() {
         if (!open.length) return `<button class="app-ic lock" data-app="${a[0]}" data-lock="1"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()"><span class="lk">🔒</span></span><span>${g.name}</span><small>${appLockTag(a[0])}</small></button>`; // not reached yet: grey icon + the level it opens at
         return `<button class="app-ic" data-app="${a[0]}"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()">${hot ? '<span class="badge sm">!</span>' : ''}</span><span>${g.name}</span><small>${g.apps.length > 1 ? (hot && hot[2]) || g.sub : a[2]}</small></button>`; }).join('') + '</div>';
   } else {
-    const titles = { cards: '貓咪卡冊', report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館', cny: '新年廟會' };
+    const titles = { cards: '貓咪卡冊', report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館', cny: '新年廟會', val: '情人節巧克力屋' };
     const grp = groupOf(phoneApp, titles);
     h += `<div class="ahead"><button id="pBack">‹ 返回</button><h3>${grp ? grp.name : titles[phoneApp]}</h3><button id="pClose">關閉</button></div>` +
       (grp ? `<div class="gtabs">${grp.ids.map(id => id !== phoneApp && !appOpen(id) ? `<button class="lock" data-app="${id}" data-lock="1">🔒 ${titles[id] || id}<small>Lv.${appNeed(id)}</small></button>`
@@ -5199,7 +5260,7 @@ function renderPhone() {
       } else if (storeTab === 'furn') {
         // first pick a category, then the pieces in it (Chuck 2026-11-15: easier to find once there are many)
         const TH = { plant: 'plant', lamp: 'lamp', record: 'record', cushion: 'cushion', cattree: 'cattree', chalk: 'chalkboard', deodor: 'deodor', warmer: 'warmer', bed: 'petbed', sign: 'lightbox', books: 'bookshelf', bar: 'winbar', beanbag: 'beanbag', wallwalk: 'wallwalk', showcase: 'showcase', hammock: 'eggchair', mural: 'mural' };
-        const inCat = c => [...(c === 'table' ? ['table'] : []), ...Object.keys(FURN).filter(id => FURN_CAT_OF[id] === c), ...Object.keys(DECOR).filter(d => DECOR[d].cat === c && !DECOR[d].cny).map(d => 'd:' + d)];
+        const inCat = c => [...(c === 'table' ? ['table'] : []), ...Object.keys(FURN).filter(id => FURN_CAT_OF[id] === c), ...Object.keys(DECOR).filter(d => DECOR[d].cat === c && !DECOR[d].cny && DECOR[d].val == null).map(d => 'd:' + d)];
         const icon = { lamp: 'fx_lantern', tree: 'cattree', seat: 'fx_pawseat', table: 'table', cab: 'fx_dishcab', plant: 'fx_monstera', bed: 'fx_yarnbed', wall: 'fx_catclock', etc: 'deodor' };
         if (!furnCat || !FURN_CATS[furnCat]) {
           h += `<p class="muted">先選種類。新傢俱同一款最多買 ${DECO_MAX} 件，效果會疊加；買來的傢俱可以用左邊的「佈置」搬位置、換顏色。</p><div class="fcgrid">`;
@@ -5226,9 +5287,9 @@ function renderPhone() {
       } else if (storeTab === 'wear') {
         h += `<p class="muted">店長的衣服買了馬上換上；髮夾和貓咪衣飾之後在「衣櫃」可以隨時換。</p><p class="kh">店長衣服</p>`;
         for (const o of OUTFITS) if (o.price && !o.ev) h += outfitItem(o);
-        h += '<p class="kh">店長髮夾</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'hair') h += charmItem(id, false);
-        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'cat') h += charmItem(id, false);
-        h += '<p class="kh">貓咪頭飾</p><p class="muted">買一次，每隻貓都可以戴。到「喵喵寫真館」換裝、拍照。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].alb && !CHARMS[id].cny && CHARMS[id].slot === 'chead') h += charmItem(id, false);
+        h += '<p class="kh">店長髮夾</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && !CHARMS[id].val && CHARMS[id].slot === 'hair') h += charmItem(id, false);
+        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && !CHARMS[id].val && CHARMS[id].slot === 'cat') h += charmItem(id, false);
+        h += '<p class="kh">貓咪頭飾</p><p class="muted">買一次，每隻貓都可以戴。到「喵喵寫真館」換裝、拍照。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].alb && !CHARMS[id].cny && !CHARMS[id].val && CHARMS[id].slot === 'chead') h += charmItem(id, false);
       } else if (storeTab === 'event') {
         h += E ? `<div class="item"><div class="top"><span class="nm">${E.icon} ${E.name}活動</span><b>${yen(evEarned(E))}</b></div><div class="sub">${E.desc}<br>這個月的活動營收：${yen(evEarned(E))}</div></div>`
                : `<p class="muted">現在沒有活動。每個月會有不同的節日活動，下次是 ${EVENTS.map(e => `${e.month} 月${e.name}`).join('、')}。買過的飾品隨時可以戴。</p>`;
@@ -5471,6 +5532,8 @@ function renderPhone() {
       h += PHOTO.page();
     } else if (phoneApp === 'cny') {
       h += window.CNY ? CNY.page() : '';
+    } else if (phoneApp === 'val') {
+      h += window.VAL ? VAL.page() : '';
     } else if (phoneApp === 'cards') {
       h += CARDS.page();
     } else if (phoneApp === 'save') {
@@ -5489,6 +5552,7 @@ function renderPhone() {
   if (phoneApp === 'bank') BANK.bind(sc);
   if (phoneApp === 'photo') PHOTO.bind(sc);
   if (phoneApp === 'cny' && window.CNY) CNY.bind(sc);
+  if (phoneApp === 'val' && window.VAL) VAL.bind(sc);
   if (phoneApp === 'cards') CARDS.bind(sc);
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
@@ -5506,7 +5570,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy, false));
   sc.querySelectorAll('[data-sellveg]').forEach(b => b.onclick = () => sellVeg(+b.dataset.sellveg));
   sc.querySelectorAll('[data-charm]').forEach(b => b.onclick = () => { const id = b.dataset.charm, C = CHARMS[id], E = evNow();
-    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
+    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || C.val || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
     G.cash -= C.price; S.today.spent += C.price; G.acc.own.push(id); if (!catSlot(C.slot)) G.acc.mgr[C.slot] = id;
     sfx('delivery'); toast(!catSlot(C.slot) ? `${G.mgrName}店長戴上了「${C.name}」！` : `買了「${C.name}」，挑一隻貓幫牠戴上吧`); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { const f = b.dataset.frame; if (f && !(G.frames || []).includes(f)) return; G.frame = f; if (S.startG) S.startG.frame = f; saveProgress(); renderPhone(); });
@@ -5528,7 +5592,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { claimDaily(+b.dataset.claim); renderPhone(); });
   sc.querySelectorAll('[data-adopt]').forEach(b => b.onclick = () => { adoptCat(b.dataset.adopt); renderPhone(); });
   sc.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { G.outfit = b.dataset.wear; art(OUTFITS.find(o => o.id === G.outfit).spr + mgrSfx() + '_0'); say(S.mgr, '換好衣服了！'); saveProgress(); renderPhone(); });
-  sc.querySelectorAll('[data-outfit]').forEach(b => b.onclick = () => { const o = OUTFITS.find(o => o.id === b.dataset.outfit), E = evNow(); if (!o || o.inv || o.cny || G.wardrobe.includes(o.id) || (o.ev ? !E || E.id !== o.ev : o.lv > topLv()) || G.cash < o.price) return;
+  sc.querySelectorAll('[data-outfit]').forEach(b => b.onclick = () => { const o = OUTFITS.find(o => o.id === b.dataset.outfit), E = evNow(); if (!o || o.inv || o.cny || o.val || G.wardrobe.includes(o.id) || (o.ev ? !E || E.id !== o.ev : o.lv > topLv()) || G.cash < o.price) return;
     G.cash -= o.price; S.today.spent += o.price; G.wardrobe.push(o.id); G.outfit = o.id; for (let i = 0; i < 3; i++) art(`${o.spr}${mgrSfx()}_${i}`); toast(`買了「${outfitName(o)}」，${G.mgrName}店長換上新衣服了！`); say(S.mgr, '好看嗎？'); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { S.catTab = b.dataset.ctab; renderPhone(); });
   if (window.REALCAT && (phoneApp === 'cats' || phoneApp === 'realcat')) REALCAT.bind(sc);
@@ -5797,7 +5861,7 @@ function decodeSave(code) {
     // seconds actually played (counted from 2026-10-31; older saves start at 0)
     play: Math.max(0, num(o.play, 0)),
     // 活動代幣 (TOKEN) and the New Year event's progress (cny.js)
-    tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null,
+    tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null, val: window.VAL ? VAL.clean(o.val) : null,
     frames: Array.isArray(o.frames) ? [...new Set(o.frames.filter(f => FRAMES[f]))] : [], frame: FRAMES[o.frame] && Array.isArray(o.frames) && o.frames.includes(o.frame) ? o.frame : '',
     // 我的紀錄 / 喵喵銀行 (bank.js): real-world dates like 每日簽到; bpaid = badges whose cash reward was already taken
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
@@ -6425,8 +6489,9 @@ function closeDay() {
   const T = S.today;
   checkDaily();
   const dailyDone = S.daily.filter(q => q.done).length, unclaimed = S.daily.filter(q => q.done && !q.got);
-  for (const q of unclaimed) { q.got = true; G.cash += q.cash; gainExp(q.exp); if (window.CNY) CNY.quest(); }
-  const fuOn = window.CNY && CNY.on(), fuTok = fuOn ? CNY.settle(T) + unclaimed.length * 100 : 0;
+  for (const q of unclaimed) { q.got = true; G.cash += q.cash; gainExp(q.exp); if (window.CNY && CNY.on()) CNY.quest(); else if (window.VAL) VAL.quest(); }
+  const cnyOn = !!(window.CNY && CNY.on()), fuOn = cnyOn || !!(window.VAL && VAL.on()), fuTok = fuOn ? (cnyOn ? CNY.settle(T) : VAL.settle(T)) + unclaimed.length * 100 : 0;
+  const valNotes = window.VAL && VAL.on() ? VAL.notes(T) : 0; // 情人節：5 星客人在告白牆留言
   const revenue = T.dessert + T.loft + T.beans + T.treat + T.merch + (T.veg || 0);
   // 過年黃金週（除夕～初五）：今天的營收翻倍，多的一份直接發紅包（cny.js）
   const cnyDbl = window.CNY && CNY.on() && CNY.gold() && revenue > 0 ? revenue : 0; if (cnyDbl) G.cash += cnyDbl;
@@ -6490,7 +6555,9 @@ function closeDay() {
       ${repay ? `<tr><td>自動還款（營收 20%）</td><td>−${yen(repay)}</td></tr>` : ''}
       <tr><td>沒賣完的甜點報廢</td><td>${waste} 份${kept ? `（${kept} 份放進保溫櫃留到明天）` : ''}</td></tr>
       ${cnyDbl ? `<tr><td>🧧 過年黃金週：營收翻倍</td><td>+${yen(cnyDbl)}</td></tr>` : ''}
-      ${fuOn ? `<tr><td>🧧 福氣幣（5 星客人 ×5${unclaimed.length ? `、每日任務 ×${unclaimed.length}` : ''}）</td><td>+${fuTok}（共 ${TOKEN.get().toLocaleString()}）</td></tr>` : ''}
+      ${T.setN ? `<tr><td>💕 情侶雙人套餐 ×${T.setN}（已算進營收）</td><td>+${yen(T.setN * VAL_SET)}</td></tr>` : ''}
+      ${valNotes ? `<tr><td>💌 告白牆新留言</td><td>${valNotes} 張</td></tr>` : ''}
+      ${fuOn ? `<tr><td>${cnyOn ? '🧧' : '🍫'} ${TOKEN.name()}（5 星客人 ×5${unclaimed.length ? `、每日任務 ×${unclaimed.length}` : ''}）</td><td>+${fuTok}（共 ${TOKEN.get().toLocaleString()}）</td></tr>` : ''}
       <tr><td>今日平均評價</td><td>${avg ? avg.toFixed(1) + ' ★' : '—'}</td></tr>
       <tr><td>粉絲${fanLoss ? `（今天口碑不好，${fanLoss} 位粉絲退追）` : ''}</td><td>${T.fans >= 0 ? '+' : ''}${T.fans}（共 ${G.fans}）</td></tr>
       <tr><td>經驗（含打烊 +10）</td><td>+${T.exp}</td></tr>
@@ -6532,7 +6599,7 @@ function closeDay() {
 // Opening the shop waits on the painted sprites first, so a slow phone connection never shows the backup drawings.
 let opening = false;
 const LOAD_TIPS = ['小提示：摸摸貓咪，親密度會慢慢變高', '小提示：點客人頭上的餐點泡泡，就能直接送餐', '小提示：每天記得點亮左上角的火花', '小提示：晚上打烊前記得跟貓咪說晚安', '小提示：手機「商店」可以補食材和買傢俱'];
-function loadTip() { const el = $('loadTip'); if (!el) return; el.textContent = window.CNY && CNY.on() ? '🧧 新年廟會開張了！記得每天去祈福抽紅包' : LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]; }
+function loadTip() { const el = $('loadTip'); if (!el) return; el.textContent = window.CNY && CNY.on() ? '🧧 新年廟會開張了！記得每天去祈福抽紅包' : window.VAL && VAL.on() ? '💝 情人節巧克力屋開張了！做巧克力送給好友吧' : LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]; }
 async function begin(newG) {
   if (opening) return; opening = true;
   CLOUD.claim = !!newG._guest; delete newG._guest; // a guest game opened now: its first save moves it into the account's slot
@@ -6654,6 +6721,7 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="deco.js"></script>
 <script src="visit.js"></script>
 <script src="cny.js"></script>
+<script src="val.js"></script>
 <script src="minigames.js"></script>
 </body>
 </html>
