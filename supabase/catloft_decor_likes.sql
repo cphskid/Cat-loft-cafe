@@ -50,7 +50,7 @@ as $$
     left join (select owner, count(*) as n from public.catloft_likes group by owner) l on l.owner = s.user_id
     where s.earned > 0
   )
-  select * from r where r.rank <= 300 or r.is_me order by r.rank;
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
 $$;
 revoke all on function public.catloft_decor_board() from public;
 grant execute on function public.catloft_decor_board() to anon, authenticated;

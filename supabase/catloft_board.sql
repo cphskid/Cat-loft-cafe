@@ -48,7 +48,7 @@ as $$
     from public.catloft_board b
     where b.play_date = (now() at time zone 'Asia/Taipei')::date
   )
-  select * from r where r.rank <= 20 or r.is_me order by r.rank;
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
 $$;
 
 revoke all on function public.catloft_board_submit(integer, integer, integer, text) from public, anon;
@@ -81,7 +81,7 @@ as $$
     left join public.catloft_players p on p.user_id = s.user_id
     where s.earned > 0
   )
-  select * from r where r.rank <= 300 or r.is_me order by r.rank;
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
 $$;
 
 revoke all on function public.catloft_board_all() from public;
