@@ -50,3 +50,10 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `deepfloor.py` repaints each background's floor deeper (`<bg>d.webp`, world W×920, original wall pasted back above FLOOR). Prompts per background are in its CFG.
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
 - Both call `gen2.py`; the Gemini key comes from the environment only.
+
+## 情人節活動（2027-02-01 ～ 02-20，web/val.js）
+- 草圖：`/mnt/project-files/previews/情人節活動/草圖/`（gen2.py，水彩，咖啡／白／粉紅）。女兒和 Chuck「全部都要」。
+- `mo13` / `mo14` / `mo15`（女）和 `mo13m` / `mo14m` / `mo15m`（男）：outfits3.py 的同一段 prompt，參考圖是店長站／走／坐三張貼在白底上，cut.py（threshold 235），尺寸照 `pack.py people`（站 300 px 高、坐 228 px）。
+- 飾品（`acc_clip_heart` `acc_clip_choc` `acc_cat_heart` `acc_cat_cbow` `acc_cat_lace` `acc_h_heart`）、傢俱（`fx_valsofa` `fx_valbed` `fx_valtree` `fx_valtable` `fx_valwall` `fx_valfount` `fx_valarch` `fx_valcase`，寬度約 2.2 倍 `DECOR[id].w`）、代幣 `tok_choc`、送禮用的 `choc_heart` / `fx_valgift`：直接從草圖切出來（傢俱那張是米色底，cut.py threshold -30）。項圈只留墜子，帶子由遊戲畫（`band`）。
+- `frame_val`（頭像框，中間白色 flood fill 成透明）和 `ic_val`（手機圖示）各畫一張，參考 `frame_cny` / `ic_sign`。
+- 巧巧沒有新圖：用賓士貓的圖加「棕白貓」毛色（COATS）。
