@@ -53,3 +53,9 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 
 ## 更多一般客人（c34-c45，2026-12-26）
 So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.
+
+## 食譜研發、長篇任務、閱讀、更多人物（2026-12-26）
+- `c60`–`c67`（小學生 3 位、明星 2 位、街頭畫家、愛貓人士 2 位）用 `people2.py` 的 `COMMON` prompt，大人用 c9、小孩用 c11 的三個姿勢（白底）當參考，cut.py（threshold 235）切開；大人跟 c9 一樣大（站 300 px、坐 244 px），小孩跟 c11 一樣（站 225 px、坐 187 px）。跪坐 `_3` 用 `seatpose.py`。
+- `ic_lab` / `ic_story` / `ic_read`（手機圖示）一張 gen2.py 圖，用 `ic_daily` / `ic_menu` / `ic_record` 當參考，cut.py 切開後縮成 144 px。
+- `acc_h_tophat`（紳士小禮帽，長篇任務《神秘的貓紳士》的獎勵）用 `acc_h_crown` / `acc_h_beret` / `acc_h_straw` 當參考畫一張，cut.py 切開後寬 130 px；戴在頭上的位置是 photo.js `FIT.tophat`。
+- 新菜（研發的 8 道、隱藏食譜 2 道）跟其他菜一樣是畫布畫的（index.html `drawRollcake` … `drawRamen`），不用圖檔。
