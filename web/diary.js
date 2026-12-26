@@ -284,7 +284,7 @@
       L = `<div class="dyhead"><span>第 ${i + 1} 頁・${lvTitle(LV[i])}</span><span>${name}的小日記</span></div><div class="dyq">「${fill(q, id)}」</div><div class="dytxt">${fill(b, id)}</div>
         <div class="dysig">${catThumb(d, 52)}<span>— ${name}</span></div>`;
       R = `<div class="dypol">${catThumb(d, 130)}<div class="cap">${name}・${lvTitle(LV[i])}</div></div>` +
-        (bk ? `<div class="dymemo">${name}想起了來店裡以前的事……</div><div class="dygo">📖 這段回憶會寫進書櫃《${name}的過去》<br>第 ${bk.ch} 章「${esc(bk.title)}」<small>書櫃即將開放</small></div>` : '') +
+        (bk ? `<div class="dymemo">${name}想起了來店裡以前的事……</div><div class="dygo">📖 這段回憶會寫進書櫃《${name}的過去》<br>第 ${bk.ch} 章「${esc(bk.title)}」<small>打開手機「閱讀」就能看</small></div>` : '') +
         (first ? `<div class="dygain">♥ 第一次讀這頁：${name}親密度 +${READ_BOND}</div>` : '');
     } else {
       L = `<div class="dyhead"><span>第 ${i + 1} 頁・${lvTitle(LV[i])}</span><span>🔒</span></div><div class="dylock">這一頁還是空白的。<br>親密度到 ${LV[i].toLocaleString()}（${lvTitle(LV[i])}），<br>${name}就會寫下新的心事。</div>`;
@@ -342,5 +342,5 @@
   const btn = id => `<button data-diary="${id}">📔 小日記${unread(id) ? ' <b style="color:#D0605A">●</b>' : ''}</button>`;
 
   const icon = new Image(); icon.src = 'assets/diary_nb.webp';
-  window.DIARY = Object.assign(D, { LV, open, unread, anyUnread, night, memRow, levelUp, phone, bind, btn, icon, pages, opened });
+  window.DIARY = Object.assign(D, { LV, BOOKS, open, unread, anyUnread, night, memRow, levelUp, phone, bind, btn, icon, pages, opened });
 })();
