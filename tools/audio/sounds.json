@@ -4,6 +4,7 @@
     "jazz":    { "len": 90, "prompt": "Relaxed slow swing jazz trio for a cozy coffee shop, upright bass walking line, soft brushed drums, mellow jazz piano comping, around 96 bpm, loopable background music, instrumental, no vocals" },
     "marimba": { "len": 90, "prompt": "Playful bouncy marimba and glockenspiel tune for a cute cat cafe game, light pizzicato strings, cheerful and kid friendly, around 112 bpm, loopable background music, instrumental, no vocals" },
     "lofi":    { "len": 90, "prompt": "Lazy rainy day lo-fi hip hop, soft dusty electric piano chords, gentle vinyl crackle and quiet rain, laid back drums, around 70 bpm, cozy cafe afternoon, loopable, instrumental, no vocals" },
+    "winter":  { "len": 90, "prompt": "Cozy winter cat cafe music, gentle solo piano with soft sleigh bells and twinkling celesta, warm and snowy, peaceful and festive but quiet, slow tempo around 80 bpm, loopable background music, instrumental, no vocals" },
     "title":   { "len": 75, "prompt": "Warm heartwarming title theme for a hand-drawn watercolor cat cafe game, acoustic guitar, celesta, soft strings and light piano, gentle and inviting, morning sunshine feeling, instrumental, no vocals" },
     "minigame":{ "len": 60, "prompt": "Upbeat cute arcade mini game music, quick plucky ukulele and xylophone, light claps, playful and energetic but soft, kid friendly cat theme, around 130 bpm, loopable, instrumental, no vocals" }
   },
