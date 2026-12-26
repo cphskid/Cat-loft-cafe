@@ -249,7 +249,7 @@ as $$
     from public.catloft_board b
     where b.play_date = (now() at time zone 'Asia/Taipei')::date
   )
-  select * from r where r.rank <= 20 or r.is_me order by r.rank;
+  select * from r where r.rank <= 100 or r.is_me order by r.rank;
 $$;
 
 revoke all on function public.catloft_clean(text, integer), public.catloft_uid(text), public.catloft_are_friends(uuid, uuid), public.catloft_door_open(uuid, uuid) from public, anon, authenticated;
