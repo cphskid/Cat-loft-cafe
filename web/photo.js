@@ -360,5 +360,5 @@
   }
   const sub = () => { if (!G) return ''; const n = caught(); return n ? `寫真集 ${n}/${MOMENTS.length}` : '換裝・拍照'; };
 
-  window.PHOTO = { head, tick, draw, hit, praise, page, bind, sub, clean, MOMENTS, now: () => M };
+  window.PHOTO = { HEAD, head, tick, draw, hit, praise, page, bind, sub, clean, MOMENTS, now: () => M };
 })();

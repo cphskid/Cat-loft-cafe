@@ -2124,7 +2124,7 @@ function catPers(d) {
 }
 function makeCat(id, b) {
   const d = CAT_DEFS[id];
-  return { id, def: d, bed: b, P: catPers(d), size: BODIES[d.size] || BODIES[1], name: catNameOf(id), body: d.body, dark: d.dark, belly: d.belly, fluffy: !!d.fluffy, stripes: !!d.stripes, tux: !!d.tux, spots: d.spots, points: !!d.points,
+  return { id, def: d, bed: b, P: catPers(d), size: window.KITTY ? KITTY.size(id, d) : BODIES[d.size] || BODIES[1], name: catNameOf(id), body: d.body, dark: d.dark, belly: d.belly, fluffy: !!d.fluffy, stripes: !!d.stripes, tux: !!d.tux, spots: d.spots, points: !!d.points,
            floor: b.f, x: b.x, y: b.y, path: [], speed: 95, face: d.face,
            state: 'sleep', onBed: true, energy: 70, hunger: 25 + Math.random() * 15, t: 0, hold: false, hearts: 0 };
 }
@@ -2184,6 +2184,7 @@ function startDay(carry) {
   for (const s of S.staff) if (!onShift(s)) { s.away = true; s.hidden = true; }
   S.today.kept = dispTotal(); G.keep = {};
   seasonMorning();
+  if (window.KITTY) KITTY.morning(); // 小貓長大、新把戲、生日（grow.js）
   renderTasks(); updateButtons(); renderTutorial();
 }
 // each morning: winter music once a winter (players can switch back in 音樂), back to the usual music when winter is over,
@@ -3172,7 +3173,8 @@ function heart(x, y, s) {
 function drawCatAnim(k) {
   const a = k.anim, ox = k.x, oy = k.y, of = k.face, out = k.fluffy ? '#BFAE96' : INK;
   k._inAnim = true;
-  if (a.kind === 'rub') { k.x = ox + Math.sin(a.t * 5) * 18; k.face = Math.cos(a.t * 5) > 0 ? 1 : -1; drawCat(k); }
+  if (window.KITTY && KITTY.draw(k, a, ox, oy, of, out)) { /* 慶生、把戲（grow.js） */ }
+  else if (a.kind === 'rub') { k.x = ox + Math.sin(a.t * 5) * 18; k.face = Math.cos(a.t * 5) > 0 ? 1 : -1; drawCat(k); }
   else if (a.kind === 'five') {
     drawCat(k); const up = Math.sin(a.t * 4) > 0, hx = ox + 19 * of;
     ell(hx + 9 * of, oy - (up ? 52 : 40), 5, 5, k.body, out, 1.1);
@@ -3239,7 +3241,7 @@ function drawCat(k) {
   const ci = catImg(k.def, pose);
   if (ci) sprite(ci, x, y + (pose === 2 ? 3 : 1), ci.naturalHeight * CATK * k.size.s, f < 0, ci.naturalWidth * CATK * k.size.sx);
   if (ci && pose !== 2 && !k.def.real && CHARMS[G.acc.cats[k.id]]) drawCatWorn(G.acc.cats[k.id], k, ci, pose, x, y + 1, f);
-  if (ci && pose !== 2 && !k.def.real && window.PHOTO) PHOTO.head(k, ci, pose, x, y + 1, f);
+  if (ci && pose !== 2 && !k.def.real && !(window.KITTY && KITTY.hat(k, ci, pose, x, y + 1, f)) && window.PHOTO) PHOTO.head(k, ci, pose, x, y + 1, f);
   if (pose === 2) {
     if (!ci) {
     g.beginPath(); g.moveTo(x - 18 * f, y - 6); g.quadraticCurveTo(x - 30 * f, y + 10, x - 36 * f, y + 30); // tail hanging off the shelf like the reference
@@ -3277,6 +3279,7 @@ function drawCat(k) {
     if (G.acc.cats[k.id] === 'bat') drawCharm('bat', hx - 6 * f, hy + 4, .7); // old canvas cat only
     if (k.state === 'eat') text('喀', hx + 14 * f, hy - 16, 11, '#8B776B');
     if (k.say) bubble(hx, hy - 34, k.say.text);
+    else if (window.KITTY && KITTY.tag(k, hx, hy - 52)) { /* 🎂 生日 */ }
     else if (window.DIARY && DIARY.unread(k.id)) drawDiaryTag(hx, hy - 38);
     else if (k.wantPet) {
       rrect(hx - 34, hy - 46, 68, 24, 10, '#FFF0F0', '#E07A7A', 1.4); text('摸摸我 ♡', hx, hy - 34, 12, '#C65445', 'center', FONT, 700);
@@ -3555,8 +3558,9 @@ function actPet(k) {
   if (k.anim && k.anim.kind === 'hug') { putDown(k); return; }
   if (k.hold || k.anim) return;
   if (S.phase === 'closing' && k.state === 'sleep') { goodnight(k); return; }
+  if (window.KITTY && KITTY.tap(k)) return; // 生日：點牠就是慶生（grow.js）
   if (window.DIARY && DIARY.unread(k.id)) { DIARY.open(k.id); return; }
-  if (k.state !== 'sleep' && bondLv(k) >= 1) chooseBond(k); else queueTask(petTask(k));
+  if (k.state !== 'sleep' && (bondLv(k) >= 1 || (window.KITTY && KITTY.hasMenu(k)))) chooseBond(k); else queueTask(petTask(k));
 }
 function chooseBond(k) {
   const card = $('chooseCard'), v = bondOf(k), lv = bondLv(k);
@@ -3571,6 +3575,7 @@ function chooseBond(k) {
     row.appendChild(bt);
   }
   const c = document.createElement('button'); c.textContent = '取消'; c.onclick = closeChoose; c.style.marginTop = '8px'; c.style.width = '100%';
+  if (window.KITTY && KITTY.hasMenu(k)) row.prepend(KITTY.rows(k));
   if (window.DIARY) { const db = document.createElement('button'); db.className = 'opt'; db.innerHTML = `<span>📔 看${k.name}的小日記</span><small>心事 ${DIARY.opened(k.id)}/${DIARY.LV.length} 頁，親密度越高寫越多</small>`; db.onclick = () => { closeChoose(); DIARY.open(k.id); }; row.prepend(db); }
   card.appendChild(row); card.appendChild(c); $('chooseOv').hidden = false; S.uiPause = true;
 }
@@ -5689,7 +5694,7 @@ function renderPhone() {
             const full = dutyList(id).length >= dutyCapOf(id);
             return `<button class="${full ? '' : 'primary'}" data-move="${c.id}:${id}" ${full ? 'disabled' : ''}>${full ? (nm || '上班') + '名額滿了' : nm ? `到${nm}上班` : '排上班'}</button>`; }).join('');
           h += `<div class="item"><div class="top"><span class="nm">${catThumb(d, 30)} ${catNameOf(c.id)}${d.honmei ? '<span style="font-size:11px;padding:1px 6px;border-radius:8px;color:#5D4037;background:#F5C16C;margin-left:4px">⭐ 本命貓</span>' : d.real ? REALTAG : rtag(d)}</span><b>♥ ${v}</b></div>
-            <div class="sub">${d.honmei || d.real ? '' : `No.${String(d.no).padStart(3, '0')}・`}${d.desc}${d.honmei ? '，親密度長得比較快' : ''}。來店第 ${days} 天（${catRank(days)}）・${BOND[bondLvV(v)].title}・${st}</div>
+            <div class="sub">${d.honmei || d.real ? '' : `No.${String(d.no).padStart(3, '0')}・`}${window.KITTY ? KITTY.desc(c.id, d) : d.desc}${d.honmei ? '，親密度長得比較快' : ''}。來店第 ${days} 天（${catRank(days)}）・${BOND[bondLvV(v)].title}・${st}</div>${window.KITTY ? KITTY.info(c.id) : ''}
             <div class="row" style="margin:0;flex-wrap:wrap">${window.DIARY ? DIARY.btn(c.id) : ''}<button data-rename="${c.id}">改名</button>${btns}${G.owned.includes(3) && !d.mine ? `<button data-rehome="${c.id}" ${S.phase === 'settle' ? 'disabled' : ''}>送養</button>` : ''}${d.real && d.link ? `<button data-rclink="${c.id}">看${d.shop} ↗</button>` : ''}</div></div>`;
         }
         if (G.letters?.length) h += `<p class="kh">💌 新家寄來的信</p>` + G.letters.slice().reverse().map(l => `<div class="item"><div class="top"><span class="nm">${catThumb(CAT_DEFS[l.id], 26)} ${l.nm}</span><span class="sub">第 ${l.d} 天送養</span></div><div class="sub">${l.fam}：「謝謝你們照顧${l.nm}，牠在新家過得很好！」</div></div>`).join('');
@@ -5697,7 +5702,7 @@ function renderPhone() {
       } else if (tab === 'real' && window.REALCAT && REALCAT.open) {
         h += REALCAT.tabHtml();
       } else if (tab === 'adopt') {
-        h += `<p class="muted">中途之家每天會送來 4 隻新的貓，明天會換一批。店鋪 Lv.2 開始會出現「少見」的貓，Lv.4「稀有」，Lv.6「傳說」。領養要付現金，不能賒帳。</p>`;
+        h += `<p class="muted">中途之家每天會送來 4 隻新的貓，明天會換一批。店鋪 Lv.2 開始會出現「少見」的貓，Lv.4「稀有」，Lv.6「傳說」。領養要付現金，不能賒帳。「還是小貓」的貓陪你 14 天會長成大貓，每隻貓都會過生日、學把戲。</p>`;
         const offers = (S.offers || []).filter(id => !G.cats.some(c => c.id === id)).concat(CAT_IDS.filter(id => CAT_DEFS[id].orig && !G.cats.some(c => c.id === id)));
         if (!offers.length) h += '<p class="muted">今天的貓都被領養了，明天再來看看吧！</p>';
         for (const id of offers) {
@@ -6096,7 +6101,8 @@ function decodeSave(code) {
     cats: (() => { const seen = new Set(), day = Math.max(1, Math.floor(num(o.day, 1)));
       const list = (Array.isArray(o.cats) ? o.cats : START_CATS.map(id => ({ id, since: 1 })))
         .filter(c => c && CAT_DEFS[c.id] && !seen.has(c.id) && seen.add(c.id))
-        .map(c => { const r = { id: c.id, since: clamp(Math.floor(num(c.since, 1)), 1, day), pets: Math.max(0, Math.floor(num(c.pets, 0))) }; const nm = cleanName(c.nm, '', 6); if (nm) r.nm = nm; return r; });
+        .map(c => { const r = { id: c.id, since: clamp(Math.floor(num(c.since, 1)), 1, day), pets: Math.max(0, Math.floor(num(c.pets, 0))) }; const nm = cleanName(c.nm, '', 6); if (nm) r.nm = nm;
+          if (c.gr) r.gr = 1; if (Number.isInteger(c.tk)) r.tk = clamp(c.tk, 0, 9); if (c.bd) r.bd = clamp(Math.floor(num(c.bd, 0)), 0, day); return r; });
       return list.length ? list : START_CATS.map(id => ({ id, since: 1, pets: 0 })); })(),
     landReady: !!o.landReady, mgrName: cleanName(o.mgrName, base.mgrName, 8), mgrSex: o.mgrSex === 'm' ? 'm' : 'f',
     music: MUSIC[o.music] && !MUSIC[o.music].hidden ? o.music : base.music, sfx: o.sfx !== false,
@@ -6729,6 +6735,7 @@ function memoriesHtml(day, T, gained, away = []) {
   const rare = Object.keys(S.rareToday).filter(id => !isStar(guestOf(id))).map(id => guestOf(id).name), star = Object.keys(S.rareToday).filter(id => isStar(guestOf(id)));
   if (star.length) items.push(['🌟', `明星來店裡了：${star.map(id => guestOf(id).name).join('、')}`]);
   if (rare.length) items.push(['✨', `遇到了稀有顧客：${rare.join('、')}`]);
+  if (window.KITTY) items.push(...KITTY.mem(T));
   if (T.fed) items.push(['🐟', `客人餵貓咪吃了 ${T.fed} 次肉泥`]);
   const nights = Object.keys(S.close?.night || {}).length;
   if (nights) items.push(['🌙', `你跟 ${nights} 隻貓咪說了晚安`]);
@@ -6974,6 +6981,7 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="cards.js"></script>
 <script src="realcat.js"></script>
 <script src="diary.js"></script>
+<script src="grow.js"></script>
 <script src="deco.js"></script>
 <script src="visit.js"></script>
 <script src="week.js"></script>
