@@ -50,3 +50,6 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `deepfloor.py` repaints each background's floor deeper (`<bg>d.webp`, world W×920, original wall pasted back above FLOOR). Prompts per background are in its CFG.
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
 - Both call `gen2.py`; the Gemini key comes from the environment only.
+
+## 更多一般客人（c34-c45，2026-12-26）
+So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.

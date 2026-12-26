@@ -268,6 +268,10 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 .game.joy-mini .joy span{display:none}.game.joy-mini .knob{width:36px;height:36px;margin:-18px 0 0 -18px}
 .game.act-mini .actbtn{width:46px;height:46px;font-size:12px;right:calc(4px + env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom));opacity:.65}
 .game.joy-off .joy,.game.act-off .actbtn{display:none}
+.wk-chips{display:flex;gap:4px;margin:8px 0 0}.wk-chips button{flex:1;padding:4px 2px;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center;border-color:var(--c)}.wk-chips button small{font-size:10px}.wk-chips button.on{background:var(--c);color:#fff;font-weight:700}
+.wk-me{display:flex;gap:10px;align-items:center;margin:8px 0 0;padding:8px 10px;border:2px solid var(--c);border-radius:12px;background:#FFFBF2}.wk-badge{font-size:38px;line-height:1}.wk-badge.big{font-size:64px}.wk-res{text-align:center}
+.wk-how{margin:6px 0;font-size:13px}.wk-how summary{cursor:pointer;color:var(--wood)}.wk-up{border-left:4px solid #6FAE5B}.wk-rk{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#EDE3D6;text-align:center;font-style:normal;font-size:12px;margin-right:6px}.wk-rk.t1{background:#E8B931;color:#fff}.wk-rk.t2{background:#A9B3BD;color:#fff}.wk-rk.t3{background:#C58A57;color:#fff}.seg.s5 button{font-size:12px;padding:6px 2px;white-space:nowrap}
+.wk-line{text-align:center;font-size:12px;color:#5E8F4C;margin:4px 0;border-top:1px dashed #6FAE5B;padding-top:3px}
 .seg{display:flex;gap:6px;margin:6px 0 0}.seg button{flex:1;padding:6px 4px;font-size:13px}.seg button.on{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:700}
 #phoneBtn .badge{background:var(--accent)}
 @media (max-height:460px){.joy{width:100px;height:100px}.actbtn{width:56px;height:56px;font-size:15px}.rbtns{gap:6px}.rb{width:42px;height:42px}.lbtns{top:calc(58px + env(safe-area-inset-top));flex-direction:row}.drawer{left:calc(10px + env(safe-area-inset-left));top:calc(108px + env(safe-area-inset-top));max-height:calc(100% - 118px);width:min(440px,55%)}}
@@ -336,6 +340,7 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
       <li><b>做甜點和正餐</b>：店長到廚房（樓梯旁的烤箱）選一道菜，會照食譜一步一步做。正餐用「正餐食材」，甜點用麵粉。點畫面（或按空白鍵）倒料、按住攪拌、看準綠色區按下抓火候，完美火候會多做一份。雇了阿杰的話，他會自己烤。</li>
       <li><b>店鋪等級</b>：客人的星星、完美火候、摸摸想撒嬌的貓、每天打烊都會加經驗，升級會解鎖新食譜和新傢俱。累計營收到 ¥100,000 可以開拓新土地，再花 ¥100,000 就能在手機「分店地圖」開第二家店「貓咪庭院」（三層樓、有庭院和屋頂菜園）。</li>
       <li><b>分店</b>：每天選一家店去上班，沒去的店由員工照常營業，營業額照算。貓咪可以在喵喵家族調到不同的店（暖陽貓閣最多 7 隻、貓咪庭院最多 15 隻、貓咪室內樂園最多 24 隻）。下雨天庭院座位會暫停。</li>
+      <li><b>季節</b>：跟著現實的月份換季。冬天（12–2 月）店裡換上冬天的燈光，窗外會下雪，背景音樂換成「冬日鈴鐺」，還有冬季限定的熱食（薑餅人、熱可可、湯圓、玉米濃湯、小火鍋），過了冬天就不賣了。</li>
       <li><b>貓咪室內樂園</b>：開了貓咪庭院之後，存到 ¥1,000,000 就能在「分店地圖」開第三家店。傳統皇宮風格的五層樓：1F 接待客人、2F 貓咪玩具館（在「商店」的「玩具」買玩具擺上去）、3F 和 4F 是接客區、5F 是員工休息區，累了的貓也會上去睡。在「我的店」可以加裝電梯，員工和店長都能搭。開張後喵喵家族多了「送養」，新家會寄感謝信來。</li>
       <li><b>街坊秘密基地（Stage 2）</b>：粉絲到 5,000 位，大家就會開始傳說小巷盡頭有一家秘密小店，在「分店地圖」花 ¥500,000 就能開。只有一層樓，吧檯、餐桌和貓咪角落都在同一層，後門進員工休息室；客人比較沒耐心，難度高一點。</li>
       <li><b>貓咪親密度</b>：店長每摸一次頭，那隻貓的親密度 +1（名字下面的愛心數字）。到 10、25、45、70、100 會解鎖蹭蹭腳、擊掌、翻肚子、抱抱、碰鼻子，點貓咪就能選。</li>
@@ -489,6 +494,12 @@ const MENU = {
   shaveice: { name: '雪山貓貓剉冰', short: '剉冰', base: 55, batch: 5, bake: 3, lv: 2, res: 'ice' },
   // 過年活動限定（cny.js 的活動期間才賣）：藏著一隻小瓷貓的國王派
   kingpie:  { name: '招財貓國王派', short: '國王派', base: 70, batch: 4, bake: 5, lv: 1, cny: true },
+  // 冬季限定（12–2 月才賣，sea: 'win'）：暖呼呼的熱食
+  ginger:   { name: '貓耳薑餅人',   short: '薑餅人', base: 35, batch: 6, bake: 3, lv: 1, sea: 'win' },
+  cocoa:    { name: '棉花糖熱可可', short: '熱可可', base: 45, batch: 5, bake: 3, lv: 1, sea: 'win' },
+  tangyuan: { name: '貓掌紅豆湯圓', short: '湯圓',   base: 50, batch: 5, bake: 4, lv: 2, sea: 'win' },
+  wsoup:    { name: '暖呼呼玉米濃湯', short: '玉米湯', base: 85, batch: 4, bake: 4, lv: 2, sea: 'win', meal: true },
+  hotpot:   { name: '貓咪小火鍋',   short: '小火鍋', base: 150, batch: 3, bake: 6, lv: 3, sea: 'win', meal: true },
   // main meals: cooked from 正餐食材 instead of flour
   omurice: { name: '貓臉蛋包飯',   short: '蛋包飯', base: 90,  batch: 3, bake: 5, lv: 1, meal: true },
   curry:   { name: '肉球咖哩飯',   short: '咖哩飯', base: 100, batch: 3, bake: 5, lv: 2, meal: true },
@@ -504,7 +515,16 @@ const MENU = {
 };
 const RES = d => MENU[d].res || (MENU[d].meal ? 'food' : 'flour');
 const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果', ice: '剉冰配料' };
-const dishHere = d => (!MENU[d].shop || MENU[d].shop === (G ? G.at : 1)) && (!MENU[d].cny || !!(window.CNY && CNY.on())); // sold in the shop you are in (event dishes only during the event)
+// ---- seasons (Chuck 2026-12-26): follow the real month, 春 3–5、夏 6–8、秋 9–11、冬 12–2. The light, the view out of the
+// windows and the music change by themselves; season dishes (sea) are only sold in their season. Only winter is built so far.
+// localStorage catloft-season = spr / sum / aut / win previews a season (for testing). SEA is read again every morning.
+const SEASONS = { spr: { name: '春天', icon: '🌸' }, sum: { name: '夏天', icon: '🍉' }, aut: { name: '秋天', icon: '🍁' }, win: { name: '冬天', icon: '❄️' } };
+const seasonOf = (t = new Date()) => { const m = t.getMonth() + 1; return m === 12 || m <= 2 ? 'win' : m <= 5 ? 'spr' : m <= 8 ? 'sum' : 'aut'; };
+const seasonNow = () => { try { const p = localStorage.getItem('catloft-season'); if (SEASONS[p]) return p; } catch {} return seasonOf(); };
+// which winter it is (Dec 2026 – Feb 2027 = '2026'), so the 「冬天到了」 note and the switch to winter music happen once a winter
+const winterKey = (t = new Date()) => String(t.getFullYear() - (t.getMonth() < 2 ? 1 : 0));
+let SEA = seasonNow();
+const dishHere = d => (!MENU[d].shop || MENU[d].shop === (G ? G.at : 1)) && (!MENU[d].cny || !!(window.CNY && CNY.on())) && (!MENU[d].sea || MENU[d].sea === SEA); // sold in the shop you are in (event and season dishes only in their time)
 const DISHES = Object.keys(MENU);
 // shop level: experience needed to reach Lv.2, Lv.3 ... (customers' stars, perfect bakes, petting cats, each closed day)
 // 2026-12-25 (Chuck: 目標一下子就達成了): Lv.4 and up take longer; Lv.2 and Lv.3 are where they were, so days 1-3 feel the same.
@@ -589,6 +609,7 @@ const MUSIC = {
   jazz:     { name: '爵士咖啡', desc: '慢搖擺的貝斯和鋼琴' },
   marimba:  { name: '貓咪木琴', desc: '蹦蹦跳跳的木琴' },
   lofi:     { name: '雨天 lo-fi', desc: '慵懶的和弦，適合下午' },
+  winter:   { name: '冬日鈴鐺', desc: '鋼琴和叮叮噹噹的雪橇鈴，冬季限定', sea: 'win' },
   title:    { name: '暖陽貓閣主題曲', hidden: true },
   minigame: { name: '喵喵接點心', hidden: true },
 };
@@ -903,6 +924,52 @@ function tintImage(im, t) {
   }
   x.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
 }
+// 佈置 → 地板顏色 (Chuck 2026-12-26): each floor of each shop can repaint its wooden floor, saved as G.floors[f].
+// Only the painted floor below the wall line is recoloured, and only wood-coloured pixels, so rugs, stone and the wall stay.
+const FLOOR_COLS = {
+  oak:    { name: '淺橡木', rgb: [226, 200, 160], k: 1.05 },
+  walnut: { name: '深胡桃', rgb: [132, 84, 54],   k: .85 },
+  grey:   { name: '灰洗木', rgb: [198, 190, 180], k: 1 },
+  white:  { name: '白木',   rgb: [238, 230, 216], k: 1.05 },
+  sakura: { name: '櫻花粉', rgb: [238, 188, 178], k: 1 },
+  mint:   { name: '薄荷綠', rgb: [176, 206, 182], k: 1 },
+};
+const FLOOR_PRICE = 300;
+const FLOOR_ART = {};
+function floorTint(im, worldH, col) {
+  const C = FLOOR_COLS[col]; if (!C) return im;
+  const c = document.createElement('canvas'), w = c.width = im.naturalWidth || im.width, h = c.height = im.naturalHeight || im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  try {
+    const y0 = Math.round(FLOOR / worldH * h), d = x.getImageData(0, y0, w, h - y0), p = d.data, n = p.length / 4;
+    const HU = new Float32Array(n).fill(-1), SA = new Float32Array(n), L = new Float32Array(n), hist = new Float32Array(72);
+    for (let i = 0, j = 0; j < n; i += 4, j++) {
+      const r = p[i], g2 = p[i + 1], b = p[i + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), dd = mx - mn;
+      L[j] = (r * .3 + g2 * .59 + b * .11) / 255;
+      if (!mx || dd < 8) continue;
+      let hu = mx === r ? ((g2 - b) / dd + 6) % 6 : mx === g2 ? (b - r) / dd + 2 : (r - g2) / dd + 4; hu *= 60;
+      HU[j] = hu; SA[j] = dd / mx; if (SA[j] > .15) hist[Math.floor(hu / 5) % 72]++;
+    }
+    // the floor is whatever wood colour covers the most of it; rugs and stone in other colours are left alone
+    let top = 0; for (let k = 0; k < 72; k++) { const v = hist[k] + .5 * (hist[(k + 71) % 72] + hist[(k + 1) % 72]); if (v > top) { top = v; var mode = k * 5 + 2.5; } }
+    const mk = new Float32Array(n); let sum = 0, cnt = 0;
+    for (let j = 0; j < n; j++) { if (HU[j] < 0) continue;
+      let dh = Math.abs(HU[j] - mode); dh = Math.min(dh, 360 - dh);
+      const m = clamp((SA[j] - .1) / .12, 0, 1) * clamp(1 - Math.max(0, dh - 10) / 10, 0, 1) * clamp(Math.floor(j / w) / 40, 0, 1);
+      mk[j] = m; if (m > .5) { sum += L[j]; cnt++; } }
+    const mean = cnt ? sum / cnt : .6, [tr, tg, tb] = C.rgb;
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const m = mk[j]; if (!m) continue;
+      const v = Math.min(1.25, (.35 + .65 * L[j] / mean) * C.k); // keeps the planks' light and shade, a little softened
+      p[i] += (Math.min(255, tr * v) - p[i]) * m; p[i + 1] += (Math.min(255, tg * v) - p[i + 1]) * m; p[i + 2] += (Math.min(255, tb * v) - p[i + 2]) * m; }
+    x.putImageData(d, 0, y0);
+  } catch { return im; }
+  return c;
+}
+// the background for floor f with its chosen floor colour (made once, then kept)
+function floorImg(f, im, worldH) {
+  const col = G && G.floors && G.floors[f]; if (!col || !FLOOR_COLS[col]) return im;
+  const k = (im.currentSrc || im.src) + ':' + col; return FLOOR_ART[k] || (FLOOR_ART[k] = floorTint(im, worldH, col));
+}
 const REAL_IMG = {};
 function realImg(d, pose) {
   const key = d.real + '_' + pose; let im = REAL_IMG[key];
@@ -1097,7 +1164,7 @@ function applyLayout(id) {
   WALLWALK = L.WALLWALK ? { ...L.WALLWALK } : { x: 82, y: 304 }; PROP.record = PROP.record || { x: 721, y: 480 }; PROP.bed = PROP.bed || { x: 206, y: 466 };
   for (const t of TOY_IDS) { TOYS[t].x = TOY_BASE[t].x; TOYS[t].y = TOY_BASE[t].y; TOYS[t].seat = { ...TOY_BASE[t].seat }; }
   tagPlaces(id); applyPlace();
-  if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...GUESTS2.map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
+  if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...LOCALS(2).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
   if (id === 3) for (const n of [...shopArt(3), ...TOY_IDS.map(t => TOYS[t].img)]) art(n);
   if (id === 4) for (const n of shopArt(4)) art(n);
   prerender();
@@ -1310,6 +1377,18 @@ const GUEST_DEX = [
   { id: 'c5', r: 0, name: '牛仔外套女孩', desc: '每次都拍一堆貓咪照片' },
   { id: 'c7', r: 0, name: '帽T少年', desc: '假裝很酷，其實一直偷摸貓' },
   { id: 'c8', r: 0, name: '優雅的阿姨', desc: '紫色上衣，總是點一杯拿鐵' },
+  { id: 'c34', r: 0, name: '加班的工程師', desc: '背著筆電來寫程式，卡關就去摸貓' },
+  { id: 'c35', r: 0, name: '下班的護理師', desc: '值完大夜班，來這裡讓貓咪療癒一下' },
+  { id: 'c36', r: 0, shop: 4, name: '看報紙的阿公', desc: '每天早上帶著報紙來，跟貓咪分享新聞' },
+  { id: 'c37', r: 0, name: '戴毛帽的女大生', desc: '在素描本上偷偷畫店裡的貓' },
+  { id: 'c38', r: 0, shop: 4, name: '外送員大哥', desc: '送完最後一單，進來喝杯咖啡再回家' },
+  { id: 'c39', r: 0, shop: 4, name: '健身教練', desc: '練完腿來吃甜點，說是獎勵自己' },
+  { id: 'c40', r: 0, shop: 4, name: '花襯衫大叔', desc: '笑聲很大，每隻貓都被他取了綽號' },
+  { id: 'c41', r: 0, name: '圍巾小姐', desc: '冬天最愛點熱飲，手捧著杯子暖手' },
+  { id: 'c42', r: 0, shop: 3, name: '揹寶寶的爸爸', desc: '寶寶睡著了，爸爸終於可以喝杯咖啡' },
+  { id: 'c43', r: 0, shop: 3, name: '打毛線的奶奶', desc: '一邊打毛線一邊看貓咪玩毛線球' },
+  { id: 'c44', r: 0, shop: 3, name: '戴漁夫帽的設計師', desc: '用平板畫貓咪，說要做成貼圖' },
+  { id: 'c45', r: 0, shop: 3, name: '瑜伽老師', desc: '上完課來放鬆，跟貓咪一起伸懶腰' },
   { id: 'c6', r: 1, name: '高中生 小晴', desc: '第一位客人，把這家店推薦給全班', special: true },
   { id: 'c9', r: 1, name: '攝影師小林', desc: '來拍貓咪寫真集，會幫店裡宣傳', say: '可以讓我拍幾張嗎？' },
   { id: 'c10', r: 1, name: '貓咪部落客', desc: '一邊吃一邊直播，粉絲很多', say: '大家好～今天來到一家貓咪咖啡廳！' },
@@ -1339,7 +1418,6 @@ const GUEST_DEX = [
   { id: 'c32', r: 4, name: '童星 糖糖', desc: '演過貓咪電影的小童星，帶著劇本來背台詞', say: '我演過貓咪電影喔！' },
   { id: 'c33', r: 4, name: '鋼琴家 白予安', desc: '世界巡迴演出的鋼琴家，回國第一站就來這裡', say: '店裡放的鋼琴曲…好熟悉' },
 ];
-const GUESTS2 = ['c21', 'c22', 'c23', 'c24']; // the regulars that only come to 貓咪庭院
 const GUEST_R = [
   { name: '普通', color: '#7E9A6C', lv: 1, chance: 0,   tip: 0,   fans: 0, exp: 0 },
   { name: '少見', color: '#5E8CB0', lv: 2, chance: .14, tip: 20,  fans: 1, exp: 2 },
@@ -1387,17 +1465,17 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
+           exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, sea: { w: '' },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'light'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors', 'light'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', light: null };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {}, light: null };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -2024,6 +2102,7 @@ function makeStaff(key, atDoor) {
 }
 function startDay(carry) {
   if (started) sfx('morning');
+  SEA = seasonNow();
   const wx = wxOf(G.day);
   S = { wx, rain: wx === 'rain',
     day: G.day, phase: 'prep', time: 420, view: 1, speed: S ? S.speed : 1, paused: false, uiPause: false,
@@ -2045,7 +2124,30 @@ function startDay(carry) {
   if (G.at === 2) strayArrives();
   for (const s of S.staff) if (!onShift(s)) { s.away = true; s.hidden = true; }
   S.today.kept = dispTotal(); G.keep = {};
+  seasonMorning();
   renderTasks(); updateButtons(); renderTutorial();
+}
+// each morning: winter music once a winter (players can switch back in 音樂), back to the usual music when winter is over,
+// and a 「冬天到了」 card the first morning of a winter (not on day 1, which has the tutorial)
+function seasonMorning() {
+  if (!G.sea) G.sea = { w: '' };
+  if (!musicOk(G.music)) { G.music = 'piano'; if (started) setMusic(G.music); }
+  if (SEA !== 'win' || G.sea.w === winterKey()) return;
+  G.sea.w = winterKey();
+  if (G.music !== 'off') { G.music = 'winter'; if (started) setMusic(G.music); }
+  if (G.day > 1 && !(window.VISIT && VISIT.active())) setTimeout(winterCard, 1200);
+}
+function winterCard(n = 0) {
+  if (!S || S.phase === 'settle') return;
+  if (!$('chooseOv').hidden || !$('phoneOv').hidden || S.cook || S.reg || S.mini || S.out || !$('loadOv').hidden) { if (n < 40) setTimeout(() => winterCard(n + 1), 1500); return; }
+  const food = DISHES.filter(d => MENU[d].sea === 'win' && dishHere(d));
+  const card = $('chooseCard');
+  card.innerHTML = `<h2>❄️ 冬天到了</h2><p class="muted">店裡換上冬天的燈光，窗外開始下雪了。冬季限定一直到 2 月底。</p>
+    <div class="item"><div class="top"><span class="nm">冬季限定熱食</span></div><div class="sub">${food.map(d => MENU[d].name + (MENU[d].lv > shopLv() ? `（Lv.${MENU[d].lv}）` : '')).join('、')}<br>到廚房做一批，客人就會開始點。</div></div>
+    <div class="item"><div class="top"><span class="nm">♪ 冬日鈴鐺</span></div><div class="sub">背景音樂換成冬天的曲子，想換回來可以到手機「音樂」。</div></div>`;
+  const b = document.createElement('button'); b.className = 'primary'; b.textContent = '好溫暖！'; b.onclick = closeChoose;
+  const row = document.createElement('div'); row.className = 'row'; row.appendChild(b); card.appendChild(row);
+  $('chooseOv').hidden = false; S.uiPause = true;
 }
 
 // ====================== drawing helpers (soft pencil + watercolour) ======================
@@ -2148,7 +2250,9 @@ function pawPrint(x, y, s, c) {
 const ART = {};
 const CORE_ART = []; // backgrounds, people and cats: the game waits for these before opening the shop (see artReady)
 const PEOPLE = ['mgr', 'mgrm', 'cook', 'server', 'cashier', 'feeder', 'sitter', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
-const GUESTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c8']; // c6 is 小晴 in her school uniform
+const GUESTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c8', 'c34', 'c35', 'c37', 'c41']; // c6 is 小晴 in her school uniform; c34+ load lazily
+// each later shop also has its own neighbourhood regulars (GUEST_DEX shop), who only come there (Chuck 2026-12-26: different areas unlock different guests)
+const LOCALS = at => GUEST_DEX.filter(x => x.r === 0 && x.shop === at).map(x => x.id);
 (function loadArt() {
   const names = ['bg1', 'bg2', 'bg3', 'counter', 'table', 'cushion', 'bowl', 'litter', 'basket', 'record', 'warmer', 'petbed', 'deodor', 'lightbox', 'plant', 'lamp', 'cattree', 'chalkboard', 'bookshelf', 'winbar', 'showcase', 'beanbag', 'eggchair', 'wallwalk', 'mural'];
   for (const id of PEOPLE) for (let i = 0; i < 3; i++) names.push(`${id}_${i}`);
@@ -2172,7 +2276,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -2570,7 +2674,47 @@ function drawShaveice(x, y, s = 1) {
   ell(x + 2 * s, y + 1.2 * s, 1.8 * s, 1.6 * s, '#B99BD6');
   ell(x - 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK);
 }
-const DISH_DRAW = { kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
+// 冬季限定
+function drawGinger(x, y, s = 1) {
+  // a gingerbread person with cat ears, white icing smile and buttons
+  ell(x, y - 9 * s, 5.5 * s, 5 * s, '#B9773F', INK, 1);
+  poly([[x - 5 * s, y - 12 * s], [x - 4.5 * s, y - 17 * s], [x - 1.5 * s, y - 13.5 * s]], '#B9773F', INK, 1); poly([[x + 1.5 * s, y - 13.5 * s], [x + 4.5 * s, y - 17 * s], [x + 5 * s, y - 12 * s]], '#B9773F', INK, 1);
+  poly([[x - 4 * s, y - 5 * s], [x - 11 * s, y - 3 * s], [x - 10 * s, y], [x - 4 * s, y - 1 * s], [x - 6 * s, y + 7 * s], [x - 2 * s, y + 8 * s], [x, y + 3 * s], [x + 2 * s, y + 8 * s], [x + 6 * s, y + 7 * s], [x + 4 * s, y - 1 * s], [x + 10 * s, y], [x + 11 * s, y - 3 * s], [x + 4 * s, y - 5 * s]], '#B9773F', INK, 1);
+  ell(x - 2 * s, y - 10 * s, .9 * s, .9 * s, INK); ell(x + 2 * s, y - 10 * s, .9 * s, .9 * s, INK);
+  line(x - 2 * s, y - 7 * s, x + 2 * s, y - 7 * s, '#FFFFFF', 1.1 * s);
+  ell(x, y - 2 * s, 1.1 * s, 1.1 * s, '#D84A4A'); ell(x, y + 1.5 * s, 1.1 * s, 1.1 * s, '#5AA05A');
+}
+function drawCocoa(x, y, s = 1) {
+  // a mug of hot cocoa with marshmallow cat heads and steam
+  rrect(x - 8 * s, y - 9 * s, 16 * s, 15 * s, 3 * s, '#F4EBDD', INK, 1.1);
+  g.strokeStyle = INK; g.lineWidth = 1.1; g.beginPath(); g.arc(x + 9 * s, y - 2 * s, 3.5 * s, -1.4, 1.4); g.stroke();
+  ell(x, y - 9 * s, 7.5 * s, 2.2 * s, '#7A4A30', null);
+  ell(x - 3 * s, y - 10 * s, 2.6 * s, 1.8 * s, '#FFFFFF', INK, .8); ell(x + 2.5 * s, y - 10.5 * s, 2.6 * s, 1.8 * s, '#FFE3EA', INK, .8);
+  line(x - 2 * s, y + 1 * s, x + 2 * s, y + 1 * s, '#D84A4A', 1.3 * s);
+  g.globalAlpha = .5; for (let i = 0; i < 2; i++) ell(x - 2 * s + i * 4 * s, y - 15 * s - i * 2 * s, 1.6 * s, 2.6 * s, '#FFFFFF'); g.globalAlpha = 1;
+}
+function drawTangyuan(x, y, s = 1) {
+  // a bowl of red-bean soup with white and pink sweet rice balls, one with a paw
+  ell(x, y + 1 * s, 12 * s, 7 * s, '#FFFFFF', INK, 1.1); ell(x, y - 1 * s, 10 * s, 4.5 * s, '#9A4A3E', null);
+  ell(x - 4 * s, y - 2 * s, 2.8 * s, 2.2 * s, '#FFFFFF', INK, .8); ell(x + 1.5 * s, y - 2.5 * s, 2.8 * s, 2.2 * s, '#F7C6D2', INK, .8); ell(x + 5.5 * s, y - .5 * s, 2.4 * s, 2 * s, '#FFFFFF', INK, .8);
+  ell(x - 4 * s, y - 2 * s, .7 * s, .6 * s, '#F09AAE');
+}
+function drawWsoup(x, y, s = 1) {
+  // corn soup with a cream paw, a few corn kernels and parsley
+  ell(x, y + 1 * s, 12 * s, 7 * s, '#FFFFFF', INK, 1.1); ell(x, y - 1 * s, 10 * s, 4.5 * s, '#F2CF5B', null);
+  pawPrint(x - 1 * s, y - 1 * s, .35 * s, '#FFF8E6');
+  for (const [dx, dy] of [[5, -3], [6.5, 0], [-6, 0.5]]) ell(x + dx * s, y + dy * s, 1.1 * s, .9 * s, '#E5A92A');
+  ell(x + 4 * s, y + 1 * s, 1.3 * s, .9 * s, '#7FA06C');
+}
+function drawHotpot(x, y, s = 1) {
+  // a little clay hotpot with tofu, a fish cake cat, greens and a mushroom, steaming
+  ell(x, y + 3 * s, 13 * s, 6 * s, '#7A5A48', INK, 1.1); ell(x, y - 1 * s, 13 * s, 5.5 * s, '#9B6E55', INK, 1.1); ell(x, y - 1.5 * s, 11 * s, 4 * s, '#E9A15A', null);
+  rect(x - 7 * s, y - 4 * s, 4 * s, 3 * s, '#FFF8EC', INK, .7); ell(x + 1 * s, y - 2 * s, 2.8 * s, 2 * s, '#FFFFFF', INK, .7); ell(x + 1 * s, y - 2 * s, 1 * s, .8 * s, '#F09AAE');
+  poly([[x + 4 * s, y - 1 * s], [x + 9 * s, y - 4 * s], [x + 8 * s, y - 1 * s]], '#6FA05A', INK, .7); ell(x - 2 * s, y, 1.8 * s, 1.2 * s, '#A57A55', INK, .6);
+  rect(x - 15 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8); rect(x + 12 * s, y - 2 * s, 3 * s, 2 * s, '#7A5A48', INK, .8);
+  g.globalAlpha = .45; for (let i = 0; i < 3; i++) ell(x - 5 * s + i * 5 * s, y - 9 * s - (i % 2) * 2 * s, 1.8 * s, 3 * s, '#FFFFFF'); g.globalAlpha = 1;
+}
+const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -2627,7 +2771,7 @@ function drawTable(t) {
     line(t.x - 20, t.y - 18, t.x - 20, t.y, INK, 2.5); line(t.x + 32, t.y - 18, t.x + 32, t.y, INK, 2.5);
   }
   if (t.cust && t.cust.state === 'eating') { ell(t.x + 4, t.y - 29, 14, 3.5, '#FFFFFF', INK, 1); drawDish(t.cust.order.dish, t.x + 4, t.y - 36, .8); mug(t.x + 20, t.y - 26, '#FFFFFF'); }
-  if (t.out && S.rain && !t.cust && !t.dirty) tag('下雨暫停', t.x, t.y - 46, 10);
+  if (t.out && S.rain && !t.cust && !t.dirty) tag(SEA === 'win' ? '下雪暫停' : '下雨暫停', t.x, t.y - 46, 10);
   if (t.dirty) {
     ell(t.x + 4, t.y - 29, 14, 3.5, '#FFFFFF', INK, 1);
     for (let i = 0; i < 5; i++) ell(t.x - 4 + i * 4, t.y - 31 + (i % 2) * 2, 1.4, 1.4, '#B07E52');
@@ -3559,7 +3703,8 @@ function spawnCustomer(special) {
     stars: 5, notes: [], shirt: pick(SHIRTS), pants: pick(['#5E6B7A', '#6B5B4E', '#4D4A48', '#7C8B70']), hair: pick(HAIRS), long: Math.random() < .45,
     order: null, special: !!special, name: null, sawCat: false, look: special ? 'c6' : pickGuestLook() };
   if (special) { c.name = '小晴'; c.pat = c.maxPat = 80 * patMul(); c.shirt = '#F2F0EA'; c.pants = '#41556E'; c.hair = '#2E2420'; c.long = true; }
-  const gd = guestOf(c.look); c.rare = gd.r; art(c.look + '_0');
+  const gd = guestOf(c.look); c.rare = gd.r; for (let i = 0; i < 4; i++) art(`${c.look}_${i}`); // walk and sit poses load while they queue
+  S.lastLooks = (S.lastLooks || []).concat(c.look).slice(-6);
   if (gd.r && !special) { c.name = gd.name; c.pat = c.maxPat = (50 + gd.r * 10) * patMul(); if (gd.say) later(1.5, () => { if (!c.gone) say(c, gd.say); }); }
   if (isStar(gd)) { toast(`🌟 明星「${gd.name}」來店裡了！吃過的菜會在菜單上留下簽名`); sfx('fan', 1);
     later(3, () => { const fan = S.customers.find(o => o !== c && !o.gone && !o.special && !o.rare && !o.say && o.floor === c.floor); if (fan) sayFor(fan, pick([`那不是${starShort(c.look)}嗎？！`, `哇！是${starShort(c.look)}本人！`, `${starShort(c.look)}也來這家店耶`])); }); }
@@ -3578,7 +3723,17 @@ function pickGuestLook() {
     const list = GUEST_DEX.filter(x => x.r === r && !x.special && (!x.shop || x.shop === G.at) && !(r >= 2 && S.rareToday[x.id]) && !S.customers.some(c => c.look === x.id && !c.gone));
     if (list.length) { const x = pick(list); S.rareToday[x.id] = true; return x.id; }
   }
-  return pick(G.at === 2 ? GUESTS.concat(GUESTS2, GUESTS2) : GUESTS);
+  return freshLook(GUESTS.concat(LOCALS(G.at)));
+}
+// regulars: someone who isn't in the shop right now and didn't just come in, so the shop doesn't fill up with twins.
+// When every look is already inside (a very full shop), the one with the fewest copies that came longest ago repeats.
+function freshLook(pool) {
+  const inside = {}, last = S.lastLooks || [];
+  for (const c of S.customers) if (!c.gone) inside[c.look] = (inside[c.look] || 0) + 1;
+  const score = id => (inside[id] || 0) * 100 + Math.max(0, last.lastIndexOf(id) + 1 - Math.max(0, last.length - Math.min(4, pool.length - 1))) * 10;
+  const best = Math.min(...pool.map(score));
+  const ok = pool.filter(id => score(id) === best);
+  return pick(ok.concat(ok.filter(id => guestOf(id).shop))); // a shop's own regulars come a bit more often there
 }
 function updQueue() { S.queue.forEach((c, i) => { if (c.slot !== i) { c.slot = i; routeTo(c, 1, QUEUE[i].x, QUEUE[i].y); } }); }
 // green up to 25% over the base price, yellow (some guests hesitate) up to 60% over, red beyond that
@@ -3627,7 +3782,7 @@ function takeOrder(quiet, w) {
   if (o.takeout) { S.queue.shift(); c.slot = null; ALLEY.pickup(c); }
   else if (o.dish) {
     const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain));
-    if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? '屋裡沒有乾淨的空桌（下雨天庭院的座位不能坐），先收拾桌子' : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
+    if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? `屋裡沒有乾淨的空桌（${SEA === 'win' ? '下雪' : '下雨'}天庭院的座位不能坐），先收拾桌子` : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
     t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
   } else if (o.loft) { S.queue.shift(); c.slot = null; goLoft(c); }
@@ -4029,9 +4184,9 @@ function openBranch(id) {
   toast(`第${['', '一', '二', '三', '四'][G.owned.length]}家店「${G.shops[id].shopName}」開張了！${G.shops[id].duty.length ? `宿舍的 ${G.shops[id].duty.length} 隻貓搬過去上班` : '到喵喵家族把幾隻貓排過去上班吧'}`);
   saveProgress();
 }
-// branches get the player's own name (player wish #172); the first shop was named at the start. Empty = the shop's default name.
+// every shop can be (re)named in 我的店 or 分店地圖 (player wish #172); a new branch asks right away. Empty = the shop's default name.
 function nameShop(id, fresh) {
-  const r = shopRec(id), D = SHOP_DEFS[id]; if (!r || id === 1) return;
+  const r = shopRec(id), D = SHOP_DEFS[id]; if (!r) return;
   const v = prompt(`${fresh ? `「${D.name}」開張了！` : ''}幫這家店取個名字（最多 10 個字，留空就叫「${D.name}」）`, r.shopName); if (v === null) return;
   const nm = cleanName(v, D.name, 10); if (nm === r.shopName) return;
   r.shopName = nm; if (id === G.at) $('shopLogo').textContent = nm;
@@ -4123,6 +4278,11 @@ Object.assign(COOK_STEPS, {
   mintcake:  [['tap', '摘薄荷葉', 4, '🌿'], ['hold', '打發鮮奶油', 1.8, '🥄'], ['time', '烤到膨起來時按下', '🔥'], ['tap', '抹上薄荷奶油', 3, '🍦'], ['tap', '插上貓耳朵', 2, '🐱']],
   sandwich:  [['tap', '切吐司', 2, '🍞'], ['tap', '鋪上生菜和番茄', 4, '🍅'], ['tap', '放進火腿和起司', 2, '🧀'], ['tap', '切成貓臉三角形', 2, '🐾']],
   soup:      [['tap', '切頂樓的南瓜', 4, '🎃'], ['time', '煮到軟爛時按下', '🔥'], ['hold', '攪打成濃湯', 1.6, '🥄'], ['tap', '用鮮奶油畫肉球', 3, '🐾']],
+  ginger:   [['tap', '倒入麵粉和薑粉', 3, '🌾'], ['hold', '揉成麵團', 1.4, '🤲'], ['tap', '壓出貓耳薑餅人', 4, '🐱'], ['time', '烤到香香脆脆時按下', '🔥'], ['tap', '用糖霜畫笑臉', 2, '🍬']],
+  cocoa:    [['tap', '倒入牛奶', 2, '🥛'], ['tap', '加可可粉', 3, '🍫'], ['hold', '一邊加熱一邊攪拌', 1.4, '🥄'], ['time', '煮到冒小泡時按下', '🔥'], ['tap', '放上貓頭棉花糖', 2, '🐱']],
+  tangyuan: [['tap', '倒入糯米粉', 3, '🌾'], ['hold', '揉成粉團', 1.4, '🤲'], ['tap', '搓成一顆顆湯圓', 5, '⚪'], ['time', '煮到浮起來時撈起', '🔥'], ['tap', '舀進紅豆湯', 2, '🫘']],
+  wsoup:    [['tap', '剝下玉米粒', 4, '🌽'], ['tap', '加入牛奶和奶油', 2, '🧈'], ['hold', '攪打成濃湯', 1.6, '🥄'], ['time', '煮到濃稠時按下', '🔥'], ['tap', '用鮮奶油畫肉球', 3, '🐾']],
+  hotpot:   [['tap', '高湯倒進小陶鍋', 2, '🍲'], ['tap', '切白菜和香菇', 4, '🥬'], ['tap', '放進豆腐和貓咪魚板', 3, '🐱'], ['time', '煮到滾起來時按下', '🔥'], ['tap', '擺上肉片', 3, '🥩']],
   honey:     [['tap', '切一塊厚片', 1, '🍞'], ['tap', '剪出貓耳朵', 2, '✂️'], ['time', '烤到金黃時按下', '🔥'], ['tap', '淋上蜂蜜', 3, '🍯']],
 });
 const MINI_BOX = { x: 260, y: 150, w: 440, h: 340 };
@@ -4462,8 +4622,9 @@ function loop(slot, bus, name, vol = 1) {
   });
 }
 const playMusic = id => loop('music', 'music', id && id !== 'off' ? id : null);
+const musicOk = id => MUSIC[id] && !MUSIC[id].hidden && (!MUSIC[id].sea || MUSIC[id].sea === SEA);
 function setMusic(id) {
-  if (!MUSIC[id] || MUSIC[id].hidden) id = 'off';
+  if (!musicOk(id)) id = 'off';
   G.music = id;
   if (!PG.run) playMusic(id);
 }
@@ -4472,7 +4633,7 @@ function ambTick() {
   if (!AUD.ctx) return;
   const want = started && S && S.phase !== 'settle' && sfxOn() ? 'amb' + S.view : null;
   if ((AUD.amb && AUD.amb.name) !== want) loop('amb', 'amb', want, SFX_VOL[want] ?? .8);
-  const rain = want && S.rain ? 'rain' : null;
+  const rain = want && S.rain && SEA !== 'win' ? 'rain' : null; // winter's 「rain」 days snow, quietly
   if ((AUD.wx && AUD.wx.name) !== rain) loop('wx', 'amb', rain, S.view === 3 ? .35 : .8);
 }
 // iOS Safari only unlocks audio inside touchend/click, so listen to all of them
@@ -4538,7 +4699,7 @@ function drawWorld() {
   const f = S.view;
   const bgi = art(bgName(f));
   const dbg = Z.on && art(deepBg(f));
-  if (dbg) { ctx.drawImage(dbg, 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(bgi, 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
+  if (dbg) { ctx.drawImage(floorImg(f, dbg, DEEP_H), 0, 0, W, DEEP_H); bgLabels(f); } else if (bgi) { ctx.drawImage(floorImg(f, bgi, H), 0, 0, W, H); bgLabels(f); } else if (BG[f]) ctx.drawImage(BG[f], 0, 0, W, H);
   drawWeather(f, true);
   if (f === 1) { if (G.at !== 3) drawMenuBoard(); drawOvenGlow(); drawRestroomState(); doorSign(); drawFurn1(); }
   if (f === LOFT_F()) { zAt(LITTER.x, LITTER.y, drawFurn2); zAt(BOWL.x, BOWL.y, drawBowl); zAt(LITTER.x, LITTER.y, drawLitter); }
@@ -4567,6 +4728,7 @@ function drawWorld() {
   for (const e of S.effects) if (e.f === f) zAt(e.x, e.y, () => { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; });
   if (window.DECO) DECO.light(f); // 佈置 → 💡 燈光
   drawWeather(f, false);
+  drawSeasonLight();
   if (S.close && S.close.dim) drawNight(f);
   if (window.OUTING) OUTING.draw(f);
   if (window.ALLEY) ALLEY.draw(f);
@@ -4585,6 +4747,7 @@ function drawPalace(f, items) {
 }
 // clouds and rain show through the windows (behind everyone) and over the open-air parts: the courtyard and the roof
 function drawWeather(f, back) {
+  if (SEA === 'win') return drawSnow(f, back); // in winter it snows instead of raining (the courtyard still closes)
   if (!S.wx || S.wx === 'sun') return;
   const rects = back ? (LAYOUT.WINDOWS[f] || []) : f === 4 ? [[0, 0, W, H]] : f === 1 && OUT_X < W ? [[OUT_X, 0, W - OUT_X, H]] : [];
   for (const [x, y, w, h] of rects) {
@@ -4597,6 +4760,36 @@ function drawWeather(f, back) {
     }
     g.restore();
   }
+}
+// winter (SEA 'win'): a pale snowy sky and snow falling past the windows, snow piled on the sills, flakes over the
+// courtyard and the roof; cloudy days snow more, and a 「rain」 day is a snowstorm
+function drawSnow(f, back) {
+  const rects = back ? (LAYOUT.WINDOWS[f] || []) : f === 4 ? [[0, 0, W, H]] : f === 1 && OUT_X < W ? [[OUT_X, 0, W - OUT_X, H]] : [];
+  const heavy = S.rain ? 3 : S.wx === 'cloud' ? 1.8 : 1;
+  for (const [x, y, w, h] of rects) {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    if (back) { g.fillStyle = S.wx !== 'sun' ? 'rgba(150,166,190,.5)' : 'rgba(168,190,218,.42)'; g.fillRect(x, y, w, h); }
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath();
+    for (let i = 0, n = w * h / 1100 * heavy; i < n; i++) {
+      const sp = 22 + hash(i, 7) * 26, r = 1.6 + hash(3, i) * 2;
+      const fx = x + ((hash(i, 1) * w + Math.sin(S.t * .8 + i) * 10) % w + w) % w, fy = y + (hash(1, i) * h + S.t * sp) % h;
+      g.moveTo(fx + r, fy); g.arc(fx, fy, r, 0, Math.PI * 2);
+    }
+    g.fill();
+    if (back) { // snow piled along the bottom of the window
+      g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.moveTo(x, y + h);
+      g.lineTo(x, y + h - 14); for (let i = 0; i <= 8; i++) g.lineTo(x + w * i / 8, y + h - 14 - hash(i, x) * 7);
+      g.lineTo(x + w, y + h); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+}
+// winter light: a cool, slightly blue tint over the whole floor (under the closing-time dim and the UI)
+function drawSeasonLight() {
+  if (SEA !== 'win') return;
+  if (window.DECO && DECO.chosen()) return; // the player picked their own 💡 燈光 in 佈置: that wins over the winter tint
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(176,200,240,.42)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0));
+  g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,60,90,.06)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0)); g.restore();
 }
 function drawStray() {
   const k = S.stray; drawCat(k);
@@ -4973,7 +5166,7 @@ function hudTick(dt) {
   $('shopLogo').textContent = G.shopName;
   const lv = shopLv(); $('lv').textContent = lv < MAX_LV ? `Lv.${lv}・經驗 ${G.exp}/${LV_EXP[lv]}` : `Lv.${lv}・滿級`;
   $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm - mm % 5).padStart(2, '0')}`;
-  $('phase').textContent = (S.wx ? WX[S.wx].icon + ' ' : '') + phaseName();
+  $('phase').textContent = (S.wx ? (S.rain && SEA === 'win' ? '🌨️' : WX[S.wx].icon) + ' ' : '') + phaseName();
   $('cash').textContent = yen(G.cash);
   $('debtWrap').hidden = G.debt <= 0; $('debt').textContent = yen(G.debt);
   const r = S.today.ratings; $('rating').textContent = r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) + '★' : '—';
@@ -5057,7 +5250,7 @@ function chooseBake() {
     if (d === DISHES.find(d => dishHere(d) && RES(d) === res)) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
     const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt';
     const fresh = M.lv > S.lv0, unmade = G.made && !G.made[d];
-    b.innerHTML = open ? `<span>做${M.name}${fresh || unmade ? ' 🆕' : ''}</span><small>${fresh ? '今天剛解鎖・明天開始客人才會點・' : unmade ? '還沒做過・做好一批後客人才會開始點・' : ''}一批 ${M.batch} 份・${COOK_STEPS[d].length} 個步驟・售價 ${yen(G.prices[d])}</small>`
+    b.innerHTML = open ? `<span>做${M.name}${fresh || unmade ? ' 🆕' : ''}${M.sea ? ' ' + SEASONS[M.sea].icon : ''}</span><small>${M.sea ? SEASONS[M.sea].name.slice(0, 1) + '季限定・' : ''}${fresh ? '今天剛解鎖・明天開始客人才會點・' : unmade ? '還沒做過・做好一批後客人才會開始點・' : ''}一批 ${M.batch} 份・${COOK_STEPS[d].length} 個步驟・售價 ${yen(G.prices[d])}</small>`
                        : `<span>🔒 ${M.name}</span><small>店鋪 Lv.${M.lv} 解鎖</small>`;
     if (open) b.onclick = () => { closeChoose(); actBake(d); }; else b.disabled = true;
     row.appendChild(b);
@@ -5165,7 +5358,7 @@ function renderPhone() {
                   ['wallet', '喵錢包', '借錢・還款', '#B8925A', '¥'], ['music', '喵音樂', '選背景音樂', '#C77B8B', '♪'], ['myshop', '我的店', '等級・擴建', '#6F9A9A', '店'], ['map', '分店地圖', G.owned.length > 1 ? `${G.owned.length} 家店` : G.landReady ? '可以開分店了！' : '開第二家店', '#5E9B7A', '分'],
                   ['promo', '喵喵宣傳', '傳單・試吃', '#E08A5A', '宣'], ['ig', '喵IG', G.ig.length ? `${G.ig.length} 篇貼文` : '拍照・按讚', '#D9567A', '📷'], ...(window.PHOTO ? [['photo', '喵喵寫真館', PHOTO.sub(), '#C86B8A', '寫']] : []), ...(window.CARDS ? [['cards', '貓咪卡冊', CARDS.sub(), '#D98A4E', '卡']] : []), ['badge', '徽章', `${G.badges.length}/${BADGES.length}`, '#D9A23A', '徽'], ['game', '小遊戲', `${mgList().length} 款`, '#7FA06C', '玩'], ['phone', '電話', '打給阿嬤・外送', '#6FA57E', '☎'], ['cats', '喵喵家族', `${G.cats.length} 隻貓`, '#B07A5A', '貓'], ['guests', '客人圖鑑', `${Object.keys(G.guests).length}/${GUEST_DEX.length} 種`, '#8A7FB0', '客'], ['closet', '衣櫃', '店長換衣服', '#C98FA0', '衣'], ['daily', '每日任務', `${S.daily.filter(q => q.got).length}/3`, '#5E8C9A', '任'], ['sign', '每日簽到', window.CHECKIN ? CHECKIN.sub() : '', '#6FA35A', '簽'], ['bank', '喵喵銀行', window.BANK ? BANK.sub() : '', '#4F8A8B', '銀'], ['record', '我的紀錄', window.RECORD ? RECORD.sub() : '', '#A0795A', '錄'], ['review', '喵評論', `${G.revTotal} 則留言`, '#C9897A', '評'], ['collab', '聯名合作', collabNow() ? collabNow().co : '跟公司合作', '#5B8DB8', '聯'],
                   ['save', '存檔碼', '複製進度', '#7A8DA6', '存'], ['settings', '設定', '搖桿・動作鍵', '#8A8A8A', '⚙']];
-    if (CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['rank', '排行榜', '營收・佈置按讚', '#C9A03A', '榜']);
+    if (CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['rank', '排行榜', '每週分級・營收・按讚', '#C9A03A', '榜']);
     if (CLOUD.sb && !CLOUD.db && window.FRIENDS) apps.splice(apps.length - 2, 0, ['friend', '好友', FRIENDS.sub(), '#D98AA0', '友']);
     if (window.MEOW) apps.splice(apps.length - 2, 0, ['quiz', '喵型測驗', MEOW.sub(), '#E0A040', '喵']);
     if (window.REALCAT && REALCAT.open && CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['realcat', '我的真實店貓', REALCAT.sub(), '#6E9B4E', '🏠']);
@@ -5307,14 +5500,14 @@ function renderPhone() {
       h += `<div class="item"><div class="top"><span class="nm">音效和環境音</span><b>${sfxOn() ? '開' : '關'}</b></div><div class="sub">點餐、收銀、貓咪叫聲和店裡的背景人聲</div>
           <div class="row" style="margin:0"><button class="primary" id="sfxBtn">${sfxOn() ? '關掉音效' : '打開音效'}</button></div></div>`;
       for (const [id, T] of Object.entries(MUSIC)) {
-        if (T.hidden) continue;
+        if (!musicOk(id)) continue;
         const on = G.music === id;
         h += `<div class="item"><div class="top"><span class="nm">${on ? '▶ ' : ''}${T.name}</span>${on ? '<b>播放中</b>' : ''}</div>${T.desc ? `<div class="sub">${T.desc}</div>` : ''}
           <div class="row" style="margin:0"><button ${on ? 'disabled' : 'class="primary"'} data-music="${id}">${id === 'off' ? '關掉音樂' : on ? '正在播放' : '播這首'}</button></div></div>`;
       }
     } else if (phoneApp === 'myshop') {
       const lv = shopLv(), nx = LV_EXP[lv], pv = LV_EXP[lv - 1];
-      h += `<div class="item"><div class="top"><span class="nm">${G.shopName}</span><b>Lv.${lv}</b></div><div class="sub">店長：${G.mgrName}・${lv < MAX_LV ? `經驗 ${G.exp}/${nx}` : '已經滿級'}</div>
+      h += `<div class="item"><div class="top"><span class="nm">${G.shopName} <button data-shopname="${G.at}" style="padding:2px 8px;font-size:12px">✏️ 改店名</button></span><b>Lv.${lv}</b></div><div class="sub">店長：${G.mgrName}・${lv < MAX_LV ? `經驗 ${G.exp}/${nx}` : '已經滿級'}</div>
         <div class="prog"><i style="width:${lv < MAX_LV ? clamp((G.exp - pv) / (nx - pv), 0, 1) * 100 : 100}%"></i></div>
         <div class="sub">客人給的星星、完美火候、摸摸想撒嬌的貓、每天打烊，都會增加經驗。</div></div>`;
       h += '<p class="kh">貓咪親密度</p>' + S.cats.map(k => { const v = bondOf(k), b = BOND[bondLv(k)], nb = BOND[bondLv(k) + 1];
@@ -5337,7 +5530,7 @@ function renderPhone() {
         if (own) {
           const r = shopRec(id), here = id === G.at, lv = shopLv(r.exp), cats = dutyList(id).filter(c => G.cats.some(x => x.id === c)).length;
           h += `<div class="item"><div class="top"><span class="nm">${here ? '📍 ' : ''}${r.shopName}</span><b>Lv.${lv}</b></div><div class="sub">${D.desc}<br>上班的貓 ${cats}/${dutyCapOf(id)} 隻（最多 ${D.cats} 隻）・員工 ${r.staff.length} 位${D.cost > 1 ? `・進貨價 ×${D.cost}、售價 ×${D.sale}` : ''}</div>
-            <div class="row" style="margin:0">${id !== 1 ? `<button data-shopname="${id}">✏️ 改店名</button>` : ''}${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
+            <div class="row" style="margin:0"><button data-shopname="${id}">✏️ 改店名</button>${here ? '<button disabled>今天在這裡</button>' : G.nextShop === id ? `<button data-goshop="${G.at}">取消，明天留在這裡</button>` : `<button class="primary" data-goshop="${id}" ${S.phase === 'settle' ? 'disabled' : ''}>${S.phase === 'prep' ? '現在過去' : '明天去這家'}</button>`}</div></div>`;
         } else {
           const ready = branchReady(id), ok = ready && G.cash >= D.price, need = D.need && SHOP_DEFS[D.need].name;
           h += `<div class="item${ready ? '' : ' locked'}"><div class="top"><span class="nm">${ready ? '🌱 ' : '🔒 '}${D.name}</span><b>${yen(D.price)}</b></div><div class="sub">${D.desc}<br>${id === 2 ? '一樓的露天座位下雨天不能坐；' : ''}這裡買東西是 ${D.cost} 倍價錢，餐點也能賣 ${D.sale} 倍。最多 ${D.cats} 隻貓上班。</div>
@@ -5423,7 +5616,7 @@ function renderPhone() {
         for (const x of list) {
           const v = G.guests[x.id];
           h += v ? `<div class="item" style="margin:0;padding:8px;border-color:${R.color}"><div style="display:flex;gap:8px;align-items:center"><img src="assets/${x.id}_0.webp" alt="" style="height:76px;width:34px;flex:none;object-fit:contain" onerror="this.remove()"><div><div class="nm" style="font-size:13px">${x.name}</div><div class="sub" style="font-size:11px">${x.desc}</div><div class="sub" style="font-size:11px;color:${R.color}">來了 ${v.n} 次・${regularTitle(v.n)}・第 ${v.d} 天初次光臨</div>${isStar(x) ? starAte(x.id) : ''}</div></div></div>`
-            : `<div class="item" style="margin:0;padding:8px;opacity:.5"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:30px;width:34px;text-align:center">？</span><div><div class="nm" style="font-size:13px">？？？</div><div class="sub" style="font-size:11px">${x.special ? '第一天的那位客人' : R.lv > shopLv() ? `店鋪 Lv.${R.lv} 以後可能出現` : '還沒來過，再等等看'}</div></div></div></div>`;
+            : `<div class="item" style="margin:0;padding:8px;opacity:.5"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:30px;width:34px;text-align:center">？</span><div><div class="nm" style="font-size:13px">？？？</div><div class="sub" style="font-size:11px">${x.special ? '第一天的那位客人' : x.shop ? `只在「${SHOP_DEFS[x.shop].name}」出現` : R.lv > shopLv() ? `店鋪 Lv.${R.lv} 以後可能出現` : '還沒來過，再等等看'}</div></div></div></div>`;
         }
         h += '</div>';
       }
@@ -5504,7 +5697,8 @@ function renderPhone() {
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
   sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (b.dataset.app === 'cards' && window.CARDS) CARDS.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
-  sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; renderPhone(); });
+  sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; BOARD.pick = true; renderPhone(); });
+  if (phoneApp === 'rank' && BOARD.tab === 'week' && window.WEEK) WEEK.bind(sc);
   sc.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ui.split(':'); UI[k] = v; saveUi(); applyUi(); renderPhone(); });
   const q = s => sc.querySelector(s);
   q('#pClose') && (q('#pClose').onclick = closePhone);
@@ -5764,6 +5958,7 @@ function decodeSave(code) {
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
       light: s.light && typeof s.light === 'object' && (/^[a-z]{2,8}$/.test(s.light.k) || [-1, 1].includes(s.light.b)) ? { k: /^[a-z]{2,8}$/.test(s.light.k) ? s.light.k : '', b: [-1, 1].includes(s.light.b) ? s.light.b : 0 } : null, // 佈置 → 💡 燈光 (deco.js)
+      floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
       garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
@@ -5799,6 +5994,8 @@ function decodeSave(code) {
       return list.length ? list : START_CATS.map(id => ({ id, since: 1, pets: 0 })); })(),
     landReady: !!o.landReady, mgrName: cleanName(o.mgrName, base.mgrName, 8), mgrSex: o.mgrSex === 'm' ? 'm' : 'f',
     music: MUSIC[o.music] && !MUSIC[o.music].hidden ? o.music : base.music, sfx: o.sfx !== false,
+    // seasons: the last winter (winterKey) whose 「冬天到了」 note this save has seen
+    sea: { w: typeof o.sea?.w === 'string' ? o.sea.w.slice(0, 4) : '' },
     badges: Array.isArray(o.badges) ? [...new Set(o.badges.filter(id => BADGES.some(b => b.id === id)))] : [],
     reviews: Array.isArray(o.reviews) ? o.reviews.filter(r => r && typeof r.t === 'string').slice(0, 80).map(r => ({ d: Math.max(1, Math.floor(num(r.d, 1))), s: clamp(Math.floor(num(r.s, 3)), 1, 5), w: cleanName(r.w, '客人', 8), t: cleanName(r.t, '', 60) })) : [],
     revTotal: Math.max(0, Math.floor(num(o.revTotal, 0))),
@@ -6288,7 +6485,10 @@ async function boardLoad(tab) {
 function boardHtml() {
   const tab = BOARD.tab, B = BOARD[tab];
   if (B && Date.now() - B.at > 30000) boardLoad(tab);
-  let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (tab === 'all' && !BOARD.pick && window.WEEK?.ok) BOARD.tab = 'week'; // 本週 is the default once it is available
+  if (BOARD.tab !== tab) return boardHtml();
+  let h = `<div class="seg${window.WEEK?.ok && window.VISIT ? ' s5' : ''}">${[...(window.WEEK?.ok || tab === 'week' ? [['week', '本週']] : []), ['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (tab === 'week') return h + WEEK.html(); // 每週排行・分級 (week.js)
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
   if (tab === 'puzzle') { // 拼圖: total puzzles finished, all time (minigames.js keeps G.mg.pzd)
     h += `<p class="muted" style="margin:0">比一比誰拼好最多幅拼圖（小遊戲「拼拼圖」）。永遠累計，不是只算今天，沒上線也看得到。只列出前 100 名。</p>`;
@@ -6468,7 +6668,7 @@ function closeDay() {
   G.qy = { serve: T.ratings.length, five: T.ratings.filter(r => r === 5).length, loft: T.loftN, review: T.reviews, earn: T.dessert + T.loft + T.beans + T.treat }; // tomorrow's 每日任務 aim from here
   G.day = day + 1;
   saveProgress();
-  boardSubmit(revenue, day); window.FRIENDS?.sync();
+  boardSubmit(revenue, day); window.WEEK?.submit(T, dailyDone, day); window.FRIENDS?.sync();
   const code = encodeSave(G);
   const xq = T.xiaoqing;
   const hrs = []; for (let h = 8; h < 21; h++) hrs.push([h, T.hours[h] || 0]);
@@ -6478,7 +6678,7 @@ function closeDay() {
     <div style="display:flex;gap:3px">${hrs.map(([h]) => `<small style="flex:1;text-align:center;font-size:10px;color:var(--muted,#8B776B)">${h}</small>`).join('')}</div>`;
   const todayRev = G.reviews.filter(r => r.d === day).slice(0, 3);
   const comments = `<p style="margin-top:12px">今天收到 ${T.reviews} 則留言（累計 ${G.revTotal} 則）</p>` + todayRev.map(r => `<div class="review"><span class="st">${starsTxt(r.s)}</span> 「${r.t}」<span class="muted">— ${r.w}</span></div>`).join('');
-  const dailyLine = `<p class="muted">每日任務完成 ${dailyDone}/3${unclaimed.length ? `（沒領的 ${unclaimed.length} 個獎勵已自動入帳）` : ''}</p>`;
+  const dailyLine = `<p class="muted">每日任務完成 ${dailyDone}/3${unclaimed.length ? `（沒領的 ${unclaimed.length} 個獎勵已自動入帳）` : ''}</p>` + (window.WEEK ? WEEK.line() : '');
   let review = '';
   if (day === 1 && xq) {
     review = xq.stars >= 4
@@ -6666,6 +6866,7 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="diary.js"></script>
 <script src="deco.js"></script>
 <script src="visit.js"></script>
+<script src="week.js"></script>
 <script src="cny.js"></script>
 <script src="minigames.js"></script>
 </body>
