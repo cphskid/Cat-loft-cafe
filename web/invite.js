@@ -29,7 +29,7 @@
   })();
 
   const pendingType = () => CATQ.typeOf(ls.get('catloft-quiz'));
-  const busyUi = () => !$('chooseOv').hidden || !$('phoneOv').hidden || !S || S.phase === 'settle' || S.cook || S.reg || S.mini || S.out;
+  const busyUi = () => !$('chooseOv').hidden || !$('phoneOv').hidden || !S || S.phase === 'settle' || S.cook || S.reg || S.mini || S.out || S.edit;
 
   // ---------- 本命貓 ----------
   function honmeiHtml(t) {
