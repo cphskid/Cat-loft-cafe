@@ -53,3 +53,6 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 
 ## 更多一般客人（c34-c45，2026-12-26）
 So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.
+
+## 常客故事 紀念物（2026-12-26）
+`acc_cat_rbell`（小橘的舊鈴鐺）、`acc_cat_rtie`（小領帶）、`reg_book`（簽名小說）、`reg_wand`（手作逗貓棒）、`reg_draw`（小朋友的貓咪畫）: one gen2.py 16:9 sheet on white, with acc_cat_clover / acc_cat_bowtie / acc_bell / fx_couplet on white as the only reference (adding the style reference painted a whole room behind them), cut with cut.py (threshold 235). The two collar pendants were cropped below their string loops (the game draws the band) and scaled to 100 / 120 px tall; the three keepsakes to 200 px.

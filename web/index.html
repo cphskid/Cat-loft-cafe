@@ -671,6 +671,9 @@ const CHARMS = {
   bowclip:  { slot: 'hair', name: '紅色蝴蝶結髮夾', price: 12000, lv: 3, img: 'acc_clip_bow', desc: '大大的紅色緞帶蝴蝶結' },
   bowtie:   { slot: 'cat', name: '紅色領結', price: 6000, lv: 1, img: 'acc_cat_bowtie', band: '#B8404A', ph: 13, desc: '紅色緞面小領結，像個小紳士' },
   plaid:    { slot: 'cat', name: '格紋小領巾', price: 9000, lv: 2, img: 'acc_cat_plaid', band: '#8A6A4E', ph: 24, desc: '咖啡色和米色的格紋三角領巾' },
+  // 常客故事 (regulars.js): a regular's keepsake on their 30th visit, never sold
+  rbell:    { reg: 'c3', slot: 'cat', name: '小橘的舊鈴鐺', price: 0, lv: 1, img: 'acc_cat_rbell', band: '#B8504A', ph: 18, desc: '常客故事：阿嬤以前的貓「小橘」戴了十八年的黃銅鈴鐺' },
+  rtie:     { reg: 'c2', slot: 'cat', name: '黑豆的小領帶', price: 0, lv: 1, img: 'acc_cat_rtie', band: '#2F3C5E', ph: 30, desc: '常客故事：西裝上班族第一條上班用的領帶，改小了送給貓咪' },
   daisy:    { slot: 'cat', name: '小雛菊花圈', price: 12000, lv: 3, img: 'acc_cat_daisy', band: '#7FA66A', ph: 15, desc: '綠色細繩串著三朵小雛菊' },
   // 貓咪頭飾 (喵喵寫真館, photo.js draws them on the head of each pose). Buy once, every cat can wear one, picked in 喵喵寫真館 → 換裝.
   hstraw:  { slot: 'chead', name: '小草帽', price: 6000, lv: 1, img: 'acc_h_straw', desc: '編得細細的小草帽，繫著粉紅色緞帶' },
@@ -3031,6 +3034,7 @@ function drawCustomer(c) {
   if (lift && !c.lifted) { c.y -= lift; c.lifted = { seated, sp }; try { drawCustomer(c); } finally { c.y += lift; c.lifted = null; } return; }
   drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit: sit && (sp ? 'chair' : 'kneel'), long: c.long });
   const hy = headY(c, sit);
+  if (window.REG) REG.draw(c, hy);
   if (c.name) text(c.name, c.x, c.y + 12, 11, '#6B4A35', 'center', FONT, 700);
   if (c.say) { bubble(c.x, hy - 18, c.say.text); return; }
   if (c.state === 'queue') { patBar(c, hy - 6); if (c.order) bubbleOrder(c, hy - 26); }
@@ -3702,6 +3706,7 @@ function spawnCustomer(special) {
   else if (gd.r >= 2) toast(`✨ ${GUEST_R[gd.r].name}顧客「${gd.name}」光臨了！好好招待喔`);
   const rec = G.guests[c.look] || (G.guests[c.look] = { n: 0, d: G.day }); rec.n++; G.stats.guests++;
   if (rec.n === 1) later(2.5, () => toast(`📖 客人圖鑑新增：${gd.name}（${GUEST_R[gd.r].name}）`));
+  if (window.REG) REG.arrive(c, rec); // 常客故事: the 3rd / 10th / 30th visit has something to tell
   S.customers.push(c); S.queue.push(c); sfx('door_bell', 1);
   const hr = Math.floor(S.time / 60); S.today.hours[hr] = (S.today.hours[hr] || 0) + 1;
 }
@@ -4842,6 +4847,7 @@ function hitPerson(p, x, y, sit) { ({ x, y } = zLoc(p.x, p.y, x, y)); return Mat
 function hitTest(x, y) {
   const f = S.view, hk = heldCat(), m = S.mgr, vx = x, vy = y; zSet(f);
   const at = (e, ex = e.x, ey = e.y) => zLoc(ex, ey, vx, vy); // the tap in the frame of something standing on a deep floor
+  if (window.REG) { const r = REG.hit(f, x, y); if (r) return r; } // 常客故事 💬 over a seated regular
   if (window.PHOTO) { const ph = PHOTO.hit(f, x, y); if (ph) return ph; } // a 抓拍時刻 sparkle only lasts a few seconds, so it wins
   // the held cat is drawn in the manager's arms, so tapping her (or the cat) puts it down
   if (hk && m.floor === f && (f !== 3 || LAYOUT.LINKS)) { const q = at(m); if (Math.abs(q.x - m.x) < 40 && q.y < m.y + 8 && q.y > m.y - 130) return { act: () => putDown(hk) }; }
@@ -5419,7 +5425,7 @@ function renderPhone() {
         h += `<p class="muted">店長的衣服買了馬上換上；髮夾和貓咪衣飾之後在「衣櫃」可以隨時換。</p><p class="kh">店長衣服</p>`;
         for (const o of OUTFITS) if (o.price && !o.ev) h += outfitItem(o);
         h += '<p class="kh">店長髮夾</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'hair') h += charmItem(id, false);
-        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'cat') h += charmItem(id, false);
+        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && !CHARMS[id].reg && CHARMS[id].slot === 'cat') h += charmItem(id, false);
         h += '<p class="kh">貓咪頭飾</p><p class="muted">買一次，每隻貓都可以戴。到「喵喵寫真館」換裝、拍照。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].alb && !CHARMS[id].cny && CHARMS[id].slot === 'chead') h += charmItem(id, false);
       } else if (storeTab === 'event') {
         h += E ? `<div class="item"><div class="top"><span class="nm">${E.icon} ${E.name}活動</span><b>${yen(evEarned(E))}</b></div><div class="sub">${E.desc}<br>這個月的活動營收：${yen(evEarned(E))}</div></div>`
@@ -5598,6 +5604,7 @@ function renderPhone() {
     } else if (phoneApp === 'guests') {
       const got = Object.keys(G.guests).length;
       h += `<p class="muted">來過店裡的客人都會記在這裡（${got}/${GUEST_DEX.length} 種，累計 ${G.stats.guests} 人次）。店鋪越高級，越有機會遇到稀有顧客，他們會給小費、帶來更多粉絲。</p>`;
+      if (window.REG) h += REG.dexHtml();
       for (let r = 0; r < GUEST_R.length; r++) {
         const R = GUEST_R[r], list = GUEST_DEX.filter(x => x.r === r);
         h += `<p class="kh" style="color:${R.color}">${r === STAR_R ? '🌟' : '★'.repeat(r + 1)} ${R.name}（${list.filter(x => G.guests[x.id]).length}/${list.length}）${r ? `・店鋪 Lv.${R.lv} 以後出現・小費 ${yen(R.tip)}、粉絲 +${R.fans}` : ''}</p>${r === STAR_R ? '<p class="muted" style="margin-top:-4px">有名的藝人偶爾會偷偷來，一天最多一位。吃過的菜會在菜單上留下簽名。</p>' : ''}<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">`;
@@ -5683,6 +5690,7 @@ function renderPhone() {
   if (phoneApp === 'cny' && window.CNY) CNY.bind(sc);
   if (phoneApp === 'cards') CARDS.bind(sc);
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
+  if (phoneApp === 'guests' && window.REG) REG.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
   sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (b.dataset.app === 'cards' && window.CARDS) CARDS.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
   sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; BOARD.pick = true; renderPhone(); });
@@ -5699,7 +5707,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy, false));
   sc.querySelectorAll('[data-sellveg]').forEach(b => b.onclick = () => sellVeg(+b.dataset.sellveg));
   sc.querySelectorAll('[data-charm]').forEach(b => b.onclick = () => { const id = b.dataset.charm, C = CHARMS[id], E = evNow();
-    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
+    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || C.reg || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
     G.cash -= C.price; S.today.spent += C.price; G.acc.own.push(id); if (!catSlot(C.slot)) G.acc.mgr[C.slot] = id;
     sfx('delivery'); toast(!catSlot(C.slot) ? `${G.mgrName}店長戴上了「${C.name}」！` : `買了「${C.name}」，挑一隻貓幫牠戴上吧`); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { const f = b.dataset.frame; if (f && !(G.frames || []).includes(f)) return; G.frame = f; if (S.startG) S.startG.frame = f; saveProgress(); renderPhone(); });
@@ -5969,6 +5977,7 @@ function decodeSave(code) {
       return { own, mgr, cats, head }; })(),
     // 喵喵寫真館 (photo.js): moments caught, photos taken (stored as how to draw them, not as pictures), rewards taken, photos taken today
     album: window.PHOTO ? PHOTO.clean(o.album) : (o.album && typeof o.album === 'object' ? o.album : base.album),
+    reg: window.REG ? REG.clean(o.reg) : (o.reg && typeof o.reg === 'object' ? o.reg : {}), // 常客故事 (regulars.js)
     cards: window.CARDS ? CARDS.clean(o.cards) : (o.cards && typeof o.cards === 'object' ? o.cards : undefined), // 貓咪卡冊 (cards.js)
     collab: o.collab && COLLABS[o.collab.id] ? { id: o.collab.id, until: Math.max(0, Math.floor(num(o.collab.until, 0))), visit: !!o.collab.visit } : null,
 
@@ -6855,5 +6864,6 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="week.js"></script>
 <script src="cny.js"></script>
 <script src="minigames.js"></script>
+<script src="regulars.js"></script>
 </body>
 </html>
