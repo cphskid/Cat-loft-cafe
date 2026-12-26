@@ -51,7 +51,10 @@
     if (ownF('hammock')) HAMMOCK_SEATS.forEach((p, i) => seat(p, 'hm' + i, '藤編吊椅', 'eggchair', 4, 54));
     if (ownF('cushion')) CUSHION_EXTRA.forEach((p, i) => seat(p, 'ce' + i, '貓咪坐墊', 'cushion', 7, 62));
     EXPANSIONS.slice(0, G.expand).forEach((e, i) => e.cushions.forEach((p, j) => seat(p, 'xc' + i + '_' + j, '坐墊', 'cushion', 7, 62, p.f || 2)));
-    if (G.at >= 3) CUSHION_POS.forEach((p, i) => seat(p, 'c' + i, '坐墊', 'cushion', 7, 62, p.f || 2));
+    if (G.at >= 3 || deepLoft()) CUSHION_POS.forEach((p, i) => seat(p, 'c' + i, '坐墊', 'cushion', 7, 62, p.f || 2));
+    // the cats' bowl and litter box move around their own floor (the feeder follows them); Chuck 2026-12-26
+    if (BOWL.ik) add({ key: 'bowl', f: LOFT_F(), name: '貓碗', ref: BOWL, mode: 'floor', flip: false, stay: true, price: SMALL, calls: () => [{ n: 'bowl', x: BOWL.x, y: BOWL.y + 11, w: 48 }] });
+    if (LITTER.ik) add({ key: 'litter', f: LOFT_F(), name: '貓砂盆', ref: LITTER, mode: 'floor', flip: false, stay: true, price: SMALL, calls: () => [{ n: 'litter', x: LITTER.x, y: LITTER.y + 4, w: 70 }] });
     for (const t of toysHere()) { const T = TOYS[t];
       add({ key: t, f: toyF(t), name: T.name, ref: T, refs: [T, T.seat], mode: T.by > 500 ? 'floor' : 'wall', price: BIG, fun: true, calls: () => [{ n: T.img, x: T.x, y: T.y, w: T.w }] }); }
     // the newer furniture (bought from the shop's categories): each piece on its own, any floor; never placed = put away
@@ -64,7 +67,8 @@
   const rec = k => G.place[k] || {};
   const here = (f = S.view) => ITEMS.filter(it => it.f === f);
   const decoFloors = () => floorsHere().filter(f => f !== 4); // any floor but the rooftop garden
-  const carry = () => true; // every piece can go to any floor (Chuck 2026-12-03)
+  const carry = it => !(it && it.stay); // every piece can go to any floor (Chuck 2026-12-03), but the cats' bowl and litter box stay on theirs
+  const deepLoft = () => !!(LAYOUT.DEEP && LAYOUT.DEEP[LOFT_F()]); // deep floors draw the loft cushions, so they can be moved too
   const home = it => it.key === 'bar' ? 1 : it.ref && it.ref.ik ? HOME_F(it.ref) : OLD_F[it.key] || 2; // the floor an older piece starts on
   // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
   const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
@@ -77,10 +81,31 @@
       x0 = Math.min(x0, c.x - c.w / 2); x1 = Math.max(x1, c.x + c.w / 2); y0 = Math.min(y0, c.y - h); y1 = Math.max(y1, c.y); }
     return { x0: x0 + dx, x1: x1 + dx, y0: y0 + dy, y1: y1 + dy };
   }
+  // the same box as drawn: on a deep floor a piece is drawn lower and bigger around where it stands
+  function vbox(it, dx = 0, dy = 0) {
+    const b = box(it, dx, dy), ax = it.ref.x + dx, ay = it.ref.y + dy, s = zs(ay), vy = zy(ay);
+    return { x0: ax + (b.x0 - ax) * s, x1: ax + (b.x1 - ax) * s, y0: vy + (b.y0 - ay) * s, y1: vy + (b.y1 - ay) * s };
+  }
+  // ---------- 吸附: line a piece up with the others, keep even gaps along a row, else a light grid (Chuck 2026-12-26) ----------
+  const snapOn = () => { try { return localStorage.getItem('catloft-snap') !== 'off'; } catch { return true; } };
+  function snap(it, x, y, free) {
+    const guides = [], os = here(it.f).filter(o => o !== it && !hid(o.refs[0]) && (o.mode === 'hang') === (it.mode === 'hang'));
+    let bx = null, dbx = 10, by = null, dby = 4;
+    for (const o of os) {
+      const ax = Math.abs(o.ref.x - x); if (ax < dbx) { dbx = ax; bx = o.ref.x; }
+      const ay = Math.abs(o.ref.y - y); if (free && ay < dby) { dby = ay; by = o.ref.y; }
+    }
+    const rowY = by ?? y, row = os.filter(o => Math.abs(o.ref.y - rowY) < 3).map(o => o.ref.x).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < row.length; i++) { const d = row[i + 1] - row[i]; if (d < 40) continue;
+      for (const c of [row[i + 1] + d, row[i] - d]) if (Math.abs(c - x) < 14 && Math.abs(c - x) <= dbx) { dbx = Math.abs(c - x); bx = c; guides.push({ even: [row[i], row[i + 1], c], y: rowY }); } }
+    if (bx != null) { x = bx; guides.push({ x }); } else x = Math.round(x / 10) * 10;
+    if (free) { if (by != null) { y = by; guides.push({ y }); } else y = FLOOR_Y[0] + Math.round((y - FLOOR_Y[0]) / 6) * 6; }
+    return { x, y, guides };
+  }
 
   // ---------- where things may not go ----------
   function blockers(f) {
-    const P = [], pt = (p, r = 40, why = '店員要走的路') => p && P.push({ x: p.x, y: p.y, r, why });
+    const P = [], pt = (p, r = 40, why = '店員要走的路') => p && P.push({ x: p.x, y: p.y, r, why, src: p });
     const links = (LAYOUT.LINKS || []).flatMap(L => L.pts.filter(p => p.f === f));
     links.forEach(p => pt(p, 50, '樓梯口'));
     if (LAYOUT.ELEV && LAYOUT.ELEV[f]) pt(LAYOUT.ELEV[f], 46, '電梯門口');
@@ -128,7 +153,7 @@
     const away = it.mode === 'wall' && y > wallY(it, f) + 40; // pulled out onto the floor, clear of the wall
     if ((it.deco || (carry(it) && f !== home(it))) && !away && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
     if (it.mode !== 'hang') {
-      for (const p of blockers(f)) { const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < (it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
+      for (const p of blockers(f)) { if (it.ref === p.src || it.ref.staff === p.src) continue; const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < (it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
       if (f === 1 && y < COUNTER.front + 30 && b.x1 > COUNTER.x - 10 && b.x0 < COUNTER.x + COUNTER.w + 10) return '這裡是櫃台，不能擋住';
     }
     for (const o of here(f)) {
@@ -231,13 +256,13 @@
     S.edit = null; D = null; S.uiPause = false; $('game').classList.remove('deco'); $('decoUi').hidden = true; CAM.snap = true; saveProgress();
   }
   function down(e) {
-    const p = toCanvas(e);
-    const hit = here().filter(it => !hid(it.refs[0])).sort((a, b) => b.ref.y - a.ref.y).find(it => { const b = box(it); return p.x > b.x0 - 6 && p.x < b.x1 + 6 && p.y > b.y0 - 6 && p.y < b.y1 + 8; });
+    const p = toCanvas(e); zSet(S.view);
+    const hit = here().filter(it => !hid(it.refs[0])).sort((a, b) => b.ref.y - a.ref.y).find(it => { const b = vbox(it); return p.x > b.x0 - 6 && p.x < b.x1 + 6 && p.y > b.y0 - 6 && p.y < b.y1 + 8; });
     if (!hit) { if (S.edit.sel) { S.edit.sel = null; S.edit.colors = false; S.edit.fl = false; render(); } return false; }
     // only the piece that is already picked can be dragged: a swipe that starts on any other piece picks it and pans the view,
     // so scrolling around a crowded floor on a phone doesn't drag furniture away by accident (Chuck 2026-12-25)
     if (S.edit.sel !== hit.key) { S.edit.sel = hit.key; S.edit.colors = false; S.edit.fl = false; render(); return false; }
-    D = { it: hit, ox: p.x - hit.ref.x, oy: p.y - hit.ref.y, x: hit.ref.x, y: hit.ref.y, id: e.pointerId, moved: false, err: '', x0: e.clientX, y0: e.clientY };
+    D = { it: hit, ox: p.x - hit.ref.x, oy: p.y - zy(hit.ref.y), x: hit.ref.x, y: hit.ref.y, id: e.pointerId, moved: false, err: '', x0: e.clientX, y0: e.clientY };
     cv.setPointerCapture(e.pointerId); return true;
   }
   function move(e) {
@@ -245,11 +270,13 @@
     if (!D.moved && Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 6) return true;
     if (!D.moved) { const b = busy(D.it); if (b) { toast(b); D = null; return true; } D.moved = true; }
     D.ev = { clientX: e.clientX, clientY: e.clientY };
-    const p = toCanvas(e), it = D.it;
-    let x = Math.round(p.x - D.ox), y = Math.round(p.y - D.oy);
-    if (it.mode === 'wall') { const wy = wallY(it, it.f); y = forward(it) ? (y < wy + 14 ? wy : Math.min(FLOOR_Y[1], y)) : it.ref.y; }
+    const p = toCanvas(e), it = D.it; zSet(S.view);
+    let x = Math.round(p.x - D.ox), y = Math.round(zInv(p.y - D.oy)), free = true;
+    if (it.mode === 'wall') { const wy = wallY(it, it.f); free = forward(it) && y >= wy + 14; y = forward(it) ? (y < wy + 14 ? wy : Math.min(FLOOR_Y[1], y)) : it.ref.y; }
     else if (it.mode === 'floor') y = Math.max(FLOOR_Y[0], Math.min(FLOOR_Y[1], y));
     else y = Math.max(HANG_Y[0], Math.min(HANG_Y[1], y));
+    D.guides = [];
+    if (snapOn()) { const sn = snap(it, x, y, free && it.mode !== 'hang'); if (!why(it, sn.x, sn.y)) { x = sn.x; y = sn.y; D.guides = sn.guides; } }
     D.x = x; D.y = y; D.err = why(it, x, y); return true;
   }
   function up(e) {
@@ -262,19 +289,21 @@
   // 佈置 zoom: phones can see the whole floor at once (small) or zoom in (big); landscape phones start on the whole floor
   const far = () => S.edit && (S.edit.far ?? (cv.clientWidth > cv.clientHeight));
   function scale(w, hv) {
-    const all = Math.min(w / W, hv / H);
+    const all = Math.min(w / W, hv / (viewH() - viewTop()));
     return far() ? all : Math.max(all, h0(w, hv));
   }
-  const h0 = (w, hv) => hv > w ? Math.min(w / PORTRAIT_VIEW, hv / H) : viewScale(w, hv);
+  const h0 = (w, hv) => hv > w ? Math.min(w / PORTRAIT_VIEW, hv / (viewH() - viewTop())) : viewScale(w, hv);
   const sel = () => S.edit && ITEMS.find(it => it.key === S.edit.sel);
   function act(kind) {
     if (kind === 'zoom') { S.edit.far = !far(); render(); return; }
+    if (kind === 'snap') { try { localStorage.setItem('catloft-snap', snapOn() ? 'off' : 'on'); } catch {} toast(snapOn() ? '吸附開了：會自動對齊旁邊的傢俱' : '吸附關了：可以一點一點挪'); render(); return; }
     const it = sel();
     if (kind === 'done') return close();
     if (kind === 'up' || kind === 'down') { const fl = floorsHere().filter(f => f !== 4), i = fl.indexOf(S.view); const n = fl[i + (kind === 'up' ? 1 : -1)]; if (n) { S.view = n; S.edit.sel = null; CAM.snap = true; render(); } return; }
     if (!it) return;
     const r = G.place[it.key] = G.place[it.key] || {};
     if (kind === 'flip') { if (!it.flip) { clean(it.key); return toast('座位不能翻轉'); } r.flip = !r.flip; clean(it.key); moved(it); }
+    if (kind === 'hide' && it.stay) { clean(it.key); return toast('貓咪每天要用，不能收起來，可以搬到別的地方'); }
     if (kind === 'hide') { const b = busy(it); if (b) { clean(it.key); return toast(b); } r.hide = true; clean(it.key); moved(it); S.edit.sel = null; toast(`「${it.name}」收起來了，收著的時候沒有效果，下面點它可以再拿出來`); }
     if (kind === 'reset') {
       if (it.deco) return;
@@ -333,12 +362,12 @@
     $('decoTip').innerHTML = it ? `<b>${it.name}</b>　按住拖到綠色的地方` : `<b>佈置</b>　先點傢俱選它，再按住拖${S.phase === 'open' || S.phase === 'closing' ? '<small>遊戲暫停中</small>' : ''}`;
     $('decoBar').innerHTML = `
       <div class="dfl"><button data-d="up" ${fl[i + 1] ? '' : 'disabled'}>▲</button><b>${fname(S.view)}</b><button data-d="down" ${fl[i - 1] ? '' : 'disabled'}>▼</button>
-        <button class="dzoom" data-d="zoom">${far() ? '🔍 放大' : '🔍 看整層'}</button></div>
+        <button class="dzoom" data-d="zoom">${far() ? '🔍 放大' : '🔍 看整層'}</button><button class="dzoom ${snapOn() ? 'on' : ''}" data-d="snap">🧲 吸附${snapOn() ? '開' : '關'}</button></div>
       ${away.length ? `<div class="daway"><small>收起來的</small>${away.map(o => `<button data-un="${o.key}">${o.name}</button>`).join('')}</div>` : ''}
       <div class="dbtns">
         <button data-d="colors" ${it ? '' : 'disabled'} class="${S.edit.colors ? 'on' : ''}"><i>🎨</i>換顏色</button>
         <button data-d="flip" ${it && it.flip ? '' : 'disabled'}><i>↔️</i>翻轉</button>
-        <button data-d="hide" ${it ? '' : 'disabled'}><i>📦</i>收起來</button>
+        <button data-d="hide" ${it && !it.stay ? '' : 'disabled'}><i>📦</i>收起來</button>
         <button data-d="floor" ${it && carry(it) && decoFloors(it).length > 1 ? '' : 'disabled'} class="${S.edit.fl ? 'on' : ''}"><i>⇅</i>換樓層</button>
       <button data-d="reset" ${it && !it.deco && (r.dx || r.dy || r.flip || r.f) ? '' : 'disabled'}><i>↩️</i>放回原位</button>
       </div>
@@ -367,17 +396,25 @@
     }
     const list = here().filter(it => !hid(it.refs[0]));
     g.save();
-    for (const it of list) { const b = box(it), on = S.edit.sel === it.key;
+    for (const it of list) { const b = vbox(it), on = S.edit.sel === it.key;
       g.setLineDash(on ? [] : [6, 5]); g.lineWidth = on ? 3 : 1.6; g.strokeStyle = on ? '#D9773E' : 'rgba(255,255,255,.9)';
       g.beginPath(); g.roundRect ? g.roundRect(b.x0 - 4, b.y0 - 4, b.x1 - b.x0 + 8, b.y1 - b.y0 + 8, 8) : g.rect(b.x0 - 4, b.y0 - 4, b.x1 - b.x0 + 8, b.y1 - b.y0 + 8); g.stroke(); }
     g.setLineDash([]);
     if (D && D.moved) {
-      const it = D.it, dx = D.x - it.ref.x, dy = D.y - it.ref.y, b = box(it, dx, dy);
-      if (it.mode !== 'hang') for (const p of blockers(f)) { g.fillStyle = 'rgba(205,70,55,.22)'; g.strokeStyle = 'rgba(190,60,50,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(p.x, p.y, p.r, p.r * .45, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
-      const ob = box(it); g.fillStyle = 'rgba(60,40,25,.35)'; g.fillRect(ob.x0 - 4, ob.y0 - 4, ob.x1 - ob.x0 + 8, ob.y1 - ob.y0 + 8);
+      const it = D.it, dx = D.x - it.ref.x, dy = D.y - it.ref.y, b = vbox(it, dx, dy), s = zs(D.y), vy = zy(D.y);
+      if (it.mode !== 'hang') for (const p of blockers(f)) { if (it.ref === p.src || it.ref.staff === p.src) continue; const ps = zs(p.y); g.fillStyle = 'rgba(205,70,55,.22)'; g.strokeStyle = 'rgba(190,60,50,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(p.x, zy(p.y), p.r * ps, p.r * .45 * ps * Math.min(2.2, Z.K), 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      // 吸附 guides: the row or column it lined up with, and the even gaps
+      g.strokeStyle = 'rgba(217,119,62,.85)'; g.lineWidth = 1.6; g.setLineDash([7, 6]);
+      for (const q of D.guides || []) { g.beginPath();
+        if (q.x != null) { g.moveTo(q.x, Z.on ? Z.B : FLOOR); g.lineTo(q.x, viewH()); }
+        else if (q.y != null) { g.moveTo(0, zy(q.y)); g.lineTo(W, zy(q.y)); }
+        g.stroke();
+        if (q.even) { g.setLineDash([]); g.fillStyle = '#D9773E'; for (const ex of q.even) { g.beginPath(); g.arc(ex, zy(q.y) + 14 * zs(q.y), 4, 0, Math.PI * 2); g.fill(); } g.setLineDash([7, 6]); } }
+      g.setLineDash([]);
+      const ob = vbox(it); g.fillStyle = 'rgba(60,40,25,.35)'; g.fillRect(ob.x0 - 4, ob.y0 - 4, ob.x1 - ob.x0 + 8, ob.y1 - ob.y0 + 8);
       g.fillStyle = D.err ? 'rgba(210,70,55,.45)' : 'rgba(90,190,100,.45)'; g.strokeStyle = D.err ? '#B8402F' : '#3C8C46'; g.lineWidth = 2;
-      g.beginPath(); g.ellipse((b.x0 + b.x1) / 2, D.y + (it.mode === 'hang' ? 0 : 4), (b.x1 - b.x0) / 2 + 6, it.mode === 'hang' ? 6 : 12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.globalAlpha = .88; g.translate(dx, dy); for (const c of it.calls()) propArt(c.n, c.x, c.y, c.w); g.translate(-dx, -dy); g.globalAlpha = 1;
+      g.beginPath(); g.ellipse((b.x0 + b.x1) / 2, vy + (it.mode === 'hang' ? 0 : 4 * s), (b.x1 - b.x0) / 2 + 6, (it.mode === 'hang' ? 6 : 12) * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.globalAlpha = .88; zAt(D.x, D.y, () => { g.translate(dx, dy); for (const c of it.calls()) propArt(c.n, c.x, c.y, c.w); g.translate(-dx, -dy); }); g.globalAlpha = 1;
       if (D.err) { g.font = `700 14px "Noto Sans TC",sans-serif`; const tw = g.measureText(D.err).width + 18, tx = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, (b.x0 + b.x1) / 2)), ty = Math.max(24, b.y0 - 16);
         g.fillStyle = 'rgba(255,250,242,.96)'; g.strokeStyle = '#B8402F'; g.beginPath(); g.roundRect ? g.roundRect(tx - tw / 2, ty - 13, tw, 26, 13) : g.rect(tx - tw / 2, ty - 13, tw, 26); g.fill(); g.stroke();
         g.fillStyle = '#9A3426'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.err, tx, ty + 1); }
