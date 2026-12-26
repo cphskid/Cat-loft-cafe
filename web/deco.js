@@ -51,7 +51,7 @@
     if (ownF('hammock')) HAMMOCK_SEATS.forEach((p, i) => seat(p, 'hm' + i, '藤編吊椅', 'eggchair', 4, 54));
     if (ownF('cushion')) CUSHION_EXTRA.forEach((p, i) => seat(p, 'ce' + i, '貓咪坐墊', 'cushion', 7, 62));
     EXPANSIONS.slice(0, G.expand).forEach((e, i) => e.cushions.forEach((p, j) => seat(p, 'xc' + i + '_' + j, '坐墊', 'cushion', 7, 62, p.f || 2)));
-    if (G.at === 3) CUSHION_POS.forEach((p, i) => seat(p, 'c' + i, '坐墊', 'cushion', 7, 62, p.f || 2));
+    if (G.at >= 3) CUSHION_POS.forEach((p, i) => seat(p, 'c' + i, '坐墊', 'cushion', 7, 62, p.f || 2));
     for (const t of toysHere()) { const T = TOYS[t];
       add({ key: t, f: toyF(t), name: T.name, ref: T, refs: [T, T.seat], mode: T.by > 500 ? 'floor' : 'wall', price: BIG, fun: true, calls: () => [{ n: T.img, x: T.x, y: T.y, w: T.w }] }); }
     // the newer furniture (bought from the shop's categories): each piece on its own, any floor; never placed = put away
@@ -90,6 +90,7 @@
       [MGR_COUNTER, CASHIER_SPOT, SERVER_PICK, OVEN_SPOT, KGATE, KGATE_L].forEach(p => pt(p, 38, '櫃台和烤箱'));
       if (G.at !== 3) pt(WC.door, 40, '廁所門口');
       pt({ x: 30, y: 560 }, 60, '大門口');
+      if (G.at === 4) [BOWL, BOWL.staff, LITTER, LITTER.staff].forEach(p => pt(p, 34, '飯碗和貓砂'));
     }
     if (f === 2) {
       if (!LAYOUT.LINKS) { pt(STAIRS[2], 70, '樓梯口'); pt({ x: 150, y: 560 }, 70, '樓梯口'); }
@@ -101,7 +102,7 @@
   }
   // the stairs painted into each floor's background (x ranges, negative = counted from the floor's right end):
   // nothing stands or hangs on the 1F staircase; on the upper floors nothing stands by the stairwell (wall hangings are fine)
-  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] } };
+  const STAIR_ZONES = { 1: { 1: [[0, 262]], 2: [[0, 140]] }, 2: { 1: [[0, 255]], 2: [[0, 140], [-235, 0]] }, 3: { 1: [[0, 290]], 2: [[0, 80], [-180, 0]], 5: [[0, 190], [-100, 0]], 6: [[0, 100], [-170, 0]] }, 4: { 1: [[0, 205]] } }; // 4: the alley doorway
   function onStairs(it, b, f) {
     if (it.mode === 'hang' && f !== 1) return false;
     return ((STAIR_ZONES[G.at] || {})[f] || []).some(([a, z]) => { const x0 = a < 0 ? fw(f) + a : a, x1 = z <= 0 && a < 0 ? fw(f) + z : z; return b.x0 < x1 && b.x1 > x0; });
@@ -112,6 +113,7 @@
     1: { 1: [[296, 425], [765, 856]], 2: [[140, 270], [512, 602]] },
     2: { 1: [[296, 422], [762, 844], [1095, 1440]], 2: [[140, 270], [515, 598]] },
     3: { 1: [[296, 422], [460, 652], [763, 844]], 2: [[140, 270], [502, 594]] },
+    4: { 1: [[222, 425], [765, 856]] }, // the staff-room back door and the oven cabinet, the restroom door
   };
   function onPaint(it, b, f) {
     const z = it.mode === 'floor' ? [] : (PAINTED[G.at] || {})[f] || [];
