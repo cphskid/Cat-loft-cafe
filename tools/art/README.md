@@ -35,3 +35,6 @@ Staff in a European shop 3 wear `s3e<role>_0/1/2` (cook, server, cashier, feeder
 
 ## 街坊秘密基地（Stage 2，s4*）
 `web/assets/s4bg1.webp` (2880x1200) repaints `s2bg1` with gen2.py into a one-floor alley shop (stairs -> alley doorway + staff-room back door, no loft, courtyard -> indoor cat corner), keeping the oven cabinet, menu board, restroom door and window in place, plus the style reference. The crew `s4<role>_0/1/2` were painted with gen2.py from `s2cook_0` on white plus the style reference (cream shirt + indigo denim apron), cut with cut.py (threshold 235) and scaled like `pack.py people`; the feeder's sitting pose was mirrored to face right.
+
+## 過年活動（mo12、acc_*cny / fu / gold / lion）
+`mo12` / `mo12m`（紅色小旗袍、紅色唐裝）used the outfits3.py prompts (manager stand/walk/sit on white as reference), cut with cut.py (threshold 235) and packed like `pack.py people`. The five New Year accessories were one gen2.py sheet on white; the collar and the bib were cropped to the pendant only (the strap is drawn by the game, `band`), the lion head was cut with threshold 250 to keep its white fur, and the lucky-cat clip was repainted once with gen2.py so its coin reads 福. Sizes: clip 100 px tall, cat pendants 90-100 px tall, cat headwear 130-140 px wide (`FIT` in photo.js).

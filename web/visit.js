@@ -42,6 +42,7 @@
       const btns = r.is_me ? '' : `<div class="row" style="margin:6px 0 0;justify-content:flex-end;gap:6px">
           <button data-vlike="${r.pid}" class="${r.liked ? 'primary' : ''}" aria-label="${r.liked ? '收回讚' : '按讚'}">${r.liked ? '❤️ 已按讚' : '🤍 按讚'}</button>
           <button class="primary" data-visit="${r.pid}">去參觀</button></div>`;
+      if (Number(r.rank) > 100) return `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 100 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${nm(r.shop_name, '貓咪咖啡廳')}（你的店）</span><b>未上榜</b></div><div class="sub">❤️ ${n}・多佈置一下，讓大家來按讚！</div></div>`;
       return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${nm(r.shop_name, '貓咪咖啡廳')}${r.is_me ? '（你的店）' : ''}</span><b>❤️ ${n}</b></div>
         <div class="sub">店長 ${nm(r.mgr, '小暖')}・店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${shops > 1 ? `・${shops} 家店` : ''}</div>${btns}</div>`;
     }).join('');
