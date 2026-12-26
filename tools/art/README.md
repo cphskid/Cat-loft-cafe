@@ -51,6 +51,8 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
 - Both call `gen2.py`; the Gemini key comes from the environment only.
 
+## 更多一般客人（c34-c45，2026-12-26）
+So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.
 ## 情人節活動（2027-02-01 ～ 02-20，web/val.js）
 - 草圖：`/mnt/project-files/previews/情人節活動/草圖/`（gen2.py，水彩，咖啡／白／粉紅）。女兒和 Chuck「全部都要」。
 - `mo13` / `mo14` / `mo15`（女）和 `mo13m` / `mo14m` / `mo15m`（男）：outfits3.py 的同一段 prompt，參考圖是店長站／走／坐三張貼在白底上，cut.py（threshold 235），尺寸照 `pack.py people`（站 300 px 高、坐 228 px）。
