@@ -6004,6 +6004,10 @@ async function initCloud() {
 // ---- 🏆 排行榜 (supabase/catloft_board.sql) ----
 // 全部玩家: everyone who has finished at least one day, ranked by 累計營收 from their save (catloft_board_all).
 // 今天: every close sends that day's revenue; keeps each player's best day for today's Taiwan date (catloft_board_today).
+const TOP_N = 100; // the boards list only the top 100 (catloft_board.sql / catloft_decor_likes.sql); below that you just see 「未上榜」
+function boardMerge(tab, rows) { // the server sends the top 100 + me; outside the top 100 I'm 「未上榜」
+  return rows.filter(r => Number(r.rank) <= TOP_N || r.is_me).map(r => Number(r.rank) > TOP_N ? Object.assign(r, { off: true }) : r);
+}
 const BOARD = { tab: 'all', all: { rows: null, err: false, at: 0, busy: false }, today: { rows: null, err: false, at: 0, busy: false } };
 function boardSubmit(revenue, day) {
   if (!CLOUD.sb || CLOUD.db) return;
@@ -6017,7 +6021,7 @@ async function boardLoad(tab) {
   try {
     const { data, error } = await CLOUD.sb.rpc(tab === 'all' ? 'catloft_board_all' : 'catloft_board_today');
     if (error) throw error;
-    B.rows = data || []; B.err = false;
+    B.rows = boardMerge(tab, data || []); B.err = false;
   } catch { B.err = true; }
   B.busy = false; B.at = Date.now();
   if (!$('phoneOv').hidden && phoneApp === 'rank') renderPhone();
@@ -6028,12 +6032,13 @@ function boardHtml() {
   let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : [])].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
   h += tab === 'all'
-    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。</p>`
-    : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。</p>`;
+    ? `<p class="muted" style="margin:0">所有玩家的店，比一比誰開店以來賺最多（累計營收）。至少營業完一天就會上榜，今天沒上線也一樣看得到。只列出前 100 名。</p>`
+    : `<p class="muted" style="margin:0">今天所有玩家的店，比一比誰的一天營業額最高。每天打烊時會自動登記，同一天只算你最好的那一天，每天半夜 12 點重新開始。只列出前 100 名。</p>`;
   if (!B.rows) return h + `<p class="muted">${B.err ? '連不上排行榜，等一下再試試' : '排行榜載入中…'}</p>`;
   if (!B.rows.length) return h + `<p class="muted">${tab === 'all' ? '還沒有店上榜，營業完一天第一名就是你的！' : '今天還沒有店打烊，第一名就是你的！'}</p>`;
   const medal = ['🥇', '🥈', '🥉'];
   h += B.rows.map(r => {
+    if (r.off) return `<p class="muted" style="text-align:center">⋯ 排行榜只列出前 ${TOP_N} 名 ⋯</p><div class="item" style="border-color:#D9A23A;background:#FFF6E0"><div class="top"><span class="nm">${cleanName(r.shop_name, '貓咪咖啡廳', 12)}（你的店）</span><b>未上榜</b></div><div class="sub">${tab === 'all' ? '累計營收' : '今天'} ${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}・再加油就能擠進前 ${TOP_N} 名！</div></div>`;
     const today = tab === 'all' && r.today != null ? `・今天 ${yen(Number(r.today) || 0)}` : '';
     return `<div class="item"${r.is_me ? ' style="border-color:#D9A23A;background:#FFF6E0"' : ''}><div class="top"><span class="nm">${medal[r.rank - 1] || Number(r.rank) + '.'} ${cleanName(r.shop_name, '貓咪咖啡廳', 12)}${r.is_me ? '（你的店）' : ''}</span><b>${yen(Number(tab === 'all' ? r.earned : r.revenue) || 0)}</b></div><div class="sub">店鋪 Lv.${Number(r.lv) || 1}・第 ${Number(r.day) || 1} 天${today}${r.partner ? `・🤝 跟「${cleanName(r.partner, '朋友的店', 12)}」合作中` : ''}</div></div>`;
   }).join('');
