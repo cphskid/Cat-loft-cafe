@@ -180,6 +180,20 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 /* 每日連勝火花 (checkin.js) */
 .hudrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%}
 .hudrow .hudbar{white-space:nowrap}
+#loadOv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(circle at 30% 25%,#FCEBD2,transparent 55%),radial-gradient(circle at 75% 70%,#F3E1C9,transparent 50%),var(--paper)}
+#loadOv[hidden]{display:none}
+#loadOv .ldmid{text-align:center;padding:0 24px;margin-bottom:12vh}#loadOv .ldlogo{height:110px;animation:ldBob 1.2s ease-in-out infinite}
+#loadOv h2{font-family:var(--display);color:var(--wood-d);margin:6px 0;font-size:30px}#loadOv #loadTxt{color:var(--muted);margin:0}#loadOv .ldtip{color:var(--wood);margin:14px 0 0;font-size:14px}
+#loadOv .ldtrack{position:absolute;left:8%;right:8%;bottom:12vh;height:44px}
+#loadOv .ldline{position:absolute;left:0;right:0;bottom:6px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 22px)}
+#loadOv .ldfill{position:absolute;left:0;bottom:6px;height:28px;width:0;overflow:hidden;transition:width .25s;background:linear-gradient(var(--accent),var(--accent)) left bottom/100% 6px no-repeat;border-radius:0 0 3px 3px}
+#loadOv .ldfill::after{content:'🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾 🐾';position:absolute;left:4px;bottom:10px;white-space:nowrap;font-size:11px;opacity:.55;letter-spacing:6px}
+#loadOv .ldcat{position:absolute;left:0;bottom:8px;height:40px;transform:translateX(-50%);transition:left .25s;animation:ldBob .45s ease-in-out infinite}
+@keyframes ldBob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+.avatar{position:relative;display:inline-block;flex:none;width:var(--s);height:var(--s)}
+.avatar .face{position:absolute;inset:14%;border-radius:50%;overflow:hidden;background:#FFF6E4;border:2px solid var(--line)}
+.avatar .face img{position:absolute;left:50%;top:6%;height:400%;transform:translateX(-50%)}
+.avatar .frm{position:absolute;left:-4%;top:-10%;width:108%;pointer-events:none}
 .flamebtn{flex:none;display:flex;align-items:center;gap:2px;border-radius:20px;padding:3px 10px 3px 6px;background:rgba(253,251,247,.92);border:1px solid var(--line);box-shadow:0 2px 8px rgba(60,40,30,.18);font-variant-numeric:tabular-nums;color:#C2551B}
 .flamebtn .fl{font-size:20px;line-height:1}
 .flamebtn b{font-size:16px;min-width:1ch}
@@ -356,9 +370,9 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 
 <div class="overlay" id="settleOv" hidden><div class="card" id="settleCard"></div></div>
 <div class="overlay" id="chooseOv" hidden><div class="card" id="chooseCard"></div></div>
-<div class="overlay" id="loadOv" hidden><div class="card" style="text-align:center"><h2 style="font-family:var(--display);color:var(--wood-d);margin:0 0 8px">開店準備中</h2>
-  <p class="muted" id="loadTxt">正在搬貓咪和店員進店裡…</p>
-  <div style="height:10px;border-radius:5px;background:var(--line);overflow:hidden"><div id="loadBar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div></div></div>
+<!-- 載入畫面（女兒 2026-12-26 的筆記：整個螢幕，底下一條線跑，線上有圖案）：貓咪沿著進度線往右走，後面留下腳印 -->
+<div id="loadOv" hidden><div class="ldmid"><img class="ldlogo" src="assets/cat_orange_1.webp" alt=""><h2>開店準備中</h2><p id="loadTxt">正在搬貓咪和店員進店裡…</p><p class="ldtip" id="loadTip"></p></div>
+  <div class="ldtrack"><div class="ldline"></div><div class="ldfill" id="loadBar"></div><img class="ldcat" id="loadCat" src="assets/cat_orange_0.webp" alt=""></div></div>
 
 <script>
 'use strict';
@@ -431,6 +445,8 @@ const MENU = {
   cake:    { name: '三花貓蛋糕',   short: '蛋糕',   base: 80, batch: 3, bake: 5, lv: 7 },
   // ice dessert: made from 剉冰配料 (its own box in 商店 → 食材), sold in every shop
   shaveice: { name: '雪山貓貓剉冰', short: '剉冰', base: 55, batch: 5, bake: 3, lv: 2, res: 'ice' },
+  // 過年活動限定（cny.js 的活動期間才賣）：藏著一隻小瓷貓的國王派
+  kingpie:  { name: '招財貓國王派', short: '國王派', base: 70, batch: 4, bake: 5, lv: 1, cny: true },
   // main meals: cooked from 正餐食材 instead of flour
   omurice: { name: '貓臉蛋包飯',   short: '蛋包飯', base: 90,  batch: 3, bake: 5, lv: 1, meal: true },
   curry:   { name: '肉球咖哩飯',   short: '咖哩飯', base: 100, batch: 3, bake: 5, lv: 2, meal: true },
@@ -446,7 +462,7 @@ const MENU = {
 };
 const RES = d => MENU[d].res || (MENU[d].meal ? 'food' : 'flour');
 const RES_NAME = { flour: '麵粉', food: '正餐食材', garden: '庭院蔬果', ice: '剉冰配料' };
-const dishHere = d => !MENU[d].shop || MENU[d].shop === (G ? G.at : 1); // sold in the shop you are in
+const dishHere = d => (!MENU[d].shop || MENU[d].shop === (G ? G.at : 1)) && (!MENU[d].cny || !!(window.CNY && CNY.on())); // sold in the shop you are in (event dishes only during the event)
 const DISHES = Object.keys(MENU);
 // shop level: experience needed to reach Lv.2, Lv.3 ... (customers' stars, perfect bakes, petting cats, each closed day)
 // 2026-12-25 (Chuck: 目標一下子就達成了): Lv.4 and up take longer; Lv.2 and Lv.3 are where they were, so days 1-3 feel the same.
@@ -508,6 +524,9 @@ const DECOR = {
   yarnbed:   { name: '毛線球貓窩',     cat: 'bed',   lv: 4, price: 220, w: 54, h: 50, mode: 'floor', f: 2, fx: 'sleep50', perch: [.3, 0], desc: '跟暖暖貓窩一樣：貓咪睡覺回復體力快 50%' },
   wreath:    { name: '乾燥花圈',       cat: 'wall',  lv: 1, price: 90,  w: 45, h: 52, mode: 'hang', f: 1,                desc: '掛在牆上的乾燥花圈，純裝飾' },
   catclock:  { name: '貓咪掛鐘',       cat: 'wall',  lv: 2, price: 150, w: 41, h: 72, mode: 'hang', f: 1,                desc: '貓咪臉的掛鐘，尾巴是鐘擺，純裝飾' },
+  // 過年活動（cny.js）：用福氣幣換，不在商店賣
+  couplet:   { name: '貓年春聯',       cat: 'wall',  lv: 1, price: 0, cny: 600,  w: 70, h: 95, mode: 'hang', f: 1, fx: 'star2', desc: '過年限定：「貓年納福・喵歲平安」一對春聯加一張福，客人比較容易給 5 星（效果小一點）' },
+  nian:      { name: '年獸娃娃',       cat: 'etc',   lv: 1, price: 0, cny: 1200, w: 66, h: 79, mode: 'floor', f: 2, fx: 'play', perch: [.55, 0], desc: '過年限定：軟綿綿的紅色年獸布偶，一點都不可怕，貓咪醒著時更愛找客人玩' },
   catpaint:  { name: '睡貓水彩畫',     cat: 'wall',  lv: 3, price: 180, w: 51, h: 40, mode: 'hang', f: 1, fx: 'star2',  desc: '小小的睡貓畫，客人比較容易給 5 星（效果小一點）' },
 };
 // where the furniture without a fixed role in the layout stands (floor y = the prop's bottom)
@@ -611,6 +630,9 @@ const CHARMS = {
   cnybib:  { cny: 1500, slot: 'cat', name: '「福」字小肚兜', price: 0, lv: 1, img: 'acc_cat_fu', band: '#B8322A', ph: 26, desc: '過年限定：紅色菱形小肚兜，繡著金色的「福」' },
   cnygold: { cny: 1000, slot: 'cat', name: '金元寶項圈', price: 0, lv: 1, img: 'acc_cat_gold', band: '#B8322A', ph: 16, desc: '過年限定：紅色項圈掛著一個亮晶晶的小金元寶' },
   cnylion: { cny: 1500, slot: 'chead', name: '小舞獅頭套', price: 0, lv: 1, img: 'acc_h_lion', desc: '過年限定：紅金色的小舞獅，眼睛圓圓的，一點都不兇' },
+  cnyknot: { cny: 600,  slot: 'cat', name: '中國結項圈', price: 0, lv: 1, img: 'acc_cat_knot', band: '#C8372D', ph: 30, desc: '過年限定：紅色項圈垂著一個小小的中國結和金色流蘇' },
+  cnylantern: { cny: 600, slot: 'hair', name: '紅燈籠髮夾', price: 0, lv: 1, img: 'acc_clip_lantern', desc: '過年限定：一顆圓圓的小紅燈籠，下面有金色流蘇' },
+  cnyscarf: { cny: 1000, slot: 'neck', name: '紅色招財圍巾', price: 0, lv: 1, img: 'acc_scarf_cny', desc: '過年限定：紅色圍巾印著金色的錢幣和梅花，繫在店長脖子上' },
   cnyhat:  { cny: 500,  slot: 'chead', name: '春聯小紅帽', price: 0, lv: 1, img: 'acc_h_cny', desc: '過年限定：圓圓的紅色瓜皮帽，前面貼著倒過來的「福」' },
   hstar:   { alb: 1, slot: 'chead', name: '小星星髮夾', price: 0, lv: 1, img: 'acc_h_star', desc: '寫真集限定：金色小星星配粉紅蝴蝶結。抓拍時刻集滿 12 張才拿得到' },
 };
@@ -620,6 +642,19 @@ const evNow = () => { const d = new Date(); const E = EVENTS.find(e => e.month =
 const evEarned = E => (E && G.ev[E.key]) || 0;
 // 活動代幣 G.tok: one currency for every event (Chuck 2026-11-15: 聯名代幣 = 活動代幣), called 福氣幣 during the New Year event (cny.js).
 // Only earned by playing, never bought with ¥. add() also updates the day-start snapshot so the save code shows the same number.
+// 頭像框: the avatar is the manager's face in today's outfit; frames are kept for good once got (G.frames), G.frame = the one in use
+const FRAMES = { cny: { name: '過年頭像框', img: 'frame_cny', how: '過年「新年廟會」領取' } };
+function avatarHtml(size = 72, frame = G && G.frame) {
+  const F = FRAMES[frame], sp = (typeof mgrSpr === 'function' ? mgrSpr() : 'mgr') + '_0';
+  return `<span class="avatar" style="--s:${size}px"><span class="face"><img src="assets/${sp}.webp" alt=""></span>${F ? `<img class="frm" src="assets/${F.img}.webp" alt="${F.name}">` : ''}</span>`;
+}
+function avatarCard() {
+  const own = (G.frames || []).filter(f => FRAMES[f]);
+  return `<div class="item" style="margin:0 0 8px"><div style="display:flex;gap:12px;align-items:center">${avatarHtml(84)}<div style="flex:1;min-width:0"><div class="nm">${G.mgrName}店長</div>
+    <div class="sub">頭像框：${FRAMES[G.frame] ? FRAMES[G.frame].name : '沒有'}</div><div class="row" style="margin:4px 0 0;flex-wrap:wrap;gap:4px">
+    <button data-frame="" class="${FRAMES[G.frame] ? '' : 'primary'}">不用框</button>${own.map(f => `<button data-frame="${f}" class="${G.frame === f ? 'primary' : ''}">${FRAMES[f].name}</button>`).join('')}</div>
+    ${own.length ? '' : '<div class="sub">過年活動的「新年廟會」可以領到過年頭像框</div>'}</div></div></div>`;
+}
 const TOKEN = window.TOKEN = {
   get: () => (G && G.tok) || 0,
   add(n, why) { n = Math.round(n); if (!G || !n) return; G.tok = Math.max(0, (G.tok || 0) + n); if (S && S.startG) S.startG.tok = Math.max(0, (S.startG.tok || 0) + n); },
@@ -766,6 +801,8 @@ const CAT_IDS = Object.keys(CAT_DEFS);
 const HONMEI = id => 'q_' + id;
 for (const t of window.CATQ ? CATQ.TYPES : []) { const o = CAT_DEFS[t.base];
   CAT_DEFS[HONMEI(t.id)] = { ...o, orig: false, honmei: t.id, no: 0, size: 1, pers: t.p, pers2: t.q, rarity: 0, price: 0, lv: 1, name: t.cat, desc: `${t.name}的本命貓，${CATQ.persName(t)}` }; }
+// 過年貓「年年」(cny.js): comes to stay after praying on 7 days of the New Year event; a golden lucky-cat coat, never in the dex or for sale
+CAT_DEFS.cny_cat = { ...CAT_DEFS.orange, orig: false, cny: true, no: 0, coat: COATS.findIndex(c => c.name === '金色招財貓'), size: 1, pers: 0, rarity: 3, price: 0, lv: 1, name: '年年', body: '#F2C24E', desc: '過年祈福 7 天才會來的金色招財貓，會帶來好運' };
 // 真實店貓 (realcat.js, supabase/catloft_realcats.sql): cats from real cat cafes, painted from the owner's photo.
 // Their details live in the save (G.real = { r<id>: {n name, p [personas], t intro, s shop, l link, b stand-in cat, m mine} }),
 // so they load before the cats list is read and keep working offline. Sprites come from Supabase storage (REAL_ART).
@@ -1296,7 +1333,7 @@ function freshG() {
   const prices = { loft: LOFT_BASE, beans: BEANS_BASE, treat: TREAT_BASE }; for (const d of DISHES) prices[d] = MENU[d].base;
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
-           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
+           exp: 0, earned: 0, furn: [], place: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} },
            at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
@@ -1706,9 +1743,12 @@ const MINIGAMES = [
   { id: 'latte', name: '拉花挑戰', icon: '☕', best: 'bestLatte', per: 4, help: '按住畫面倒牛奶，放開時奶泡停在綠色範圍就成功 +2，停在正中間是完美拉花 +3。一共 8 杯，倒太滿會溢出來。' },
   { id: 'memo', name: '貓咪翻牌', icon: '🃏', best: 'bestMemo', per: 2, help: '翻開兩張一樣的貓咪就配成一對 +5。60 秒內全部配完，剩下的秒數也會變成分數。' },
   { id: 'peek', name: '躲貓貓', icon: '📦', best: 'bestPeek', per: 3, help: '貓咪從紙箱探頭就點牠 +1，睡著的貓咪別吵醒，點到 −2。30 秒。' },
+  // 過年限定（cny.js 畫的），活動期間才出現在清單裡
+  { id: 'hong', cny: true, name: '過年接紅包', icon: '🧧', best: 'bestHong', per: 3, help: '左右拖曳（或用方向鍵）移動福袋，接住紅包 +1、金元寶 +3，碰到鞭炮 −2。30 秒。' },
 ];
 const mgOf = id => MINIGAMES.find(m => m.id === id) || MINIGAMES[0];
-const mgToday = () => MINIGAMES[(S ? S.day : G.day) % MINIGAMES.length].id;
+const mgList = () => MINIGAMES.filter(m => !m.cny || (window.CNY && CNY.on())); // 過年限定的接紅包只在活動期間出現
+const mgToday = () => { const L = mgList(); return L[(S ? S.day : G.day) % L.length].id; };
 const MG_FUR = [['#E9A564', '#F6D2A8'], ['#9A9690', '#D6D2CC'], ['#F6F0E6', '#FFFFFF'], ['#4E433B', '#7A6C61'], ['#D8BE9C', '#F3E6D2', 'points'], ['#F6F0E6', '#FFFFFF', 'calico']];
 // a little watercolor cat head; fur = [body, muzzle, pattern]
 function mgCat(x, y, r, fur, sleep) {
@@ -1776,7 +1816,7 @@ function pgEnd() {
 }
 function pgPointer(e) {
   const cvs = $('pgame'); if (!cvs || !PG.run) return; const r = cvs.getBoundingClientRect(), px = (e.clientX - r.left) * 300 / r.width, py = (e.clientY - r.top) * 360 / r.height;
-  if (PG.game === 'catch') { PG.x = clamp(px, 24, 276); return; }
+  if (PG.game === 'catch' || PG.game === 'hong') { PG.x = clamp(px, 24, 276); return; }
   if (window.MG2 && MG2.ptr[PG.game]) { MG2.ptr[PG.game](e, px, py); return; }
   if (PG.game === 'latte') { if (e.type === 'pointerdown' && !PG.rest) { PG.hold = true; sfx('pour'); } else if (e.type !== 'pointermove' && PG.hold) latteJudge(); return; }
   if (e.type !== 'pointerdown') return;
@@ -2456,6 +2496,14 @@ function drawHoney(x, y, s = 1) {
   poly([[x + 2 * s, y - 7 * s], [x + 6 * s, y - 13 * s], [x + 8 * s, y - 6 * s]], '#E5BD7C', INK, 1);
   rrect(x - 10 * s, y - 8 * s, 20 * s, 15 * s, 3 * s, '#EFCB8A', INK, 1.1); poly([[x - 7 * s, y - 7 * s], [x + 7 * s, y - 7 * s], [x + 4 * s, y + 1 * s], [x - 3 * s, y + 3 * s]], '#F2B33D', null);
 }
+function drawKingpie(x, y, s = 1) {
+  // a round golden galette with a cat-paw pattern scored on top and a little paper crown
+  ell(x, y + 3 * s, 13 * s, 5 * s, '#C98A3E', INK, 1); ell(x, y, 12 * s, 6 * s, '#E9B45A', INK, 1.1);
+  for (const [dx, dy] of [[-4, -1], [0, -2.5], [4, -1]]) ell(x + dx * s, y + dy * s, 1.6 * s, 1.2 * s, '#C98A3E');
+  ell(x, y + 1.8 * s, 2.8 * s, 1.8 * s, '#C98A3E');
+  poly([[x - 6 * s, y - 5 * s], [x - 6 * s, y - 11 * s], [x - 3 * s, y - 8 * s], [x, y - 12 * s], [x + 3 * s, y - 8 * s], [x + 6 * s, y - 11 * s], [x + 6 * s, y - 5 * s]], '#F2C14E', INK, 1);
+  ell(x, y - 8.5 * s, 1.1 * s, 1.1 * s, '#C8372D');
+}
 function drawShaveice(x, y, s = 1) {
   // glass bowl with a snowy cat-head mound: mango ears, red beans, taro balls, condensed milk on top
   poly([[x - 11 * s, y - 1 * s], [x + 11 * s, y - 1 * s], [x + 6 * s, y + 6 * s], [x - 6 * s, y + 6 * s]], 'rgba(214,236,242,.95)', INK, 1);
@@ -2468,7 +2516,7 @@ function drawShaveice(x, y, s = 1) {
   ell(x + 2 * s, y + 1.2 * s, 1.8 * s, 1.6 * s, '#B99BD6');
   ell(x - 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK); ell(x + 3 * s, y - 4 * s, 1 * s, 1.2 * s, INK);
 }
-const DISH_DRAW = { cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
+const DISH_DRAW = { kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
 const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
@@ -3979,6 +4027,7 @@ function drawMini() {
 // ====================== step-by-step baking (the manager's own hands) ======================
 // [kind, label, taps / hold seconds, icon]; 'time' steps are [kind, label, icon]
 const COOK_STEPS = {
+  kingpie: [['tap', '鋪上第一層派皮', 2, '🥧'], ['tap', '抹上杏仁奶油餡', 3, '🥄'], ['tap', '偷偷藏進一隻小瓷貓', 1, '🐱'], ['tap', '蓋上第二層派皮', 2, '🥧'], ['tap', '刻出貓掌花紋', 4, '🐾'], ['time', '烤到金黃酥脆時按下', '🔥']],
   cookie:  [['tap', '倒入麵粉', 3, '🌾'], ['tap', '加入奶油和砂糖', 2, '🧈'], ['hold', '攪拌成麵團', 1.4, '🥄'], ['tap', '壓出貓掌形狀', 5, '🐾'], ['time', '烤到金黃色時按下', '🔥']],
   pudding: [['tap', '打蛋', 3, '🥚'], ['tap', '倒入牛奶和砂糖', 2, '🥛'], ['hold', '攪拌均勻', 1.4, '🥄'], ['tap', '倒進貓耳模具', 4, '🐾'], ['time', '蒸到剛好凝固時按下', '🔥'], ['tap', '淋上焦糖', 1, '🍯']],
   taiyaki: [['tap', '倒入麵糊', 3, '🌾'], ['tap', '放進紅豆餡', 3, '🫘'], ['tap', '蓋上貓咪模具', 1, '🐟'], ['time', '烤到兩面金黃時按下', '🔥']],
@@ -5025,7 +5074,7 @@ function renderPhone() {
   if (phoneApp === 'home') {
     const apps = [['news', '公告', window.NEWS ? NEWS.sub() : '最新消息', '#D0654A', '告'], ['menu', '掌上菜單', '食譜・價格', '#8D6E63', '價'], ['shop', '商店', '食材・傢俱・衣服・道具', '#D9773E', '商'], ['hire', '喵才獵人', '雇用員工', '#7A9C68', '才'], ['outing', '出去玩', window.OUTING ? OUTING.sub() : '出門走走', '#6E9B4E', '🚪'],
                   ['wallet', '喵錢包', '借錢・還款', '#B8925A', '¥'], ['music', '喵音樂', '選背景音樂', '#C77B8B', '♪'], ['myshop', '我的店', '等級・擴建', '#6F9A9A', '店'], ['map', '分店地圖', G.owned.length > 1 ? `${G.owned.length} 家店` : G.landReady ? '可以開分店了！' : '開第二家店', '#5E9B7A', '分'],
-                  ['promo', '喵喵宣傳', '傳單・試吃', '#E08A5A', '宣'], ['ig', '喵IG', G.ig.length ? `${G.ig.length} 篇貼文` : '拍照・按讚', '#D9567A', '📷'], ...(window.PHOTO ? [['photo', '喵喵寫真館', PHOTO.sub(), '#C86B8A', '寫']] : []), ...(window.CARDS ? [['cards', '貓咪卡冊', CARDS.sub(), '#D98A4E', '卡']] : []), ['badge', '徽章', `${G.badges.length}/${BADGES.length}`, '#D9A23A', '徽'], ['game', '小遊戲', `${MINIGAMES.length} 款`, '#7FA06C', '玩'], ['phone', '電話', '打給阿嬤・外送', '#6FA57E', '☎'], ['cats', '喵喵家族', `${G.cats.length} 隻貓`, '#B07A5A', '貓'], ['guests', '客人圖鑑', `${Object.keys(G.guests).length}/${GUEST_DEX.length} 種`, '#8A7FB0', '客'], ['closet', '衣櫃', '店長換衣服', '#C98FA0', '衣'], ['daily', '每日任務', `${S.daily.filter(q => q.got).length}/3`, '#5E8C9A', '任'], ['sign', '每日簽到', window.CHECKIN ? CHECKIN.sub() : '', '#6FA35A', '簽'], ['bank', '喵喵銀行', window.BANK ? BANK.sub() : '', '#4F8A8B', '銀'], ['record', '我的紀錄', window.RECORD ? RECORD.sub() : '', '#A0795A', '錄'], ['review', '喵評論', `${G.revTotal} 則留言`, '#C9897A', '評'], ['collab', '聯名合作', collabNow() ? collabNow().co : '跟公司合作', '#5B8DB8', '聯'],
+                  ['promo', '喵喵宣傳', '傳單・試吃', '#E08A5A', '宣'], ['ig', '喵IG', G.ig.length ? `${G.ig.length} 篇貼文` : '拍照・按讚', '#D9567A', '📷'], ...(window.PHOTO ? [['photo', '喵喵寫真館', PHOTO.sub(), '#C86B8A', '寫']] : []), ...(window.CARDS ? [['cards', '貓咪卡冊', CARDS.sub(), '#D98A4E', '卡']] : []), ['badge', '徽章', `${G.badges.length}/${BADGES.length}`, '#D9A23A', '徽'], ['game', '小遊戲', `${mgList().length} 款`, '#7FA06C', '玩'], ['phone', '電話', '打給阿嬤・外送', '#6FA57E', '☎'], ['cats', '喵喵家族', `${G.cats.length} 隻貓`, '#B07A5A', '貓'], ['guests', '客人圖鑑', `${Object.keys(G.guests).length}/${GUEST_DEX.length} 種`, '#8A7FB0', '客'], ['closet', '衣櫃', '店長換衣服', '#C98FA0', '衣'], ['daily', '每日任務', `${S.daily.filter(q => q.got).length}/3`, '#5E8C9A', '任'], ['sign', '每日簽到', window.CHECKIN ? CHECKIN.sub() : '', '#6FA35A', '簽'], ['bank', '喵喵銀行', window.BANK ? BANK.sub() : '', '#4F8A8B', '銀'], ['record', '我的紀錄', window.RECORD ? RECORD.sub() : '', '#A0795A', '錄'], ['review', '喵評論', `${G.revTotal} 則留言`, '#C9897A', '評'], ['collab', '聯名合作', collabNow() ? collabNow().co : '跟公司合作', '#5B8DB8', '聯'],
                   ['save', '存檔碼', '複製進度', '#7A8DA6', '存'], ['settings', '設定', '搖桿・動作鍵', '#8A8A8A', '⚙']];
     if (CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['rank', '排行榜', '營收・佈置按讚', '#C9A03A', '榜']);
     if (CLOUD.sb && !CLOUD.db && window.FRIENDS) apps.splice(apps.length - 2, 0, ['friend', '好友', FRIENDS.sub(), '#D98AA0', '友']);
@@ -5071,7 +5120,7 @@ function renderPhone() {
       } else if (storeTab === 'furn') {
         // first pick a category, then the pieces in it (Chuck 2026-11-15: easier to find once there are many)
         const TH = { plant: 'plant', lamp: 'lamp', record: 'record', cushion: 'cushion', cattree: 'cattree', chalk: 'chalkboard', deodor: 'deodor', warmer: 'warmer', bed: 'petbed', sign: 'lightbox', books: 'bookshelf', bar: 'winbar', beanbag: 'beanbag', wallwalk: 'wallwalk', showcase: 'showcase', hammock: 'eggchair', mural: 'mural' };
-        const inCat = c => [...(c === 'table' ? ['table'] : []), ...Object.keys(FURN).filter(id => FURN_CAT_OF[id] === c), ...Object.keys(DECOR).filter(d => DECOR[d].cat === c).map(d => 'd:' + d)];
+        const inCat = c => [...(c === 'table' ? ['table'] : []), ...Object.keys(FURN).filter(id => FURN_CAT_OF[id] === c), ...Object.keys(DECOR).filter(d => DECOR[d].cat === c && !DECOR[d].cny).map(d => 'd:' + d)];
         const icon = { lamp: 'fx_lantern', tree: 'cattree', seat: 'fx_pawseat', table: 'table', cab: 'fx_dishcab', plant: 'fx_monstera', bed: 'fx_yarnbed', wall: 'fx_catclock', etc: 'deodor' };
         if (!furnCat || !FURN_CATS[furnCat]) {
           h += `<p class="muted">先選種類。新傢俱同一款最多買 ${DECO_MAX} 件，效果會疊加；買來的傢俱可以用左邊的「佈置」搬位置、換顏色。</p><div class="fcgrid">`;
@@ -5226,7 +5275,7 @@ function renderPhone() {
             (has && !paid ? `<button class="primary" data-bpay="${b.id}" style="margin-top:6px;padding:4px 8px;font-size:12px">領 ${yen(c)}</button>` : `<div class="sub" style="font-size:11px;margin-top:4px">${has ? '✓ 已領' : '獎金'} ${yen(c)}</div>`) + `</div>`; }).join('') + '</div>';
     } else if (phoneApp === 'game') {
       const M = mgOf(PG.sel || mgToday()), paid = S.mgPaid || {};
-      h += `<div class="row" style="margin:0 0 6px;gap:6px;flex-wrap:wrap">${MINIGAMES.map(m => `<button data-mg="${m.id}" ${m.id === M.id ? 'class="primary"' : ''}>${m.icon} ${m.name}${m.id === mgToday() ? ' ⭐' : ''}${paid[m.id] ? ' ✓' : ''}</button>`).join('')}</div>
+      h += `<div class="row" style="margin:0 0 6px;gap:6px;flex-wrap:wrap">${mgList().map(m => `<button data-mg="${m.id}" ${m.id === M.id ? 'class="primary"' : ''}>${m.icon} ${m.name}${m.id === mgToday() ? ' ⭐' : ''}${paid[m.id] ? ' ✓' : ''}</button>`).join('')}</div>
         <p class="muted">${M.help}每款小遊戲每天第一次玩都有零用錢，⭐ 是今日推薦，零用錢雙倍。最高紀錄 ${G.stats[M.best] || 0} 分。</p>
         <canvas id="pgame" width="300" height="360" style="width:100%;max-width:300px;align-self:center;border-radius:14px;border:1px solid var(--line);touch-action:none"></canvas>
         <p id="pgOut" style="text-align:center;margin:6px 0"></p><div class="row" style="margin:0;justify-content:center"><button class="primary" id="pgStart">開始</button></div>${window.MG2 ? MG2.html(M.id) : ''}`;
@@ -5381,6 +5430,7 @@ function renderPhone() {
     if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
     G.cash -= C.price; S.today.spent += C.price; G.acc.own.push(id); if (!catSlot(C.slot)) G.acc.mgr[C.slot] = id;
     sfx('delivery'); toast(!catSlot(C.slot) ? `${G.mgrName}店長戴上了「${C.name}」！` : `買了「${C.name}」，挑一隻貓幫牠戴上吧`); saveProgress(); renderPhone(); });
+  sc.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { const f = b.dataset.frame; if (f && !(G.frames || []).includes(f)) return; G.frame = f; if (S.startG) S.startG.frame = f; saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-mwear]').forEach(b => b.onclick = () => { const id = b.dataset.id; if (id && !G.acc.own.includes(id)) return;
     if (id) G.acc.mgr[b.dataset.mwear] = id; else delete G.acc.mgr[b.dataset.mwear]; saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-cwear]').forEach(b => b.onclick = () => { const id = b.dataset.id; if (id && !G.acc.own.includes(id)) return;
@@ -5668,6 +5718,7 @@ function decodeSave(code) {
     play: Math.max(0, num(o.play, 0)),
     // 活動代幣 (TOKEN) and the New Year event's progress (cny.js)
     tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null,
+    frames: Array.isArray(o.frames) ? [...new Set(o.frames.filter(f => FRAMES[f]))] : [], frame: FRAMES[o.frame] && Array.isArray(o.frames) && o.frames.includes(o.frame) ? o.frame : '',
     // 我的紀錄 / 喵喵銀行 (bank.js): real-world dates like 每日簽到; bpaid = badges whose cash reward was already taken
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
     bank: { n: clamp(Math.floor(num(o.bank?.n, 0)), 0, 15), last: ymdOk(o.bank?.last), sum: clamp(Math.floor(num(o.bank?.sum, 0)), 0, 15000), won: clamp(Math.floor(num(o.bank?.won, 0)), 0, 99999) },
@@ -6297,6 +6348,8 @@ function closeDay() {
   for (const q of unclaimed) { q.got = true; G.cash += q.cash; gainExp(q.exp); if (window.CNY) CNY.quest(); }
   const fuOn = window.CNY && CNY.on(), fuTok = fuOn ? CNY.settle(T) + unclaimed.length * 100 : 0;
   const revenue = T.dessert + T.loft + T.beans + T.treat + T.merch + (T.veg || 0);
+  // 過年黃金週（除夕～初五）：今天的營收翻倍，多的一份直接發紅包（cny.js）
+  const cnyDbl = window.CNY && CNY.on() && CNY.gold() && revenue > 0 ? revenue : 0; if (cnyDbl) G.cash += cnyDbl;
   // the partner company sends a thank-you gift when its merch sold well today
   const CO = collabNow(); let gift = 0;
   if (CO && T.merchN >= CO.goal) { gift = Math.round((CO.gift[0] + (CO.gift[1] - CO.gift[0]) * clamp((T.merchN - CO.goal) / CO.goal, 0, 1)) / 10) * 10; G.cash += gift; }
@@ -6356,6 +6409,7 @@ function closeDay() {
       <tr class="tot"><td>今日淨利</td><td>${yen(revenue - T.spent - wages)}</td></tr>
       ${repay ? `<tr><td>自動還款（營收 20%）</td><td>−${yen(repay)}</td></tr>` : ''}
       <tr><td>沒賣完的甜點報廢</td><td>${waste} 份${kept ? `（${kept} 份放進保溫櫃留到明天）` : ''}</td></tr>
+      ${cnyDbl ? `<tr><td>🧧 過年黃金週：營收翻倍</td><td>+${yen(cnyDbl)}</td></tr>` : ''}
       ${fuOn ? `<tr><td>🧧 福氣幣（5 星客人 ×5${unclaimed.length ? `、每日任務 ×${unclaimed.length}` : ''}）</td><td>+${fuTok}（共 ${TOKEN.get().toLocaleString()}）</td></tr>` : ''}
       <tr><td>今日平均評價</td><td>${avg ? avg.toFixed(1) + ' ★' : '—'}</td></tr>
       <tr><td>粉絲${fanLoss ? `（今天口碑不好，${fanLoss} 位粉絲退追）` : ''}</td><td>${T.fans >= 0 ? '+' : ''}${T.fans}（共 ${G.fans}）</td></tr>
@@ -6397,6 +6451,8 @@ function closeDay() {
 }
 // Opening the shop waits on the painted sprites first, so a slow phone connection never shows the backup drawings.
 let opening = false;
+const LOAD_TIPS = ['小提示：摸摸貓咪，親密度會慢慢變高', '小提示：點客人頭上的餐點泡泡，就能直接送餐', '小提示：每天記得點亮左上角的火花', '小提示：晚上打烊前記得跟貓咪說晚安', '小提示：手機「商店」可以補食材和買傢俱'];
+function loadTip() { const el = $('loadTip'); if (!el) return; el.textContent = window.CNY && CNY.on() ? '🧧 新年廟會開張了！記得每天去祈福抽紅包' : LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]; }
 async function begin(newG) {
   if (opening) return; opening = true;
   CLOUD.claim = !!newG._guest; delete newG._guest; // a guest game opened now: its first save moves it into the account's slot
@@ -6408,7 +6464,8 @@ async function begin(newG) {
   outfit.forEach(n => art(n));
   if (![...CORE_ART, ...outfit].every(artOk)) {
     $('loadOv').hidden = false;
-    const ok = await artReady(outfit, (d, t) => { $('loadBar').style.width = Math.round(d / t * 100) + '%'; $('loadTxt').textContent = `正在搬貓咪和店員進店裡… ${d}/${t}`; });
+    loadTip();
+    const ok = await artReady(outfit, (d, t) => { $('loadBar').style.width = Math.round(d / t * 100) + '%'; $('loadCat').style.left = Math.round(d / t * 100) + '%'; $('loadTxt').textContent = `正在搬貓咪和店員進店裡… ${d}/${t}`; });
     $('loadOv').hidden = true;
     if (!ok) toast('網路有點慢，有些圖還在下載，下載好會自動換上');
   }

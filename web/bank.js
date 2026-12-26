@@ -21,7 +21,7 @@
   function recordPage() {
     const st = G.streak || { n: 0, best: 0, days: 0 };
     const box = (icon, big, label) => `<div class="item" style="text-align:center;margin:0;padding:12px 6px"><div style="font-size:26px">${icon}</div><div style="font-size:22px;font-weight:700">${big}</div><div class="sub">${label}</div></div>`;
-    return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    return (typeof avatarCard === 'function' ? avatarCard() : '') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       ${box('🔥', `${st.n} 天`, '連續點亮火花')}${box('🏆', `${st.best} 天`, '最長連續上線')}
       ${box('⏱️', hms(G.play), '總遊玩時間')}${box('📅', `${st.days || 0} 天`, '總共上線')}
       ${box('☀️', `第 ${G.day} 天`, '店裡過了幾天')}${box('🚪', (G.stats.guests || 0).toLocaleString() + ' 位', '接待過的客人')}</div>

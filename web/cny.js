@@ -1,6 +1,6 @@
 // 暖陽貓閣「🧧 新年廟會」過年活動（Chuck 2026-12-25：過年可以祈禱抽紅包盲盒，裡面有錢或物品；還要刮刮樂、抽抽樂、過年衣服、一個過年代幣）。
 // 規劃文件：https://claude.ai/artifact/NsKenKhsV6tVFHPtwSEeBj（Chuck 說「照建議」）。
-//   活動期間 2027-01-22 ～ 元宵 2027-02-20（真實世界日期）；除夕～初五（02-05 ～ 02-10）是「過年黃金週」。
+//   活動期間 2027-01-01 ～ 2027-02-10（真實世界日期；女兒 2026-12-26 改的，原本 1/22～2/20）；除夕～初五（02-05 ～ 02-10）是「過年黃金週」。
 //   福氣幣 = 活動代幣 G.tok，以後的活動共用同一種，過年期間叫福氣幣，沒用完的留到下一個活動。只能靠玩遊戲拿，不能用遊戲幣買。
 //     每日任務每完成一個 +100，打烊時每個 5 星客人 +5，紅包／刮刮樂／抽抽樂也會開出福氣幣。
 //   祈福抽紅包：每天免費 1 次（黃金週 3 次），按住「祈福」3 秒，6 個紅包挑一個打開，開出錢或物品，機率寫在畫面上。
@@ -9,9 +9,13 @@
 //   過年衣服 6 件（OUTFITS / CHARMS 裡有 cny 欄位的）：用福氣幣直接換，或抽抽樂抽到；抽到已經有的改給 1,000 福氣幣。
 // 進度存在 G.tok 和 G.cny = { d: 計數的日期, p: 今天祈福幾次, s: 今天買幾張刮刮樂, pend: 還沒挑的 6 個紅包, card: 刮刮樂, b: 抽抽樂的板子 }。
 // 管理員帳號（chency0311、chuck）活動開始前就看得到，方便先試玩。
+// 2026-12-26 補齊（女兒的第三頁筆記，Chuck：照建議）：
+//   春聯、年獸娃娃（傢俱，福氣幣換）、紅色飾品（中國結項圈、紅燈籠髮夾、紅色招財圍巾）、國王派（活動限定甜點，index.html MENU.kingpie）、
+//   過年貓「年年」（祈福累積 7 天就住進店裡，永久）、除夕～初五營收翻倍（index.html closeDay）、過年頭像框（免費領，永久，G.frames）、
+//   小遊戲「接紅包」（過年限定，接紅包 +1、金元寶 +3、碰到鞭炮 −2）。
 // 用到 index.html 的全域：TOKEN、G、S、started、CLOUD、CHARMS、OUTFITS、TOOLS、saveProgress、renderPhone、openPhone、phoneApp、toast、sfx、yen、mgrSfx、art、$。
 (function () {
-  const START = '2027-01-22', END = '2027-02-20', GOLD = ['2027-02-05', '2027-02-10'];
+  const START = '2027-01-01', END = '2027-02-10', GOLD = ['2027-02-05', '2027-02-10'];
   const ADMINS = ['chency0311', 'chuck'];
   const pad = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -51,22 +55,35 @@
   const big = c => c === 'c8888' || c === 't300' || c[0] === 'i';
 
   // ---------- 過年衣服 ----------
-  const ITEMS = [{ id: 'mo12', cost: 3000 }, { id: 'cnybib', cost: 1500 }, { id: 'cnylion', cost: 1500 }, { id: 'cnygold', cost: 1000 }, { id: 'cnyclip', cost: 800 }, { id: 'cnyhat', cost: 500 }];
-  const isOutfit = it => !CHARMS[it.id];
-  const owns = it => isOutfit(it) ? G.wardrobe.includes(it.id) : G.acc.own.includes(it.id);
-  const itemName = it => isOutfit(it) ? ((G.mgrSex === 'm' && OUTFITS.find(o => o.id === it.id).nameM) || OUTFITS.find(o => o.id === it.id).name) : CHARMS[it.id].name;
-  const itemImg = it => isOutfit(it) ? `${OUTFITS.find(o => o.id === it.id).spr}${mgrSfx()}_0` : CHARMS[it.id].img;
-  const itemWho = it => isOutfit(it) ? '店長衣服' : { hair: '店長髮夾', cat: '貓咪衣飾', chead: '貓咪頭飾' }[CHARMS[it.id].slot];
+  const ITEMS = [{ id: 'mo12', cost: 3000 }, { id: 'cnybib', cost: 1500 }, { id: 'cnylion', cost: 1500 }, { id: 'cnygold', cost: 1000 }, { id: 'cnyscarf', cost: 1000 }, { id: 'cnyclip', cost: 800 },
+    { id: 'cnyknot', cost: 600 }, { id: 'cnylantern', cost: 600 }, { id: 'cnyhat', cost: 500 }, { id: 'nian', cost: 1200, decor: true }, { id: 'couplet', cost: 600, decor: true }];
+  const WEAR = ITEMS.filter(it => !it.decor); // 抽抽樂's big prizes
+  const isOutfit = it => !it.decor && !CHARMS[it.id];
+  const decoN = it => ((G.decos || {})[it.id] || 0);
+  const owns = it => it.decor ? decoN(it) >= DECO_MAX : isOutfit(it) ? G.wardrobe.includes(it.id) : G.acc.own.includes(it.id);
+  const itemName = it => it.decor ? DECOR[it.id].name : isOutfit(it) ? ((G.mgrSex === 'm' && OUTFITS.find(o => o.id === it.id).nameM) || OUTFITS.find(o => o.id === it.id).name) : CHARMS[it.id].name;
+  const itemImg = it => it.decor ? 'fx_' + it.id : isOutfit(it) ? `${OUTFITS.find(o => o.id === it.id).spr}${mgrSfx()}_0` : CHARMS[it.id].img;
+  const itemWho = it => it.decor ? `傢俱・這家店有 ${decoN(it)}/${DECO_MAX} 件` : isOutfit(it) ? '店長衣服' : { hair: '店長髮夾', neck: '店長圍巾', cat: '貓咪衣飾', chead: '貓咪頭飾' }[CHARMS[it.id].slot];
+  const itemDesc = it => it.decor ? DECOR[it.id].desc : isOutfit(it) ? ((G.mgrSex === 'm' && OUTFITS.find(o => o.id === it.id).descM) || OUTFITS.find(o => o.id === it.id).desc) : CHARMS[it.id].desc;
+  // furniture goes into the shop the manager is in, the same way the furniture shop puts a new piece out
+  function giveDecor(d) {
+    const n = (G.decos = G.decos || {})[d] || 0; if (n >= DECO_MAX) return;
+    G.decos[d] = n + 1; tagPlaces(G.at); applyPlace();
+    const spot = window.DECO && DECO.autoPlace('d_' + d + '_' + n);
+    if (!spot) setTimeout(() => toast(`店裡找不到空位，「${DECOR[d].name}」先收起來了，到「佈置」選地方擺`), 1200);
+    seatSync();
+  }
   function giveItem(it) {
     if (owns(it)) return;
+    if (it.decor) { giveDecor(it.id); return; }
     if (isOutfit(it)) { G.wardrobe.push(it.id); G.outfit = it.id; for (let i = 0; i < 3; i++) art(`${it.id}${mgrSfx()}_${i}`); }
-    else { G.acc.own.push(it.id); const C = CHARMS[it.id]; if (C.slot === 'hair' && !G.acc.mgr.hair) G.acc.mgr.hair = it.id; }
+    else { G.acc.own.push(it.id); const C = CHARMS[it.id]; if ((C.slot === 'hair' || C.slot === 'neck') && !G.acc.mgr[C.slot]) G.acc.mgr[C.slot] = it.id; }
   }
-  const wearHint = it => isOutfit(it) ? `${G.mgrName}店長換上了！` : CHARMS[it.id].slot === 'hair' ? '到「衣櫃」可以幫店長戴上' : CHARMS[it.id].slot === 'cat' ? '到「衣櫃」幫貓咪戴上' : '到「喵喵寫真館」幫貓咪戴上';
+  const wearHint = it => it.decor ? '到「佈置」可以搬位置' : isOutfit(it) ? `${G.mgrName}店長換上了！` : CHARMS[it.id].slot === 'hair' || CHARMS[it.id].slot === 'neck' ? '到「衣櫃」可以幫店長戴上' : CHARMS[it.id].slot === 'cat' ? '到「衣櫃」幫貓咪戴上' : '到「喵喵寫真館」幫貓咪戴上';
 
   // ---------- 抽抽樂 board ----------
   function newBoard() {
-    const left = ITEMS.filter(it => !owns(it)), bigCode = left.length ? 'i' + left[Math.floor(Math.random() * left.length)].id : 't1000';
+    const left = WEAR.filter(it => !owns(it)), bigCode = left.length ? 'i' + left[Math.floor(Math.random() * left.length)].id : 't1000';
     const pz = [bigCode, ...Array(4).fill('t500'), ...Array(8).fill('t50'), ...Array(7).fill('c168'), ...Array(5).fill('catnip'), ...Array(5).fill('treat3')];
     const c = st(); c.b = { k: (c.b ? c.b.k : 0) + 1, pz: shuffle(pz), o: [], big: bigCode, hit: -1 };
     return c.b;
@@ -93,7 +110,9 @@
   function pray() {
     const c = st(); if (c.pend || praysLeft() <= 0) return;
     c.p++; c.pend = Array.from({ length: 6 }, () => roll(ENVELOPE)); c.pick = -1;
+    if (c.pl !== today()) { c.pl = today(); c.pd = (c.pd || 0) + 1; }
     sfx('quest'); saveProgress(); renderPhone();
+    if (c.pd >= CAT_DAYS && !hasCat()) setTimeout(catArrives, 600);
   }
   function pickEnv(i) {
     const c = st(); if (!c.pend || c.pick >= 0) return;
@@ -102,6 +121,19 @@
     saveProgress(); renderPhone();
   }
   function doneEnv() { const c = st(); c.pend = null; c.pick = -1; saveProgress(); renderPhone(); }
+
+  // ---------- 過年貓「年年」：祈福累積 7 天（不用連續）就住進店裡，永久留著，戴著金元寶項圈來 ----------
+  const CAT_DAYS = 7, CAT_ID = 'cny_cat';
+  const hasCat = () => G.cats.some(k => k.id === CAT_ID);
+  function catArrives() {
+    if (hasCat() || !CAT_DEFS[CAT_ID]) return;
+    if (!G.acc.own.includes('cnygold')) G.acc.own.push('cnygold');
+    G.acc.cats[CAT_ID] = 'cnygold';
+    welcomeCat(CAT_ID, '🧧 祈福 7 天，過年貓');
+  }
+  // ---------- 過年頭像框：免費領，永久 ----------
+  const hasFrame = () => (G.frames || []).includes('cny');
+  function takeFrame() { if (hasFrame()) return; G.frames = [...(G.frames || []), 'cny']; G.frame = 'cny'; sfx('badge'); toast('拿到「過年頭像框」！在「我的紀錄」可以換'); saveProgress(); renderPhone(); }
 
   // ---------- 刮刮樂 ----------
   const SYM = { gold: ['金元寶', '💰', 't1000'], cat: ['招財貓', '🐱', 't300'], red: ['紅包', '🧧', 'c666'], orange: ['橘子', '🍊', 'food'], fire: ['鞭炮', '🧨', 't150'] };
@@ -144,8 +176,8 @@
 
   // ---------- phone app ----------
   let tab = 'pray';
-  const head = () => `<div class="cnyhead"><div><b>🧧 新年廟會</b><small>${preview() && !live() ? '管理員搶先看・' : ''}${gold() ? '過年黃金週！' : ''}活動到 2/20 元宵</small></div><div class="cnytok">🪙 福氣幣 <b>${tok().toLocaleString()}</b></div></div>`;
-  const tabs = () => `<div class="stabs">${[['pray', '祈福紅包'], ['scratch', '刮刮樂'], ['board', '抽抽樂'], ['shop', '換衣服']].map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-cnytab="${t[0]}">${t[1]}${t[0] === 'pray' && praysLeft() ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>`;
+  const head = () => `<div class="cnyhead"><div><b>🧧 新年廟會</b><small>${preview() && !live() ? '管理員搶先看・' : ''}${gold() ? '過年黃金週！' : ''}活動到 2/10</small></div><div class="cnytok">🪙 福氣幣 <b>${tok().toLocaleString()}</b></div></div>`;
+  const tabs = () => `<div class="stabs">${[['pray', '祈福紅包'], ['scratch', '刮刮樂'], ['board', '抽抽樂'], ['shop', '換獎品']].map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-cnytab="${t[0]}">${t[1]}${t[0] === 'pray' && praysLeft() ? '<span class="badge sm">!</span>' : ''}</button>`).join('')}</div>`;
   function prayPage() {
     const c = st();
     if (c.pend) {
@@ -158,6 +190,7 @@
     return `<div class="cnyaltar"><img src="assets/acc_clip_cny.webp" alt="招財貓" class="${left ? 'wave' : ''}"><div class="incense"></div></div>
       ${left ? `<button class="cnypray" id="cnyPray"><span class="ring"></span><b>按住 祈福</b><small>按住 3 秒</small></button><p class="cnyhint">今天還可以祈福 ${left} 次${gold() ? '（過年黃金週一天 3 次）' : ''}</p>`
         : `<p class="cnyhint">今天祈福過了，明天再來！${gold() ? '' : '除夕到初五一天可以祈福 3 次。'}</p>`}
+      <div class="cnycat">${hasCat() ? '🐱 過年貓「年年」已經住進店裡了！' : `🐱 過年貓：祈福 <b>${Math.min(CAT_DAYS, c.pd || 0)}/${CAT_DAYS}</b> 天就會來店裡住（不用連續）`}<i style="width:${Math.min(100, (c.pd || 0) / CAT_DAYS * 100)}%"></i></div>
       <details class="cnyodds"><summary>獎勵一覽（機率）</summary><table>${ENVELOPE.map(([code, w]) => `<tr><td>${prize(code)[0]} ${prize(code)[1]}</td><td>${w}%</td></tr>`).join('')}</table></details>`;
   }
   function scratchPage() {
@@ -185,18 +218,20 @@
     return h;
   }
   function shopPage() {
-    let h = '<p class="cnyhint">用福氣幣直接換過年衣服。換到的活動結束後還是你的，隨時可以穿。</p>';
+    let h = `<div class="item"><div style="display:flex;gap:10px;align-items:center">${avatarHtml(64, 'cny')}<div style="flex:1;min-width:0"><div class="top"><span class="nm">過年頭像框</span><b>${hasFrame() ? '已擁有' : '免費'}</b></div><div class="sub">紅色燈籠和梅花的頭像框，裡面是${G.mgrName}店長的臉，拿了就永久留著</div>
+      <div class="row" style="margin:0">${hasFrame() ? '<button data-app="record">到「我的紀錄」換頭像框</button>' : '<button class="primary" id="cnyFrame">免費領取</button>'}</div></div></div></div>`;
+    h += '<p class="cnyhint">用福氣幣直接換過年衣服和傢俱。換到的活動結束後還是你的。</p>';
     for (const it of ITEMS) {
       const own = owns(it);
       h += `<div class="item"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${itemImg(it)}.webp" alt="" style="height:${isOutfit(it) ? 96 : 56}px;width:${isOutfit(it) ? 40 : 56}px;flex:none;object-fit:contain" onerror="this.remove()">
-        <div style="flex:1"><div class="top"><span class="nm">${own ? '✓ ' : ''}${itemName(it)}</span><b>${own ? '已擁有' : `🪙 ${it.cost.toLocaleString()}`}</b></div><div class="sub">${itemWho(it)}・${isOutfit(it) ? ((G.mgrSex === 'm' && OUTFITS.find(o => o.id === it.id).descM) || OUTFITS.find(o => o.id === it.id).desc) : CHARMS[it.id].desc}</div>
-        <div class="row" style="margin:0">${own ? `<button disabled>${wearHint(it)}</button>` : tok() < it.cost ? `<button disabled>還差 ${(it.cost - tok()).toLocaleString()} 福氣幣</button>` : `<button class="primary" data-cnybuy="${it.id}">換這件</button>`}</div></div></div></div>`;
+        <div style="flex:1"><div class="top"><span class="nm">${own ? '✓ ' : ''}${itemName(it)}</span><b>${own ? (it.decor ? '已滿' : '已擁有') : `🪙 ${it.cost.toLocaleString()}`}</b></div><div class="sub">${itemWho(it)}・${itemDesc(it)}</div>
+        <div class="row" style="margin:0">${own ? `<button disabled>${it.decor ? `這家店最多 ${DECO_MAX} 件` : wearHint(it)}</button>` : tok() < it.cost ? `<button disabled>還差 ${(it.cost - tok()).toLocaleString()} 福氣幣</button>` : `<button class="primary" data-cnybuy="${it.id}">換這件</button>`}</div></div></div></div>`;
     }
     return h;
   }
   const earnNote = () => '<p class="cnyhint" style="margin-top:10px">福氣幣怎麼拿：每日任務完成一個 +100、打烊時每位 5 星客人 +5，紅包、刮刮樂、抽抽樂也會開出來。</p>';
   function page() {
-    if (!on()) return '<p class="muted">新年廟會在 2027 年 1 月 22 日到 2 月 20 日（元宵節）。</p>';
+    if (!on()) return '<p class="muted">新年廟會在 2027 年 1 月 1 日到 2 月 10 日。</p>';
     const body = { pray: prayPage, scratch: scratchPage, board: boardPage, shop: shopPage }[tab] || prayPage;
     return head() + tabs() + body() + earnNote();
   }
@@ -207,9 +242,11 @@
     sc.querySelectorAll('[data-pull]').forEach(b => b.onclick = () => pull(+b.dataset.pull));
     sc.querySelectorAll('[data-cnybuy]').forEach(b => b.onclick = () => {
       const it = ITEMS.find(x => x.id === b.dataset.cnybuy); if (!it || owns(it) || tok() < it.cost || !on()) return;
+      if (it.decor && (!S || S.phase === 'settle')) return;
       addTok(-it.cost); giveItem(it); sfx('delivery'); toast(`換到「${itemName(it)}」！${wearHint(it)}`); saveProgress(); renderPhone();
     });
     q('#cnyEnvOk') && (q('#cnyEnvOk').onclick = doneEnv);
+    q('#cnyFrame') && (q('#cnyFrame').onclick = takeFrame);
     q('#cnyBuyCard') && (q('#cnyBuyCard').onclick = buyCard);
     q('#cnyReveal') && (q('#cnyReveal').onclick = reveal);
     q('#cnyNewBoard') && (q('#cnyNewBoard').onclick = () => { newBoard(); saveProgress(); renderPhone(); });
@@ -247,7 +284,8 @@
     if (!o || typeof o !== 'object') return null;
     const int = (v, a, z) => Math.min(z, Math.max(a, Math.floor(+v || 0)));
     const okCode = c => typeof c === 'string' && /^(c\d{1,5}|t\d{1,4}|catnip|brew|treat3|food|i[a-z0-9]{2,12})$/.test(c);
-    const out = { d: typeof o.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.d) ? o.d : '', p: int(o.p, 0, 9), s: int(o.s, 0, 99) };
+    const ymdOk = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
+    const out = { d: ymdOk(o.d), p: int(o.p, 0, 9), s: int(o.s, 0, 99), pd: int(o.pd, 0, 999), pl: ymdOk(o.pl) };
     if (Array.isArray(o.pend) && o.pend.length === 6 && o.pend.every(okCode)) { out.pend = o.pend.slice(); out.pick = int(o.pick, -1, 5); }
     if (o.card && Array.isArray(o.card.g) && o.card.g.length === 9 && o.card.g.every(s => SYM[s]) && (o.card.w === '' || SYM[o.card.w])) out.card = { g: o.card.g.slice(), w: o.card.w, done: !!o.card.done };
     if (o.b && Array.isArray(o.b.pz) && o.b.pz.length === 30 && o.b.pz.every(okCode) && okCode(o.b.big))
@@ -278,6 +316,7 @@
 .cnyenv .env.open .pz{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:13px;font-weight:700;gap:2px}.cnyenv .env.open .pz i{font-style:normal;font-size:26px}
 .cnyenv .env.me{opacity:1;outline:3px solid #C8372D;animation:cnyPop .5s ease-out}.cnyenv .env.big.me{outline-color:#E0A818;box-shadow:0 0 18px rgba(240,190,60,.9)}
 @keyframes cnyPop{0%{transform:scale(.7) rotateY(90deg)}100%{transform:none}}
+.cnycat{position:relative;overflow:hidden;margin:8px 0;padding:8px 10px;border-radius:10px;background:#FFF6E4;border:1px solid #E6B04A;font-size:13px;text-align:center}.cnycat b{color:#B8322A}.cnycat i{position:absolute;left:0;bottom:0;height:4px;background:#E0A818}
 .cnyodds{margin:8px 0;font-size:13px}.cnyodds summary{cursor:pointer;color:var(--muted)}.cnyodds table{width:100%;border-collapse:collapse}.cnyodds td{padding:2px 4px;border-bottom:1px dashed var(--line)}.cnyodds td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .cnycard{position:relative;width:min(100%,300px);aspect-ratio:1;margin:6px auto;border-radius:12px;background:#C8372D;padding:10px;box-sizing:border-box}
 .cnygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;height:100%}.cnygrid span{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FFF6E4;border-radius:8px}.cnygrid i{font-style:normal;font-size:32px}.cnygrid small{font-size:11px;color:var(--muted)}.cnygrid span.hit{background:#FFE08A;box-shadow:inset 0 0 0 3px #E0A818}
@@ -289,5 +328,49 @@
 `;
   document.head.appendChild(css);
 
-  window.CNY = { on, page, bind, sub, quest, settle, paint, clean, praysLeft, get tab() { return tab; }, set tab(v) { tab = v; } };
+  // ---------- 小遊戲「過年接紅包」(index.html MINIGAMES 'hong'，只在活動期間出現) ----------
+  function drawHong(it) {
+    const { x, y } = it;
+    if (it.kind === 'red') { rrect(x - 10, y - 14, 20, 28, 3, '#C8372D', INK, 1.2); rrect(x - 10, y - 14, 20, 9, 3, '#A92A22', INK, 1); ell(x, y - 4, 4, 4, '#F2C14E', INK, .8); }
+    else if (it.kind === 'gold') { ell(x, y + 3, 15, 6, '#E0A818', INK, 1.2); ell(x, y - 2, 8, 7, '#F2C94E', INK, 1.1); ell(x - 3, y - 4, 2.5, 2, '#FFF1B8'); }
+    else { rrect(x - 5, y - 15, 10, 26, 3, '#B8322A', INK, 1.2); line(x, y - 15, x + 3, y - 22, '#6A4B3A', 1.4); ell(x + 3, y - 23, 2.5, 2.5, '#F2A33A'); line(x - 5, y - 6, x + 5, y - 6, '#F2C14E', 1.4); line(x - 5, y + 3, x + 5, y + 3, '#F2C14E', 1.4); }
+  }
+  MG_STEP.hong = function (dt) {
+    PG.t -= dt; PG.spawn -= dt; if (KEYV.x) PG.x = clamp(PG.x + KEYV.x * 260 * dt, 24, 276);
+    const late = PG.t <= 15;
+    if (PG.spawn <= 0) {
+      PG.spawn = rand(.33, .65) * (late ? .75 : 1);
+      const r = Math.random(), kind = r < .2 ? 'bad' : r < .3 ? 'gold' : 'red';
+      PG.items.push({ x: rand(20, 280), y: -20, vy: rand(110, 170) * (late ? 1.3 : 1) * (kind === 'gold' ? 1.25 : 1), kind, sway: rand(0, 6) });
+    }
+    for (const it of PG.items) {
+      it.y += it.vy * dt; if (it.kind === 'red') it.x += Math.sin(it.y / 30 + it.sway) * 18 * dt;
+      if (!it.hit && it.y > 300 && it.y < 330 && Math.abs(it.x - PG.x) < 34) {
+        it.hit = true; const pts = { red: 1, gold: 3, bad: -2 }[it.kind];
+        sfx(pts < 0 ? 'miss' : pts > 1 ? 'coins' : 'catch'); PG.score = Math.max(0, PG.score + pts); it.fx = pts > 0 ? '+' + pts : '−2'; it.fy = it.y;
+      }
+    }
+    PG.items = PG.items.filter(it => it.y < 380 && !(it.hit && it.y > it.fy + 30));
+    const cx = PG.ctx, saved = g; g = cx;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#FFF1E2'; cx.fillRect(0, 0, 300, 360);
+    wash(60, 70, 110, '#F6C9B0', .35); wash(250, 260, 120, '#F7DDA4', .35);
+    // lanterns on a string along the top
+    line(0, 34, 300, 30, '#8B5A3C', 1.2);
+    for (let i = 0; i < 5; i++) { const lx = 30 + i * 60, ly = 40 + Math.sin(PG.t * 2 + i) * 1.5; line(lx, 32, lx, ly - 8, '#8B5A3C', 1); ell(lx, ly, 10, 8, '#D8402F', INK, 1); line(lx, ly + 8, lx, ly + 14, '#F2C14E', 1.4); }
+    cx.fillStyle = '#E7C9A8'; cx.fillRect(0, 330, 300, 30);
+    for (const it of PG.items) {
+      if (it.hit) { g.globalAlpha = .9; text(it.fx, it.x, it.y - 10, 16, it.fx[0] === '−' ? '#C65445' : '#C8372D', 'center', FONT, 700); g.globalAlpha = 1; continue; }
+      drawHong(it);
+    }
+    // the cat holding up a red lucky bag
+    const x = PG.x, y = 318;
+    ell(x, y + 6, 28, 13, '#C8372D', INK, 1.3); line(x - 16, y - 4, x + 16, y - 4, '#F2C14E', 2); text('福', x, y + 10, 13, '#F2C14E', 'center', DFONT, 700);
+    ell(x, y - 20, 16, 14, '#F2C24E', INK, 1.3); poly([[x - 12, y - 28], [x - 9, y - 42], [x - 3, y - 32]], '#F2C24E', INK, 1.1); poly([[x + 3, y - 32], [x + 9, y - 42], [x + 12, y - 28]], '#F2C24E', INK, 1.1);
+    ell(x - 5, y - 21, 1.6, 2, INK); ell(x + 5, y - 21, 1.6, 2, INK); wash(x - 9, y - 15, 4, '#F2A0A0', .5); wash(x + 9, y - 15, 4, '#F2A0A0', .5);
+    text(`分數 ${PG.score}`, 12, 18, 15, INK, 'left', FONT, 700); text(`${Math.ceil(Math.max(0, PG.t))} 秒`, 288, 18, 15, PG.t < 8 ? '#C65445' : INK, 'right', FONT, 700);
+    g = saved;
+    if (PG.t <= 0) pgEnd();
+  };
+
+  window.CNY = { on, gold, page, bind, sub, quest, settle, paint, clean, praysLeft, get tab() { return tab; }, set tab(v) { tab = v; } };
 })();
