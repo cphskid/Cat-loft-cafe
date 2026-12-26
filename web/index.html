@@ -30,6 +30,7 @@ body{background:radial-gradient(ellipse at 20% 0%,#FBF3E4 0,rgba(251,243,228,0) 
 .lv{font-size:12px;color:var(--muted);letter-spacing:.05em}
 .stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums;margin-top:6px}
 .stat{display:flex;align-items:baseline;gap:4px;font-size:13px;color:var(--muted)}
+.fcastall{font-size:12px;color:var(--muted);margin-top:4px}
 .stat b{font-size:16px;color:var(--ink);font-weight:700}
 .stat.debt b{color:var(--bad)}
 canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
@@ -288,7 +289,9 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
         <div class="stat">今日評價<b id="rating">—</b></div>
         <div class="stat">留言<b id="revCnt">0</b></div>
         <div class="stat">粉絲<b id="fans">0</b></div>
+        <div class="stat">明天<b id="fcast">☀️</b></div>
       </div>
+      <div class="fcastall" id="fcastAll" hidden></div>
     </div>
     <button class="falert" id="floorAlert" hidden><i>!</i><span id="floorAlertTxt"></span></button>
     <button class="falert stock" id="stockAlert" hidden aria-label="員工回報庫存不足，點一下打開商店補貨"><i>📦</i><span id="stockAlertTxt"></span></button>
@@ -1234,9 +1237,26 @@ const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
 const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && G.at === 4 && f !== 3 ? 's4bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
 const topLv = () => Math.max(...G.owned.map(id => shopLv(shopRec(id).exp)));
-// ---- weather: one per day (both shops share the sky); rain closes the courtyard seats and keeps cats off the roof
+// ---- weather: one per day per shop (each shop sits in its own neighbourhood, so the sky can differ); rain closes the
+// courtyard seats and keeps cats off the roof. Shop 1 keeps the sequence it always had.
+// 天氣預報 (Chuck 2026-12-26): the night before, every shop shows tomorrow's weather, so the rooftop garden can be planned.
 const WX = { sun: { icon: '☀️', name: '晴天' }, cloud: { icon: '⛅', name: '多雲' }, rain: { icon: '🌧️', name: '下雨' } };
-const wxOf = day => { if (day <= 2) return 'sun'; const r = hash(day * 1.37, 91.7); return r < .2 ? 'rain' : r < .45 ? 'cloud' : 'sun'; };
+const wxOf = (day, id = 1) => { if (day <= 2) return 'sun'; const r = id === 1 ? hash(day * 1.37, 91.7) : hash(day * 1.37 + id * 17.3, 91.7 + id * 5.1); return r < .2 ? 'rain' : r < .45 ? 'cloud' : 'sun'; };
+const wxIcon = wx => wx === 'rain' && SEA === 'win' ? '🌨️' : WX[wx].icon;
+const wxName = wx => wx === 'rain' && SEA === 'win' ? '下雪' : WX[wx].name;
+// what tomorrow's weather means for this shop, one short line
+function wxTip(id, wx) {
+  const w = SEA === 'win' ? '雪' : '雨';
+  if (id === 2) {
+    const crops = shopRec(2).garden.some(p => p.s === 1);
+    if (wx === 'rain') return `庭院座位會關，客人少一點${crops ? `；今晚就會下${w}，頂樓菜園不用澆水也長得好` : ''}`;
+    if (wx === 'sun') return `庭院客人會比較多${crops ? '；頂樓菜園要記得澆水' : ''}`;
+    return crops ? '頂樓菜園要記得澆水' : '';
+  }
+  if (id === 3) return wx === 'rain' ? `下${w}天大家會進來躲${w}，客人多一點` : '';
+  return wx === 'rain' ? `下${w}天客人少一點` : '';
+}
+const forecast = (day = G.day) => G.owned.map(id => ({ id, name: shopRec(id).shopName, wx: wxOf(day, id) }));
 // 貓咪室內樂園 is all indoors: on a rainy day people come in out of the rain
 const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : .9) : wx === 'sun' && at === 2 ? 1.1 : 1;
 // side rooms off 2F: the staff room (3) behind the curtain, and in the second shop the rooftop garden (4) up the stairs on the right
@@ -2094,7 +2114,7 @@ function makeStaff(key, atDoor) {
 function startDay(carry) {
   if (started) sfx('morning');
   SEA = seasonNow();
-  const wx = wxOf(G.day);
+  const wx = wxOf(G.day, G.at);
   S = { wx, rain: wx === 'rain',
     day: G.day, phase: 'prep', time: 420, view: 1, speed: S ? S.speed : 1, paused: false, uiPause: false,
     mgr: { floor: 1, x: MGR_COUNTER.x, y: MGR_COUNTER.y, path: [], speed: 270, face: 1, task: null, carry: null, mode: 'idle', actT: 0, si: 0 },
@@ -2142,6 +2162,11 @@ function winterCard(n = 0) {
 }
 
 // ====================== drawing helpers (soft pencil + watercolour) ======================
+// 打烊畫面的「明天天氣預報」: one row per shop, with what it means for that shop
+function fcastHtml(day) {
+  return `<p style="margin-top:14px">🌤️ 明天天氣預報（第 ${day} 天）</p><table class="settle-tab">${forecast(day).map(f => { const t = wxTip(f.id, f.wx);
+    return `<tr><td>${f.name}${t ? `<br><small class="muted">${t}</small>` : ''}</td><td>${wxIcon(f.wx)} ${wxName(f.wx)}</td></tr>`; }).join('')}</table>`;
+}
 function hash(a, b) { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); }
 function wob(x, y, a = 1.1) { return [x + (hash(x, y) - .5) * a * 2, y + (hash(y + 3, x) - .5) * a * 2]; }
 function poly(pts, fill, stroke, lw = 1.5) {
@@ -4127,11 +4152,12 @@ function growGarden(dt) {
     p.g += dt / GROW * (wet ? 1 : DRY); if (p.g >= 1) { p.s = 2; p.g = 1; }
   }
 }
-// overnight on 貓咪庭院's roof: planted crops keep growing (more if they were watered or it rained today).
+// overnight on 貓咪庭院's roof: planted crops keep growing (more if they were watered, it rained today, or the forecast
+// says rain tomorrow: that rain starts in the night, so checking the 天氣預報 lets the player skip a watering).
 // When the manager worked elsewhere today, that shop's feeder looked after the garden: harvest what is ripe, replant, water.
 function gardenNight() {
   if (!G.owned.includes(2)) return null;
-  const r = shopRec(2), rain = wxOf(S.day) === 'rain', away = G.at !== 2;
+  const r = shopRec(2), rain = wxOf(S.day, 2) === 'rain' || wxOf(S.day + 1, 2) === 'rain', away = G.at !== 2; // tomorrow's rain starts tonight
   const feeder = away && r.staff.some(k => roleOf(k) === 'feeder');
   let ripe = 0, got = 0;
   for (const [i, p] of r.garden.entries()) {
@@ -4149,7 +4175,7 @@ function awayDay(id) {
   const r = shopRec(id), L = LAYOUTS[id], lv = shopLv(r.exp), D = SHOP_DEFS[id];
   const flow = r.expand ? L.EXPANSIONS[r.expand - 1].flow : 1, sign = r.furn.includes('sign') ? 1.2 : 1;
   const crew = r.staff.length, eff = crew ? .6 + Math.min(crew, 9) * .07 : .6, seats = r.tables + (r.furn.includes('bar') ? 2 : 0);
-  const guests = Math.round(Math.min(seats * 9, 17 * (1 + G.fans / 120) * flow * sign * wxFlow(id) * eff * rand(.9, 1.1)));
+  const guests = Math.round(Math.min(seats * 9, 17 * (1 + G.fans / 120) * flow * sign * wxFlow(id, wxOf(G.day, id)) * eff * rand(.9, 1.1)));
   const dishes = DISHES.filter(d => MENU[d].lv <= lv && (!MENU[d].shop || MENU[d].shop === id));
   const avg = dishes.reduce((a, d) => a + r.prices[d], 0) / Math.max(1, dishes.length);
   const cats = r.duty.filter(c => G.cats.some(x => x.id === c)).length;
@@ -4813,6 +4839,8 @@ function drawVegCrate() {
   wood(x - 40, y - 46, 80, 30, '#A9774B', 1.4);
   for (let j = 0; j < Math.round(full * 8); j++) ell(x - 30 + (j % 4) * 20, y - 48 - Math.floor(j / 4) * 7, 8, 5.5, ['#D9534F', '#5E9B5A', '#E8873A'][j % 3], INK, .7);
   text(`蔬果 ${n} 份`, x, y - 25, 11, '#FFF6EA', 'center', FONT, 700);
+  // little forecast board on the crate, so the gardener knows whether tonight's rain will do the watering
+  const tw = wxOf(G.day + 1, 2); rrect(x - 44, y - 96, 88, 24, 6, '#FFF6EA', INK, 1.1); text(`明天 ${wxIcon(tw)} ${wxName(tw)}`, x, y - 79, 12, '#6B5747', 'center', FONT, 700);
 }
 function floorAlerts(f) {
   const a = [];
@@ -5155,7 +5183,9 @@ function hudTick(dt) {
   $('shopLogo').textContent = G.shopName;
   const lv = shopLv(); $('lv').textContent = lv < MAX_LV ? `Lv.${lv}・經驗 ${G.exp}/${LV_EXP[lv]}` : `Lv.${lv}・滿級`;
   $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm - mm % 5).padStart(2, '0')}`;
-  $('phase').textContent = (S.wx ? (S.rain && SEA === 'win' ? '🌨️' : WX[S.wx].icon) + ' ' : '') + phaseName();
+  $('phase').textContent = (S.wx ? wxIcon(S.wx) + ' ' : '') + phaseName();
+  { const fc = forecast(G.day + 1), me = fc.find(f => f.id === G.at); $('fcast').textContent = me ? wxIcon(me.wx) + ' ' + wxName(me.wx) : '—';
+    $('fcastAll').hidden = fc.length < 2; $('fcastAll').textContent = '明天天氣預報　' + fc.map(f => `${f.name} ${wxIcon(f.wx)}`).join('・'); }
   $('cash').textContent = yen(G.cash);
   $('debtWrap').hidden = G.debt <= 0; $('debt').textContent = yen(G.debt);
   const r = S.today.ratings; $('rating').textContent = r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) + '★' : '—';
@@ -6706,6 +6736,7 @@ function closeDay() {
     ${dailyLine}
     ${night ? `<p class="muted">🌱 頂樓菜園${T.harvN ? `今天收成 ${T.harvN} 次（+${T.harvAmt} 份）` : ''}${night.got ? `${T.harvN ? '，' : ''}員工幫忙收成 +${night.got} 份` : ''}${T.harvN || night.got ? '・' : ''}種下的菜晚上會繼續長${night.ripe ? `，明天有 ${night.ripe} 格可以收成` : ''}・庭院蔬果現有 ${shopRec(2).stock.garden} 份</p>` : ''}
     ${review}
+    ${fcastHtml(G.day)}
     <p style="margin-top:14px">店鋪 Lv.${lvNow}${lvNow < MAX_LV ? `・經驗 ${G.exp}/${nx}` : '・已滿級'}${gained.length ? `　🎉 今天升了 ${gained.length} 級！` : ''}</p>
     <div class="prog"><i style="width:${lvPct}%"></i></div>
     ${gained.length ? `<ul class="unl">${gained.map(l => `<li>Lv.${l} 解鎖：${unlockNames(l)}</li>`).join('')}</ul>` : ''}
