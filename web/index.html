@@ -5091,8 +5091,10 @@ const $ = id => document.getElementById(id);
 function toast(msg) {
   const box = $('toasts');
   // start below the clock bar, the streak flame and any floor/stock alert, so a toast never covers them
-  const hb = document.querySelector('.hudtop').getBoundingClientRect(), gb = $('game').getBoundingClientRect();
-  box.style.top = Math.max(58, Math.round(hb.bottom - gb.top + 8)) + 'px'; const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; box.appendChild(d);
+  // (and below the day-1 guide card while it shows)
+  const gb = $('game').getBoundingClientRect(), co = $('coach');
+  const low = [document.querySelector('.hudtop'), co && !co.hidden && co.offsetParent ? co : null].filter(Boolean).reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
+  box.style.top = Math.max(58, Math.round(low - gb.top + 8)) + 'px'; const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; box.appendChild(d);
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => d.remove(), 2600);
 }
@@ -5195,9 +5197,13 @@ function chooseBake() {
   card.innerHTML = `<h2>廚房</h2><p class="muted">現在有麵粉 ${G.stock.flour} 份、正餐食材 ${G.stock.food} 份、剉冰配料 ${G.stock.ice} 份${G.at === 2 ? `、庭院蔬果 ${G.stock.garden} 份` : ''}。一份材料做一份。${G.mgrName}店長會照食譜一步一步親手做，火候抓得完美會多做一份。</p>`;
   const row = document.createElement('div'); row.className = 'row'; row.style.flexDirection = 'column';
   const groups = [['food', '🍳 正餐（用正餐食材）'], ['flour', '🧁 甜點（用麵粉）'], ['ice', '🍧 冰品（用剉冰配料）'], ['garden', '🌱 庭院餐點（用頂樓種的庭院蔬果）']];
-  for (const [res, title] of groups) for (const d of DISHES.filter(d => dishHere(d) && RES(d) === res)) {
-    if (d === DISHES.find(d => dishHere(d) && RES(d) === res)) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
-    const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt';
+  // what you have material for comes first, and in each group what you can make before what is still locked
+  // (a new player with only flour used to scroll past six locked meals to find the cookies)
+  groups.sort((a, b) => (G.stock[a[0]] > 0 ? 0 : 1) - (G.stock[b[0]] > 0 ? 0 : 1));
+  const locked = d => MENU[d].lv > shopLv() ? 1 : 0;
+  for (const [res, title] of groups) for (const [i, d] of DISHES.filter(d => dishHere(d) && RES(d) === res).sort((a, b) => locked(a) - locked(b)).entries()) {
+    if (i === 0) { const hd = document.createElement('div'); hd.className = 'kh'; hd.textContent = title; row.appendChild(hd); }
+    const M = MENU[d], open = M.lv <= shopLv(); const b = document.createElement('button'); b.className = 'opt'; b.dataset.dish = d;
     const fresh = M.lv > S.lv0, unmade = G.made && !G.made[d];
     b.innerHTML = open ? `<span>做${M.name}${fresh || unmade ? ' 🆕' : ''}${M.sea ? ' ' + SEASONS[M.sea].icon : ''}</span><small>${M.sea ? SEASONS[M.sea].name.slice(0, 1) + '季限定・' : ''}${fresh ? '今天剛解鎖・明天開始客人才會點・' : unmade ? '還沒做過・做好一批後客人才會開始點・' : ''}一批 ${M.batch} 份・${COOK_STEPS[d].length} 個步驟・售價 ${yen(G.prices[d])}</small>`
                        : `<span>🔒 ${M.name}</span><small>店鋪 Lv.${M.lv} 解鎖</small>`;
