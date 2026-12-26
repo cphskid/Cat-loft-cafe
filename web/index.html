@@ -260,6 +260,7 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
     <div class="hudrow">
     <button class="hudbar" id="hudToggle" aria-expanded="false" aria-controls="hudMore" aria-label="店的狀態，點一下展開更多"><b id="clock">07:00</b><span class="ph" id="phase">晨間備料</span><b id="cash">¥500</b><span class="caret">▾</span></button>
     <button class="flamebtn off" id="flameBtn" hidden aria-label="每日連勝火花，點一下點亮"><span class="fl">🔥</span><b id="flameN">0</b></button>
+    <button class="flamebtn cnybtn" id="cnyBtn" hidden aria-label="新年廟會：祈福抽紅包"><span class="fl">🧧</span><b>祈福</b></button>
     </div>
     <div class="panel hudmore" id="hudMore" hidden>
       <div class="brand"><span class="logo" id="shopLogo">暖陽貓閣</span><span class="lv" id="lv">Lv.1</span><span class="lv" id="acct"></span></div>
@@ -604,12 +605,26 @@ const CHARMS = {
   hberet:  { slot: 'chead', name: '紅色貝雷帽', price: 10000, lv: 2, img: 'acc_h_beret', desc: '紅色毛線貝雷帽，上面有一根小梗' },
   hberry:  { slot: 'chead', name: '草莓毛線帽', price: 12000, lv: 3, img: 'acc_h_berry', desc: '紅紅的草莓毛線帽，頂上有綠葉子' },
   // 寫真集「抓拍時刻」集滿 12 張才拿得到，不賣
+  // 過年活動（cny.js）：用福氣幣換，或抽抽樂抽到，不賣
+  cnyclip: { cny: 800,  slot: 'hair', name: '招財貓髮夾', price: 0, lv: 1, img: 'acc_clip_cny', desc: '過年限定：紅色招財貓舉著寫了「福」的金幣' },
+  cnybib:  { cny: 1500, slot: 'cat', name: '「福」字小肚兜', price: 0, lv: 1, img: 'acc_cat_fu', band: '#B8322A', ph: 26, desc: '過年限定：紅色菱形小肚兜，繡著金色的「福」' },
+  cnygold: { cny: 1000, slot: 'cat', name: '金元寶項圈', price: 0, lv: 1, img: 'acc_cat_gold', band: '#B8322A', ph: 16, desc: '過年限定：紅色項圈掛著一個亮晶晶的小金元寶' },
+  cnylion: { cny: 1500, slot: 'chead', name: '小舞獅頭套', price: 0, lv: 1, img: 'acc_h_lion', desc: '過年限定：紅金色的小舞獅，眼睛圓圓的，一點都不兇' },
+  cnyhat:  { cny: 500,  slot: 'chead', name: '春聯小紅帽', price: 0, lv: 1, img: 'acc_h_cny', desc: '過年限定：圓圓的紅色瓜皮帽，前面貼著倒過來的「福」' },
   hstar:   { alb: 1, slot: 'chead', name: '小星星髮夾', price: 0, lv: 1, img: 'acc_h_star', desc: '寫真集限定：金色小星星配粉紅蝴蝶結。抓拍時刻集滿 12 張才拿得到' },
 };
 const catSlot = sl => sl === 'cat' || sl === 'chead'; // cat accessories (bought once, worn by any cat) vs the manager's
 const CHARM_WHO = { neck: '店長', hair: '店長', cat: '貓咪', chead: '貓咪頭飾' };
 const evNow = () => { const d = new Date(); const E = EVENTS.find(e => e.month === d.getMonth() + 1); return E && { ...E, key: E.id + d.getFullYear() }; };
 const evEarned = E => (E && G.ev[E.key]) || 0;
+// 活動代幣 G.tok: one currency for every event (Chuck 2026-11-15: 聯名代幣 = 活動代幣), called 福氣幣 during the New Year event (cny.js).
+// Only earned by playing, never bought with ¥. add() also updates the day-start snapshot so the save code shows the same number.
+const TOKEN = window.TOKEN = {
+  get: () => (G && G.tok) || 0,
+  add(n, why) { n = Math.round(n); if (!G || !n) return; G.tok = Math.max(0, (G.tok || 0) + n); if (S && S.startG) S.startG.tok = Math.max(0, (S.startG.tok || 0) + n); },
+  spend(n) { if (TOKEN.get() < n) return false; TOKEN.add(-n, 'spend'); return true; },
+  name: () => window.CNY && CNY.on() ? '福氣幣' : '活動代幣',
+};
 const LV2_FANS = 60;
 
 // ---- 1F layout (mirrors the reference illustration: stairs left, shelf + oven, counter centre, loft railing above, window right)
@@ -1132,6 +1147,8 @@ const OUTFITS = [
   { id: 'mo4', name: '甜點師白袍', desc: '雙排扣白袍和高高的廚師帽', price: 60000, lv: 4, spr: 'mo4', hat: true },
   { id: 'mo5', name: '聖誕毛衣', desc: '紅色雪花貓咪毛衣和綠圍巾', price: 70000, lv: 5, spr: 'mo5', scarf: true },
   { id: 'mo11', inv: 3, name: '暖陽好友咖啡師套裝', desc: '芥末黃針織外套、白襯衫、繡著太陽的亞麻圍裙和咖啡色裙子', descM: '芥末黃針織外套、白襯衫、繡著太陽的亞麻圍裙和卡其褲', price: 0, lv: 1, spr: 'mo11' },
+  // 過年活動（cny.js）：用福氣幣換，或抽抽樂抽到，不賣
+  { id: 'mo12', cny: 3000, name: '紅色小旗袍', nameM: '紅色唐裝', desc: '紅色立領小旗袍，金色盤扣、梅花和貓掌印，配白色內搭褲', descM: '紅色立領唐裝，金色盤扣、梅花和貓掌印，配深藍長褲', price: 0, lv: 1, spr: 'mo12' },
   { id: 'mo10', ev: 'halloween', name: '萬聖節小魔女', nameM: '萬聖節小巫師', desc: '尖尖的魔女帽、紫色蝙蝠洋裝、小斗篷和橘黑條紋襪', descM: '尖尖的巫師帽、紫色蝙蝠外套和小斗篷', price: 36000, lv: 1, spr: 'mo10', hat: true },
 ];
 const outfitOf = id => OUTFITS.find(o => o.id === id) || OUTFITS[0];
@@ -1399,7 +1416,7 @@ function checkDaily() {
 }
 function claimDaily(i) {
   const q = S.daily[i]; if (!q || !q.done || q.got) return;
-  q.got = true; sfx('wallet'); G.cash += q.cash; gainExp(q.exp); toast(`領到 ${yen(q.cash)}，經驗 +${q.exp}`);
+  q.got = true; sfx('wallet'); G.cash += q.cash; gainExp(q.exp); const fu = window.CNY && CNY.on(); if (fu) CNY.quest(); toast(`領到 ${yen(q.cash)}，經驗 +${q.exp}${fu ? '，福氣幣 +100' : ''}`);
   if (S.daily.every(q => q.got)) { G.cash += 100; toast('三個每日任務全部完成！額外獎勵 ¥100'); }
 }
 // ---- promotion (phone app 喵喵宣傳): each one once per day, boosts how often customers come today
@@ -1583,7 +1600,7 @@ const BADGES = [
   { id: 'change50', icon: '🧮', name: '心算高手',  desc: '正確找錢 50 次',              ok: () => G.stats.change >= 50 },
   { id: 'gamer60', icon: '🕹️', name: '接點心大師', desc: '小遊戲拿到 60 分',            ok: () => G.stats.best >= 60 },
   { id: 'dress3',  icon: '👗', name: '愛打扮的店長', desc: '衣櫃裡有 3 套衣服',         ok: () => G.wardrobe.length >= 3 },
-  { id: 'dressall', icon: '🎀', name: '時尚店長',  desc: '收集全部衣服',               ok: () => OUTFITS.every(o => o.ev || o.inv || G.wardrobe.includes(o.id)) },
+  { id: 'dressall', icon: '🎀', name: '時尚店長',  desc: '收集全部衣服',               ok: () => OUTFITS.every(o => o.ev || o.inv || o.cny || G.wardrobe.includes(o.id)) },
   { id: 'shop2',   icon: '🏡', name: '第二家店',   desc: '開了第二家店「貓咪庭院」',    ok: () => G.owned.includes(2) },
   { id: 'shop3',   icon: '🏯', name: '第三家店',   desc: '開了第三家店「貓咪室內樂園」', ok: () => G.owned.includes(3) },
   { id: 'rehome',  icon: '💌', name: '幸福的新家', desc: '送養一隻貓到愛牠的新家',     ok: () => G.stats.rehome >= 1 },
@@ -4829,6 +4846,8 @@ function closeChoose() { $('chooseOv').hidden = true; if (S) S.uiPause = false; 
 function outfitItem(o) {
   const own = G.wardrobe.includes(o.id), wear = G.outfit === o.id, E = evNow(), locked = o.ev ? !(E && E.id === o.ev) : o.lv > topLv();
   if (o.ev && !own && locked) return '';
+  if (o.cny && !own) return `<div class="item locked"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">🔒 ${outfitName(o)}</span><b>過年限定</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
+    <div class="row" style="margin:0"><button disabled>過年「新年廟會」用福氣幣換</button></div></div></div></div>`;
   if (o.inv && !own) return `<div class="item locked"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">🔒 ${outfitName(o)}</span><b>限定</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
     <div class="row" style="margin:0"><button disabled>邀請 ${o.inv} 位朋友來玩就能拿到</button></div></div></div></div>`;
   return `<div class="item${locked && !own ? ' locked' : ''}"><div style="display:flex;gap:10px;align-items:center"><img src="assets/${o.spr + mgrSfx()}_0.webp" alt="" style="height:96px;width:40px;flex:none;object-fit:contain" onerror="this.remove()"><div style="flex:1"><div class="top"><span class="nm">${wear ? '✓ ' : locked && !own ? '🔒 ' : ''}${outfitName(o)}</span><b>${own ? (wear ? '穿著中' : '已擁有') : yen(o.price)}</b></div><div class="sub">${(G.mgrSex === 'm' && o.descM) || o.desc}</div>
@@ -4851,6 +4870,7 @@ function charmItem(id, wear) {
 // 每個分頁還是原本的 App（phoneApp 的值不變），所以 openPhone('photo')、教學、通知這些直接開某個 App 的地方都照舊能用，
 // 只是畫面上方會多一排同組的分頁。首頁圖示用該組第一個 App 的圖示和 data-app，所以教學的 [data-app="shop"] 也照舊。
 const PHONE_GROUPS = [ // [App 名稱, 裡面的分頁, 首頁小字, 首頁圖示（沒寫就用第一個分頁的）]
+  ['新年廟會', ['cny']],
   ['喵信', ['news', 'report'], '公告・問題回報', 'mail'], ['商店', ['shop', 'closet'], '買東西・衣櫃'], ['掌上菜單', ['menu']], ['喵才獵人', ['hire']],
   ['出去玩', ['outing']], ['電話', ['phone']], ['喵喵家族', ['cats', 'realcat'], '貓咪・真實店貓'], ['喵IG', ['ig', 'photo'], '拍照・寫真館'],
   ['任務', ['daily', 'sign', 'badge'], '任務・簽到・徽章'], ['我的店', ['myshop', 'map', 'music'], '擴建・分店・音樂'], ['行銷', ['promo', 'collab'], '宣傳・聯名'], ['喵錢包', ['wallet', 'bank'], '借錢・銀行'],
@@ -4882,7 +4902,7 @@ function groupOf(id, titles) {
 }
 const APP_NAMES = { phone: '電話', ig: '喵IG', music: '喵音樂', badge: '徽章', guests: '客人圖鑑', review: '喵評論', game: '小遊戲', photo: '喵喵寫真館', promo: '喵喵宣傳', rank: '排行榜', record: '我的紀錄', bank: '喵喵銀行', friend: '好友', collab: '聯名合作', map: '分店地圖' };
 const newApps = l => G.day >= APP_OPEN_DAY ? [] : Object.keys(APP_LV).filter(id => APP_LV[id] === l && (!PHONE_AVAIL || PHONE_AVAIL.includes(id))).map(id => APP_NAMES[id]);
-const appBadge = id => !!((id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
+const appBadge = id => !!((id === 'cny' && window.CNY && CNY.praysLeft()) || (id === 'report' && FB.unread) || (id === 'sign' && window.CHECKIN && CHECKIN.can()) || (id === 'news' && window.NEWS && NEWS.unread()) || (id === 'bank' && window.BANK && BANK.can()) || (id === 'cats' && window.DIARY && DIARY.anyUnread()) || (id === 'badge' && badgeUnpaid().length));
 // a one-time note for players who knew the old phone; new players (day 1) never see it
 const PHV_KEY = 'catloft-phone-v2';
 function phoneNewsCard() {
@@ -4911,6 +4931,7 @@ function renderPhone() {
     if (CLOUD.sb && !CLOUD.db && window.FRIENDS) apps.splice(apps.length - 2, 0, ['friend', '好友', FRIENDS.sub(), '#D98AA0', '友']);
     if (window.MEOW) apps.splice(apps.length - 2, 0, ['quiz', '喵型測驗', MEOW.sub(), '#E0A040', '喵']);
     if (window.REALCAT && REALCAT.open && CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['realcat', '我的真實店貓', REALCAT.sub(), '#6E9B4E', '🏠']);
+    if (window.CNY && CNY.on()) apps.unshift(['cny', '新年廟會', CNY.sub(), '#C8372D', '🧧']);
     if (window.CatFeedback && CLOUD.sb) apps.push(['report', '問題回報', FB.unread ? `${FB.unread} 則新回覆` : '壞掉了・想法', '#9A7FB0', '💬']);
     PHONE_AVAIL = apps.map(a => a[0]);
     h += `<div class="ahead"><h3>店長手機</h3><button id="pClose">關閉</button></div>` + phoneNewsCard() + `<div class="apps">` +
@@ -4918,7 +4939,7 @@ function renderPhone() {
         if (!open.length) return `<button class="app-ic lock" data-app="${a[0]}" data-lock="1"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()"><span class="lk">🔒</span></span><span>${g.name}</span><small>${appLockTag(a[0])}</small></button>`; // not reached yet: grey icon + the level it opens at
         return `<button class="app-ic" data-app="${a[0]}"><span class="ico" style="background:${a[3]}">${a[4]}<img src="assets/ic_${g.ic || a[0]}.webp" alt="" onerror="this.remove()">${hot ? '<span class="badge sm">!</span>' : ''}</span><span>${g.name}</span><small>${g.apps.length > 1 ? (hot && hot[2]) || g.sub : a[2]}</small></button>`; }).join('') + '</div>';
   } else {
-    const titles = { report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館' };
+    const titles = { report: '問題回報', realcat: '我的真實店貓', quiz: '喵型測驗', map: '分店地圖', menu: '掌上菜單', shop: '商店', hire: '喵才獵人', wallet: '喵錢包', save: '存檔碼', music: '喵音樂', myshop: '我的店', promo: '喵喵宣傳', ig: '喵IG', badge: '徽章', game: '小遊戲', cats: '喵喵家族', phone: '電話', daily: '每日任務', review: '喵評論', guests: '客人圖鑑', closet: '衣櫃', settings: '設定', rank: '排行榜', collab: '聯名合作', friend: '好友', outing: '出去玩', sign: '每日簽到', news: '公告', bank: '喵喵銀行', record: '我的紀錄', photo: '喵喵寫真館', cny: '新年廟會' };
     const grp = groupOf(phoneApp, titles);
     h += `<div class="ahead"><button id="pBack">‹ 返回</button><h3>${grp ? grp.name : titles[phoneApp]}</h3><button id="pClose">關閉</button></div>` +
       (grp ? `<div class="gtabs">${grp.ids.map(id => id !== phoneApp && !appOpen(id) ? `<button class="lock" data-app="${id}" data-lock="1">🔒 ${titles[id] || id}<small>Lv.${appNeed(id)}</small></button>`
@@ -4976,9 +4997,9 @@ function renderPhone() {
       } else if (storeTab === 'wear') {
         h += `<p class="muted">店長的衣服買了馬上換上；髮夾和貓咪衣飾之後在「衣櫃」可以隨時換。</p><p class="kh">店長衣服</p>`;
         for (const o of OUTFITS) if (o.price && !o.ev) h += outfitItem(o);
-        h += '<p class="kh">店長髮夾</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && CHARMS[id].slot === 'hair') h += charmItem(id, false);
-        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && CHARMS[id].slot === 'cat') h += charmItem(id, false);
-        h += '<p class="kh">貓咪頭飾</p><p class="muted">買一次，每隻貓都可以戴。到「喵喵寫真館」換裝、拍照。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].alb && CHARMS[id].slot === 'chead') h += charmItem(id, false);
+        h += '<p class="kh">店長髮夾</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'hair') h += charmItem(id, false);
+        h += '<p class="kh">貓咪衣飾</p><p class="muted">買一次，每隻貓都可以戴。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].inv && !CHARMS[id].sign && !CHARMS[id].cny && CHARMS[id].slot === 'cat') h += charmItem(id, false);
+        h += '<p class="kh">貓咪頭飾</p><p class="muted">買一次，每隻貓都可以戴。到「喵喵寫真館」換裝、拍照。</p>'; for (const id in CHARMS) if (!CHARMS[id].ev && !CHARMS[id].alb && !CHARMS[id].cny && CHARMS[id].slot === 'chead') h += charmItem(id, false);
       } else if (storeTab === 'event') {
         h += E ? `<div class="item"><div class="top"><span class="nm">${E.icon} ${E.name}活動</span><b>${yen(evEarned(E))}</b></div><div class="sub">${E.desc}<br>這個月的活動營收：${yen(evEarned(E))}</div></div>`
                : `<p class="muted">現在沒有活動。每個月會有不同的節日活動，下次是 ${EVENTS.map(e => `${e.month} 月${e.name}`).join('、')}。買過的飾品隨時可以戴。</p>`;
@@ -5217,6 +5238,8 @@ function renderPhone() {
       h += RECORD.page();
     } else if (phoneApp === 'photo') {
       h += PHOTO.page();
+    } else if (phoneApp === 'cny') {
+      h += window.CNY ? CNY.page() : '';
     } else if (phoneApp === 'save') {
       h += `<p>這組存檔碼記錄今天開店前的進度（第 ${S.day} 天）。複製起來，下次在標題畫面貼上就能接著玩。</p>
         <textarea id="codeOut" readonly>${encodeSave(S.startG || G)}</textarea><div class="row" style="margin:0"><button class="primary" id="copyCode">複製</button></div>`;
@@ -5232,6 +5255,7 @@ function renderPhone() {
   if (phoneApp === 'sign') CHECKIN.bind(sc);
   if (phoneApp === 'bank') BANK.bind(sc);
   if (phoneApp === 'photo') PHOTO.bind(sc);
+  if (phoneApp === 'cny' && window.CNY) CNY.bind(sc);
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
   sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
@@ -5248,7 +5272,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy, false));
   sc.querySelectorAll('[data-sellveg]').forEach(b => b.onclick = () => sellVeg(+b.dataset.sellveg));
   sc.querySelectorAll('[data-charm]').forEach(b => b.onclick = () => { const id = b.dataset.charm, C = CHARMS[id], E = evNow();
-    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
+    if (G.acc.own.includes(id) || C.inv || C.sign || C.alb || C.cny || G.cash < C.price || (C.ev ? !E || E.id !== C.ev || evEarned(E) < C.need : C.lv > shopLv())) return;
     G.cash -= C.price; S.today.spent += C.price; G.acc.own.push(id); if (!catSlot(C.slot)) G.acc.mgr[C.slot] = id;
     sfx('delivery'); toast(!catSlot(C.slot) ? `${G.mgrName}店長戴上了「${C.name}」！` : `買了「${C.name}」，挑一隻貓幫牠戴上吧`); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-mwear]').forEach(b => b.onclick = () => { const id = b.dataset.id; if (id && !G.acc.own.includes(id)) return;
@@ -5268,7 +5292,7 @@ function renderPhone() {
   sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { claimDaily(+b.dataset.claim); renderPhone(); });
   sc.querySelectorAll('[data-adopt]').forEach(b => b.onclick = () => { adoptCat(b.dataset.adopt); renderPhone(); });
   sc.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { G.outfit = b.dataset.wear; art(OUTFITS.find(o => o.id === G.outfit).spr + mgrSfx() + '_0'); say(S.mgr, '換好衣服了！'); saveProgress(); renderPhone(); });
-  sc.querySelectorAll('[data-outfit]').forEach(b => b.onclick = () => { const o = OUTFITS.find(o => o.id === b.dataset.outfit), E = evNow(); if (!o || o.inv || G.wardrobe.includes(o.id) || (o.ev ? !E || E.id !== o.ev : o.lv > topLv()) || G.cash < o.price) return;
+  sc.querySelectorAll('[data-outfit]').forEach(b => b.onclick = () => { const o = OUTFITS.find(o => o.id === b.dataset.outfit), E = evNow(); if (!o || o.inv || o.cny || G.wardrobe.includes(o.id) || (o.ev ? !E || E.id !== o.ev : o.lv > topLv()) || G.cash < o.price) return;
     G.cash -= o.price; S.today.spent += o.price; G.wardrobe.push(o.id); G.outfit = o.id; for (let i = 0; i < 3; i++) art(`${o.spr}${mgrSfx()}_${i}`); toast(`買了「${outfitName(o)}」，${G.mgrName}店長換上新衣服了！`); say(S.mgr, '好看嗎？'); saveProgress(); renderPhone(); });
   sc.querySelectorAll('[data-ctab]').forEach(b => b.onclick = () => { S.catTab = b.dataset.ctab; renderPhone(); });
   if (window.REALCAT && (phoneApp === 'cats' || phoneApp === 'realcat')) REALCAT.bind(sc);
@@ -5526,6 +5550,8 @@ function decodeSave(code) {
     // 每日簽到 (checkin.js): how many days signed in, and the real-world date of the last one
     // seconds actually played (counted from 2026-10-31; older saves start at 0)
     play: Math.max(0, num(o.play, 0)),
+    // 活動代幣 (TOKEN) and the New Year event's progress (cny.js)
+    tok: clamp(Math.floor(num(o.tok, 0)), 0, 9999999), cny: window.CNY ? CNY.clean(o.cny) : null,
     // 我的紀錄 / 喵喵銀行 (bank.js): real-world dates like 每日簽到; bpaid = badges whose cash reward was already taken
     streak: { n: clamp(Math.floor(num(o.streak?.n, 0)), 0, 99999), best: clamp(Math.floor(num(o.streak?.best, 0)), 0, 99999), last: ymdOk(o.streak?.last), days: clamp(Math.floor(num(o.streak?.days, 0)), 0, 99999), guard: o.streak?.guard === 0 ? 0 : 1 },
     bank: { n: clamp(Math.floor(num(o.bank?.n, 0)), 0, 15), last: ymdOk(o.bank?.last), sum: clamp(Math.floor(num(o.bank?.sum, 0)), 0, 15000), won: clamp(Math.floor(num(o.bank?.won, 0)), 0, 99999) },
@@ -6131,7 +6157,8 @@ function closeDay() {
   const T = S.today;
   checkDaily();
   const dailyDone = S.daily.filter(q => q.done).length, unclaimed = S.daily.filter(q => q.done && !q.got);
-  for (const q of unclaimed) { q.got = true; G.cash += q.cash; gainExp(q.exp); }
+  for (const q of unclaimed) { q.got = true; G.cash += q.cash; gainExp(q.exp); if (window.CNY) CNY.quest(); }
+  const fuOn = window.CNY && CNY.on(), fuTok = fuOn ? CNY.settle(T) + unclaimed.length * 100 : 0;
   const revenue = T.dessert + T.loft + T.beans + T.treat + T.merch + (T.veg || 0);
   // the partner company sends a thank-you gift when its merch sold well today
   const CO = collabNow(); let gift = 0;
@@ -6192,6 +6219,7 @@ function closeDay() {
       <tr class="tot"><td>今日淨利</td><td>${yen(revenue - T.spent - wages)}</td></tr>
       ${repay ? `<tr><td>自動還款（營收 20%）</td><td>−${yen(repay)}</td></tr>` : ''}
       <tr><td>沒賣完的甜點報廢</td><td>${waste} 份${kept ? `（${kept} 份放進保溫櫃留到明天）` : ''}</td></tr>
+      ${fuOn ? `<tr><td>🧧 福氣幣（5 星客人 ×5${unclaimed.length ? `、每日任務 ×${unclaimed.length}` : ''}）</td><td>+${fuTok}（共 ${TOKEN.get().toLocaleString()}）</td></tr>` : ''}
       <tr><td>今日平均評價</td><td>${avg ? avg.toFixed(1) + ' ★' : '—'}</td></tr>
       <tr><td>粉絲${fanLoss ? `（今天口碑不好，${fanLoss} 位粉絲退追）` : ''}</td><td>${T.fans >= 0 ? '+' : ''}${T.fans}（共 ${G.fans}）</td></tr>
       <tr><td>經驗（含打烊 +10）</td><td>+${T.exp}</td></tr>
@@ -6340,5 +6368,6 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="diary.js"></script>
 <script src="deco.js"></script>
 <script src="visit.js"></script>
+<script src="cny.js"></script>
 </body>
 </html>
