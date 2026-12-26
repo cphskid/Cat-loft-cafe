@@ -23,7 +23,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
   // ---------------------------------------------------------------- 🧩 拼拼圖
-  const PICS = ['mo_loaf', 'mo_nap', 'mo_yarn', 'mo_box', 'mo_yawn', 'mo_feather', 'mo_wash', 'mo_bag', 'mo_rain', 'mo_belly', 'mo_latte'];
+  const PICS = ['mo_loaf', 'mo_nap', 'mo_yarn', 'mo_box', 'mo_yawn', 'mo_feather', 'mo_wash', 'mo_bag', 'mo_rain', 'mo_belly', 'mo_latte', 'mo_sunbeam', 'mo_stretch', 'mo_menu', 'mo_taiyaki', 'mo_pile', 'mo_record', 'mo_blanket', 'mo_lap', 'mo_flower', 'mo_tower', 'mo_bubble', 'mo_peek'];
   const SIZES = [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4], [5, 4], [6, 4], [6, 5]]; // cols × rows per level; the last one repeats
   const PIMG = {};
   const picImg = n => { let im = PIMG[n]; if (!im) { im = PIMG[n] = new Image(); im.decoding = 'async'; im.src = `assets/${n}.webp`; } return im.complete && im.naturalWidth ? im : null; };
