@@ -2335,7 +2335,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+|dish_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -2812,7 +2812,15 @@ function drawHotpot(x, y, s = 1) {
 const DISH_DRAW = { ginger: drawGinger, cocoa: drawCocoa, tangyuan: drawTangyuan, wsoup: drawWsoup, hotpot: drawHotpot, mangoice: drawMangoice, shrimpbun: drawShrimpbun, lemonsoda: drawLemonsoda, dorayaki: drawDorayaki, soba: drawSoba, dango: drawDango, kingpie: drawKingpie, cookie: drawCookie, pudding: drawPudding, taiyaki: drawTaiyaki, pancake: drawPancake, mochi: drawMochi, cake: drawCake, shaveice: drawShaveice,
                     omurice: drawOmurice, curry: drawCurry, pasta: drawPasta, hamburg: drawHamburg,
                     berrytart: drawBerrytart, brunch: drawBrunch, mintcake: drawMintcake, sandwich: drawSandwich, soup: drawSoup, honey: drawHoney };
-const drawDish = (d, x, y, s) => DISH_DRAW[d](x, y, s);
+// painted dish art (web/assets/dish_<id>.webp, watercolor like the rest of the game, loaded the first time a dish is shown);
+// fitted into the same spot as the canvas drawing, which stays as the fallback until the picture has arrived
+function drawDish(d, x, y, s) {
+  const im = art('dish_' + d);
+  if (!im) return DISH_DRAW[d] && DISH_DRAW[d](x, y, s);
+  const k = Math.min(30 * s / im.naturalWidth, 26 * s / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  g.drawImage(im, x - w / 2, y + 8 * s - h, w, h);
+}
+for (const d of Object.keys(DISH_DRAW)) loadArtImg('dish_' + d, 0); // fetched in the background, not waited for
 
 function drawMenuBoard() {
   text('菜 單', 560, 210, 16, '#6B4A35', 'center', DFONT, 700);

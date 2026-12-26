@@ -1,0 +1,16 @@
+Paint a sprite sheet of 12 separate food items for a cozy cat cafe game, arranged in a neat grid of 4 columns and 3 rows, reading left to right, top to bottom, in this exact order:
+1. butter cookies shaped like cat paws, a few on a small round white plate
+2. a caramel custard pudding with little cat ears, caramel dripping, on a small white plate
+3. two golden-brown taiyaki cakes shaped like a fish with a cute cat face, on a small plate
+4. a stack of three fluffy pancakes with a pat of butter and syrup, a cat-paw print in powdered sugar on top, on a plate
+5. two snowy white round daifuku mochi with tiny cat ears and faces, one with a strawberry peeking, on a small plate
+6. a round decorated cake whose top is a calico cat face (white, orange and black patches), cat ears on top, on a cake plate
+7. a glass bowl of white shaved ice heaped like a snowy mountain shaped like a cat head, condensed milk drizzle, red beans and fruit toppings
+8. a round golden galette des rois with a cat-paw pattern scored on top and a little gold paper crown, a tiny porcelain lucky cat beside it
+9. a gingerbread person cookie with cat ears, white icing smile and red and green buttons
+10. a mug of hot cocoa topped with marshmallows shaped like cat heads, gentle steam
+11. a bowl of red-bean soup with white and pink sweet rice balls, one with a paw print
+12. a bowl of creamy corn soup with a cream cat-paw swirl, a few corn kernels and parsley, steaming
+
+Style: exactly match the reference image - soft hand-drawn watercolor illustration with gentle pencil/ink outlines, warm muted natural colours, delicate shading, cozy and appetizing, like a picture-book. NOT flat vector, NOT anime, NOT 3D, NOT photo.
+Each item seen from a slightly raised front three-quarter view, centered in its own grid cell with lots of empty space around it, all at a similar size. Pure plain white background, no shadows on the ground, no table, no text, no labels, no numbers, no borders between cells. Items must not touch or overlap.
