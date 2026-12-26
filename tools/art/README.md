@@ -64,6 +64,10 @@ So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html
 ## 常客故事 紀念物（2026-12-26）
 `acc_cat_rbell`（小橘的舊鈴鐺）、`acc_cat_rtie`（小領帶）、`reg_book`（簽名小說）、`reg_wand`（手作逗貓棒）、`reg_draw`（小朋友的貓咪畫）: one gen2.py 16:9 sheet on white, with acc_cat_clover / acc_cat_bowtie / acc_bell / fx_couplet on white as the only reference (adding the style reference painted a whole room behind them), cut with cut.py (threshold 235). The two collar pendants were cropped below their string loops (the game draws the band) and scaled to 100 / 120 px tall; the three keepsakes to 200 px.
 
+
+## 實習生小晨（helper_0/1/2，2026-12-26）
+The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `server_0/1/2` on white plus the style reference ("new person, same uniform, short bob, sun hair clip, yellow name badge"), cut with cut.py (threshold 235) and scaled like `pack.py people` (stand 300 px tall, sit 228 px).
+
 ## 情人節活動（2027-02-01 ～ 02-20，web/val.js）
 - 草圖：`/mnt/project-files/previews/情人節活動/草圖/`（gen2.py，水彩，咖啡／白／粉紅）。女兒和 Chuck「全部都要」。
 - `mo13` / `mo14` / `mo15`（女）和 `mo13m` / `mo14m` / `mo15m`（男）：outfits3.py 的同一段 prompt，參考圖是店長站／走／坐三張貼在白底上，cut.py（threshold 235），尺寸照 `pack.py people`（站 300 px 高、坐 228 px）。

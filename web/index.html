@@ -30,6 +30,7 @@ body{background:radial-gradient(ellipse at 20% 0%,#FBF3E4 0,rgba(251,243,228,0) 
 .lv{font-size:12px;color:var(--muted);letter-spacing:.05em}
 .stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums;margin-top:6px}
 .stat{display:flex;align-items:baseline;gap:4px;font-size:13px;color:var(--muted)}
+.fcastall{font-size:12px;color:var(--muted);margin-top:4px}
 .stat b{font-size:16px;color:var(--ink);font-weight:700}
 .stat.debt b{color:var(--bad)}
 canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:default}
@@ -110,6 +111,15 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .stabs button.on{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:700}
 .item .tg{font-size:11px;font-weight:400;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px}
 .item .thumb{width:54px;height:40px;object-fit:contain;float:left;margin:0 10px 0 0}
+.mgcov{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+.mgcov button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px;border-radius:12px;border:2px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+.mgcov button.on{border-color:#D9773E;background:#FFF1E2;box-shadow:0 2px 8px rgba(217,119,62,.3)}
+.mgcov .mgi{position:relative;display:block;aspect-ratio:1/1;border-radius:9px;overflow:hidden;background:#F6EBDB}
+.mgcov .mgi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mgcov .mgi i{font-style:normal;font-size:30px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.mgcov .mgi img+i{display:none}
+.mgcov .mgi em{position:absolute;left:2px;top:2px;font-style:normal;font-size:9px;font-weight:700;background:#D9A23A;color:#fff;border-radius:6px;padding:0 4px}
+.mgcov .mgi u{position:absolute;right:3px;bottom:3px;text-decoration:none;font-size:11px;font-weight:700;background:#6FA35A;color:#fff;border-radius:50%;width:17px;height:17px;display:flex;align-items:center;justify-content:center}
+.mgcov b{font-size:11px;line-height:1.2;text-align:center;color:var(--ink,#4A3426)}
 .fcgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .fcat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#fff;border:2px solid var(--line,#E2CFB3)}
 .fcat img{height:48px;max-width:70px;object-fit:contain}.fcat b{font-size:14px}.fcat small{color:#8A6A52;font-size:11px}
@@ -302,7 +312,9 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
         <div class="stat">今日評價<b id="rating">—</b></div>
         <div class="stat">留言<b id="revCnt">0</b></div>
         <div class="stat">粉絲<b id="fans">0</b></div>
+        <div class="stat">明天<b id="fcast">☀️</b></div>
       </div>
+      <div class="fcastall" id="fcastAll" hidden></div>
     </div>
     <button class="falert" id="floorAlert" hidden><i>!</i><span id="floorAlertTxt"></span></button>
     <button class="falert stock" id="stockAlert" hidden aria-label="員工回報庫存不足，點一下打開商店補貨"><i>📦</i><span id="stockAlertTxt"></span></button>
@@ -1320,9 +1332,26 @@ const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
 const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && ONE() && f !== 3 ? 's' + G.at + 'bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
 const topLv = () => Math.max(...G.owned.map(id => shopLv(shopRec(id).exp)));
-// ---- weather: one per day (both shops share the sky); rain closes the courtyard seats and keeps cats off the roof
+// ---- weather: one per day per shop (each shop sits in its own neighbourhood, so the sky can differ); rain closes the
+// courtyard seats and keeps cats off the roof. Shop 1 keeps the sequence it always had.
+// 天氣預報 (Chuck 2026-12-26): the night before, every shop shows tomorrow's weather, so the rooftop garden can be planned.
 const WX = { sun: { icon: '☀️', name: '晴天' }, cloud: { icon: '⛅', name: '多雲' }, rain: { icon: '🌧️', name: '下雨' } };
-const wxOf = day => { if (day <= 2) return 'sun'; const r = hash(day * 1.37, 91.7); return r < .2 ? 'rain' : r < .45 ? 'cloud' : 'sun'; };
+const wxOf = (day, id = 1) => { if (day <= 2) return 'sun'; const r = id === 1 ? hash(day * 1.37, 91.7) : hash(day * 1.37 + id * 17.3, 91.7 + id * 5.1); return r < .2 ? 'rain' : r < .45 ? 'cloud' : 'sun'; };
+const wxIcon = wx => wx === 'rain' && SEA === 'win' ? '🌨️' : WX[wx].icon;
+const wxName = wx => wx === 'rain' && SEA === 'win' ? '下雪' : WX[wx].name;
+// what tomorrow's weather means for this shop, one short line
+function wxTip(id, wx) {
+  const w = SEA === 'win' ? '雪' : '雨';
+  if (id === 2) {
+    const crops = shopRec(2).garden.some(p => p.s === 1);
+    if (wx === 'rain') return `庭院座位會關，客人少一點${crops ? `；今晚就會下${w}，頂樓菜園不用澆水也長得好` : ''}`;
+    if (wx === 'sun') return `庭院客人會比較多${crops ? '；頂樓菜園要記得澆水' : ''}`;
+    return crops ? '頂樓菜園要記得澆水' : '';
+  }
+  if (id === 3) return wx === 'rain' ? `下${w}天大家會進來躲${w}，客人多一點` : '';
+  return wx === 'rain' ? `下${w}天客人少一點` : '';
+}
+const forecast = (day = G.day) => G.owned.map(id => ({ id, name: shopRec(id).shopName, wx: wxOf(day, id) }));
 // 貓咪室內樂園 is all indoors: on a rainy day people come in out of the rain
 const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : at === 5 ? .6 : at === 6 ? .8 : .9) : wx === 'sun' && at === 2 ? 1.1 : wx === 'sun' && at === 5 ? 1.3 : 1; // the beach is busy on sunny days and quiet in the rain
 // side rooms off 2F: the staff room (3) behind the curtain, and in the second shop the rooftop garden (4) up the stairs on the right
@@ -1410,7 +1439,7 @@ function applicants(role, n = slotOf(freeSlot(role) || role)) {
     { name: pk(KID_NAMES.filter(x => !taken.includes(x))), age: 8 + Math.floor(rnd() * 4), tier: 'kid', fee: HIRE_FEE[0] },
   ];
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-  return list.map((a, i) => ({ ...a, i, ans: IV_A[a.tier].map(v => v[Math.floor(rnd() * 2)]) }));
+  return list.map((a, i) => ({ ...a, i, fee: window.STARTER ? STARTER.fee(a.fee) : a.fee, ans: IV_A[a.tier].map(v => v[Math.floor(rnd() * 2)]) }));
 }
 const hireInfo = role => (G.hired || {})[role];
 // guests come less often for each poorly picked staff member on shift
@@ -1560,11 +1589,11 @@ function freshG() {
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
 // which shop it is; the other shops wait in G.shops until you go there (loadShop).
-const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors'];
+const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 'duty', 'prices', 'stock', 'bowl', 'litterDirt', 'keep', 'shopName', 'garden', 'toys', 'elev', 'place', 'decos', 'decor', 'floors', 'light'];
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {} };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {}, light: null };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -2154,7 +2183,7 @@ function catPers(d) {
 }
 function makeCat(id, b) {
   const d = CAT_DEFS[id];
-  return { id, def: d, bed: b, P: catPers(d), size: BODIES[d.size] || BODIES[1], name: catNameOf(id), body: d.body, dark: d.dark, belly: d.belly, fluffy: !!d.fluffy, stripes: !!d.stripes, tux: !!d.tux, spots: d.spots, points: !!d.points,
+  return { id, def: d, bed: b, P: catPers(d), size: window.KITTY ? KITTY.size(id, d) : BODIES[d.size] || BODIES[1], name: catNameOf(id), body: d.body, dark: d.dark, belly: d.belly, fluffy: !!d.fluffy, stripes: !!d.stripes, tux: !!d.tux, spots: d.spots, points: !!d.points,
            floor: b.f, x: b.x, y: b.y, path: [], speed: 95, face: d.face,
            state: 'sleep', onBed: true, energy: 70, hunger: 25 + Math.random() * 15, t: 0, hold: false, hearts: 0 };
 }
@@ -2192,7 +2221,7 @@ function makeStaff(key, atDoor) {
 function startDay(carry) {
   if (started) sfx('morning');
   SEA = seasonNow();
-  const wx = wxOf(G.day);
+  const wx = wxOf(G.day, G.at);
   S = { wx, rain: wx === 'rain',
     day: G.day, phase: 'prep', time: 420, view: 1, speed: S ? S.speed : 1, paused: false, uiPause: false,
     mgr: { floor: 1, x: MGR_COUNTER.x, y: MGR_COUNTER.y, path: [], speed: 270, face: 1, task: null, carry: null, mode: 'idle', actT: 0, si: 0 },
@@ -2214,6 +2243,8 @@ function startDay(carry) {
   for (const s of S.staff) if (!onShift(s)) { s.away = true; s.hidden = true; }
   S.today.kept = dispTotal(); G.keep = {};
   seasonMorning();
+  if (window.STARTER) STARTER.morning(); // 新手三天：實習生小晨 + 每日小目標 (starter.js)
+  if (window.KITTY) KITTY.morning(); // 小貓長大、新把戲、生日（grow.js）
   renderTasks(); updateButtons(); renderTutorial();
 }
 // each morning: winter music once a winter (players can switch back in 音樂), back to the usual music when winter is over,
@@ -2240,6 +2271,11 @@ function winterCard(n = 0) {
 }
 
 // ====================== drawing helpers (soft pencil + watercolour) ======================
+// 打烊畫面的「明天天氣預報」: one row per shop, with what it means for that shop
+function fcastHtml(day) {
+  return `<p style="margin-top:14px">🌤️ 明天天氣預報（第 ${day} 天）</p><table class="settle-tab">${forecast(day).map(f => { const t = wxTip(f.id, f.wx);
+    return `<tr><td>${f.name}${t ? `<br><small class="muted">${t}</small>` : ''}</td><td>${wxIcon(f.wx)} ${wxName(f.wx)}</td></tr>`; }).join('')}</table>`;
+}
 function hash(a, b) { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); }
 function wob(x, y, a = 1.1) { return [x + (hash(x, y) - .5) * a * 2, y + (hash(y + 3, x) - .5) * a * 2]; }
 function poly(pts, fill, stroke, lw = 1.5) {
@@ -2365,7 +2401,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+|helper_\d)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -3186,6 +3222,7 @@ function drawCustomer(c) {
   const lift = seated ? (sp ? sp.lift : c.cushion.lift || 0) : 0;
   if (lift && !c.lifted) { c.y -= lift; c.lifted = { seated, sp }; try { drawCustomer(c); } finally { c.y += lift; c.lifted = null; } return; }
   drawPerson(c, { spr: art(c.look + '_0') ? c.look : 'c4', shirt: c.shirt, pants: c.pants, hair: c.hair, sit: sit && (sp ? 'chair' : 'kneel'), long: c.long });
+  if (c.state === 'eating' && c.table?.up) drawDish(c.order.dish, c.x + 34, c.y - 8, .7); // eating on a 3F/4F cushion: the plate is on the floor beside her
   const hy = headY(c, sit);
   if (window.REG) REG.draw(c, hy);
   if (c.name) text(c.name, c.x, c.y + 12, 11, '#6B4A35', 'center', FONT, 700);
@@ -3224,7 +3261,8 @@ function heart(x, y, s) {
 function drawCatAnim(k) {
   const a = k.anim, ox = k.x, oy = k.y, of = k.face, out = k.fluffy ? '#BFAE96' : INK;
   k._inAnim = true;
-  if (a.kind === 'rub') { k.x = ox + Math.sin(a.t * 5) * 18; k.face = Math.cos(a.t * 5) > 0 ? 1 : -1; drawCat(k); }
+  if (window.KITTY && KITTY.draw(k, a, ox, oy, of, out)) { /* 慶生、把戲（grow.js） */ }
+  else if (a.kind === 'rub') { k.x = ox + Math.sin(a.t * 5) * 18; k.face = Math.cos(a.t * 5) > 0 ? 1 : -1; drawCat(k); }
   else if (a.kind === 'five') {
     drawCat(k); const up = Math.sin(a.t * 4) > 0, hx = ox + 19 * of;
     ell(hx + 9 * of, oy - (up ? 52 : 40), 5, 5, k.body, out, 1.1);
@@ -3291,7 +3329,7 @@ function drawCat(k) {
   const ci = catImg(k.def, pose);
   if (ci) sprite(ci, x, y + (pose === 2 ? 3 : 1), ci.naturalHeight * CATK * k.size.s, f < 0, ci.naturalWidth * CATK * k.size.sx);
   if (ci && pose !== 2 && !k.def.real && CHARMS[G.acc.cats[k.id]]) drawCatWorn(G.acc.cats[k.id], k, ci, pose, x, y + 1, f);
-  if (ci && pose !== 2 && !k.def.real && window.PHOTO) PHOTO.head(k, ci, pose, x, y + 1, f);
+  if (ci && pose !== 2 && !k.def.real && !(window.KITTY && KITTY.hat(k, ci, pose, x, y + 1, f)) && window.PHOTO) PHOTO.head(k, ci, pose, x, y + 1, f);
   if (pose === 2) {
     if (!ci) {
     g.beginPath(); g.moveTo(x - 18 * f, y - 6); g.quadraticCurveTo(x - 30 * f, y + 10, x - 36 * f, y + 30); // tail hanging off the shelf like the reference
@@ -3329,6 +3367,7 @@ function drawCat(k) {
     if (G.acc.cats[k.id] === 'bat') drawCharm('bat', hx - 6 * f, hy + 4, .7); // old canvas cat only
     if (k.state === 'eat') text('喀', hx + 14 * f, hy - 16, 11, '#8B776B');
     if (k.say) bubble(hx, hy - 34, k.say.text);
+    else if (window.KITTY && KITTY.tag(k, hx, hy - 52)) { /* 🎂 生日 */ }
     else if (window.DIARY && DIARY.unread(k.id)) drawDiaryTag(hx, hy - 38);
     else if (k.wantPet) {
       rrect(hx - 34, hy - 46, 68, 24, 10, '#FFF0F0', '#E07A7A', 1.4); text('摸摸我 ♡', hx, hy - 34, 12, '#C65445', 'center', FONT, 700);
@@ -3607,8 +3646,9 @@ function actPet(k) {
   if (k.anim && k.anim.kind === 'hug') { putDown(k); return; }
   if (k.hold || k.anim) return;
   if (S.phase === 'closing' && k.state === 'sleep') { goodnight(k); return; }
+  if (window.KITTY && KITTY.tap(k)) return; // 生日：點牠就是慶生（grow.js）
   if (window.DIARY && DIARY.unread(k.id)) { DIARY.open(k.id); return; }
-  if (k.state !== 'sleep' && bondLv(k) >= 1) chooseBond(k); else queueTask(petTask(k));
+  if (k.state !== 'sleep' && (bondLv(k) >= 1 || (window.KITTY && KITTY.hasMenu(k)))) chooseBond(k); else queueTask(petTask(k));
 }
 function chooseBond(k) {
   const card = $('chooseCard'), v = bondOf(k), lv = bondLv(k);
@@ -3623,6 +3663,7 @@ function chooseBond(k) {
     row.appendChild(bt);
   }
   const c = document.createElement('button'); c.textContent = '取消'; c.onclick = closeChoose; c.style.marginTop = '8px'; c.style.width = '100%';
+  if (window.KITTY && KITTY.hasMenu(k)) row.prepend(KITTY.rows(k));
   if (window.DIARY) { const db = document.createElement('button'); db.className = 'opt'; db.innerHTML = `<span>📔 看${k.name}的小日記</span><small>心事 ${DIARY.opened(k.id)}/${DIARY.LV.length} 頁，親密度越高寫越多</small>`; db.onclick = () => { closeChoose(); DIARY.open(k.id); }; row.prepend(db); }
   card.appendChild(row); card.appendChild(c); $('chooseOv').hidden = false; S.uiPause = true;
 }
@@ -3731,6 +3772,7 @@ function findJob(s) {
       return null;
     }
     case 'phone': return window.ALLEY ? ALLEY.job(s) : null;
+    case 'helper': return window.STARTER ? STARTER.job(s) : null; // 實習生小晨 (starter.js), days 1-3
     case 'sitter': {
       if (!open) return null;
       const sleepy = S.cats.find(k => k.state === 'sleep' && !k.hold && !k.anim && k.energy >= 55);
@@ -3812,7 +3854,7 @@ function updStaff(s, dt) {
 function hire(role, i = 0) {
   const key = freeSlot(role), a = key && applicants(role)[i];
   if (!a || G.cash < a.fee || G.debt > 0) return;
-  G.cash -= a.fee; (G.hired || (G.hired = {}))[key] = { name: a.name, tier: a.tier }; ivSeen = {};
+  G.cash -= a.fee; if (window.STARTER) STARTER.usedLetter(); (G.hired || (G.hired = {}))[key] = { name: a.name, tier: a.tier }; ivSeen = {};
   G.staff.push(key); const s = makeStaff(key, true); if (!onShift(s)) s.shift = 'all'; S.staff.push(s); sfx('hire');
   toast(`${a.name}（${ROLES[role].title}）來上班了`);
   if (s.kid) later(2, () => say(s, '店長好！我會加油的！'));
@@ -3937,10 +3979,10 @@ function takeOrder(quiet, w) {
   const o = c.order;
   if (o.takeout) { S.queue.shift(); c.slot = null; ALLEY.pickup(c); }
   else if (o.dish) {
-    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain));
+    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain)) || upSeat();
     if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? `屋裡沒有乾淨的空桌（${SEA === 'win' ? '下雪' : '下雨'}天庭院的座位不能坐），先收拾桌子` : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
-    t.cust = c; c.table = t; c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
+    t.cust = c; c.table = t; if (t.up) { t.up.cust = c; c.cushion = t.up; } c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
   } else if (o.loft) { S.queue.shift(); c.slot = null; goLoft(c); }
   else if (!o.beans) { S.queue.shift(); c.slot = null; sayFor(c, o.say || '下次再來'); leave(c); return true; }
   else { S.queue.shift(); c.slot = null; leave(c); }
@@ -3959,6 +4001,18 @@ function takeOrder(quiet, w) {
   return true;
 }
 function sayFor(c, t) { c.say = { text: t, t: 2.2 }; }
+// 貓咪室內樂園: 3F and 4F are guest floors too (player report #178), so when every 1F table is taken a guest carries
+// the order up to a free cushion there and eats on it. The seat works like a table (t.up = the cushion) but needs no clearing.
+function upSeat() {
+  if (G.at !== 3) return null;
+  const free = S.cushions.filter(k => !k.cust && (k.f === 5 || k.f === 6)), cu = free[Math.floor(Math.random() * free.length)];
+  return cu ? { f: cu.f, x: cu.x + 44, y: cu.y + 2, up: cu, cust: null } : null;
+}
+function freeTable(c) {
+  const t = c.table; if (!t) return;
+  t.cust = null; c.table = null;
+  if (t.up) { t.up.cust = null; if (c.cushion === t.up) c.cushion = null; }
+}
 function goLoft(c) {
   const free = S.cushions.filter(k => !k.cust), cu = free[Math.floor(Math.random() * free.length)]; // any free seat, so the newer ones get used too
   if (cu) { cu.cust = c; c.cushion = cu; routeTo(c, cu.f || 2, cu.x, cu.y + 4); }
@@ -3982,7 +4036,7 @@ function afterEat(c) {
       return;
     }
   }
-  const t = c.table; t.cust = null; t.dirty = true; c.table = null;
+  if (!c.table.up) c.table.dirty = true; freeTable(c);
   if (c.order.loft) goLoft(c); else maybeWC(c, .3);
 }
 function afterLoft(c) {
@@ -4020,7 +4074,7 @@ function leave(c) {
 function angryLeave(c, why) {
   const qi = S.queue.indexOf(c); if (qi >= 0) S.queue.splice(qi, 1);
   if (c.state === 'waitFood' && c.order) { const p = G.prices[c.order.dish]; G.cash -= p; S.today.dessert -= p; }
-  if (c.table) { c.table.cust = null; c.table = null; }
+  freeTable(c);
   c.stars = 1; c.angry = true; c.notes.push(why); S.today.angry++;
   sayFor(c, '💢 ' + why);
   leave(c);
@@ -4031,7 +4085,7 @@ function updCust(c, dt) {
   switch (c.state) {
     case 'queue': c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '等太久了'); break;
     case 'toPick': if (arrived) ALLEY.arrived(c); break;
-    case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul(); c.wait = 0; c.face = 1; } break;
+    case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul() * (c.table?.up ? 2 : 1); c.wait = 0; c.face = 1; } break;
     case 'waitFood': if (S.phase === 'open') c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '餐點一直沒來'); break;
     case 'eating': c.t -= dt; if (c.t <= 0) afterEat(c); break;
     case 'toLoft': if (arrived) { c.state = 'petting'; c.t = S.phase === 'closing' ? rand(6, 9) : rand(18, 28); c.face = c.x > fw(c.floor) * .8 ? -1 : 1; if (c.cushion?.toy) { c.sawCat = true; sayFor(c, `${TOYS[c.cushion.toy].name}好好玩！`); } else if (window.PHOTO) PHOTO.praise(c); } break;
@@ -4293,11 +4347,12 @@ function growGarden(dt) {
     p.g += dt / GROW * (wet ? 1 : DRY); if (p.g >= 1) { p.s = 2; p.g = 1; }
   }
 }
-// overnight on 貓咪庭院's roof: planted crops keep growing (more if they were watered or it rained today).
+// overnight on 貓咪庭院's roof: planted crops keep growing (more if they were watered, it rained today, or the forecast
+// says rain tomorrow: that rain starts in the night, so checking the 天氣預報 lets the player skip a watering).
 // When the manager worked elsewhere today, that shop's feeder looked after the garden: harvest what is ripe, replant, water.
 function gardenNight() {
   if (!G.owned.includes(2)) return null;
-  const r = shopRec(2), rain = wxOf(S.day) === 'rain', away = G.at !== 2;
+  const r = shopRec(2), rain = wxOf(S.day, 2) === 'rain' || wxOf(S.day + 1, 2) === 'rain', away = G.at !== 2; // tomorrow's rain starts tonight
   const feeder = away && r.staff.some(k => roleOf(k) === 'feeder');
   let ripe = 0, got = 0;
   for (const [i, p] of r.garden.entries()) {
@@ -4315,7 +4370,7 @@ function awayDay(id) {
   const r = shopRec(id), L = LAYOUTS[id], lv = shopLv(r.exp), D = SHOP_DEFS[id];
   const flow = r.expand ? L.EXPANSIONS[r.expand - 1].flow : 1, sign = r.furn.includes('sign') ? 1.2 : 1;
   const crew = r.staff.length, eff = crew ? .6 + Math.min(crew, 9) * .07 : .6, seats = r.tables + (r.furn.includes('bar') ? 2 : 0);
-  const guests = Math.round(Math.min(seats * 9, 17 * (1 + G.fans / 120) * flow * sign * wxFlow(id) * eff * rand(.9, 1.1)));
+  const guests = Math.round(Math.min(seats * 9, 17 * (1 + G.fans / 120) * flow * sign * wxFlow(id, wxOf(G.day, id)) * eff * rand(.9, 1.1)));
   const dishes = DISHES.filter(d => MENU[d].lv <= lv && (!MENU[d].shop || MENU[d].shop === id));
   const avg = dishes.reduce((a, d) => a + r.prices[d], 0) / Math.max(1, dishes.length);
   const cats = r.duty.filter(c => G.cats.some(x => x.id === c)).length;
@@ -4839,6 +4894,7 @@ function update(dt) {
     growGarden(dt);
     if (window.ALLEY) ALLEY.tick(dt);
   } else if (S.phase === 'closing') updClosing(dt);
+  if (window.STARTER) STARTER.tick(dt); // 新手三天 (starter.js)
   checkStock(dt);
   updMgr(dt);
   S.staff.forEach(s => updStaff(s, dt));
@@ -4893,6 +4949,7 @@ function drawWorld() {
   S.customers.forEach(c => { if (c.floor === f) items.push({ x: c.x, y0: c.y, y: c.y + (c.table ? 1 : 0), d: () => drawCustomer(c) }); });
   items.sort((a, b) => a.y - b.y).forEach(i => i.x == null ? i.d() : zAt(i.x, i.y0 ?? i.y, i.d));
   for (const e of S.effects) if (e.f === f) zAt(e.x, e.y, () => { g.globalAlpha = 1 - e.age / e.life; text(e.t, e.x, e.y - e.age * 30, 16, e.c, 'center', FONT, 700); g.globalAlpha = 1; });
+  if (window.DECO) DECO.light(f); // 佈置 → 💡 燈光
   drawWeather(f, false);
   drawSeasonLight();
   if (S.close && S.close.dim) drawNight(f);
@@ -4953,6 +5010,7 @@ function drawSnow(f, back) {
 // winter light: a cool, slightly blue tint over the whole floor (under the closing-time dim and the UI)
 function drawSeasonLight() {
   if (SEA !== 'win') return;
+  if (window.DECO && DECO.chosen()) return; // the player picked their own 💡 燈光 in 佈置: that wins over the winter tint
   g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(176,200,240,.42)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0));
   g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(40,60,90,.06)'; g.fillRect(0, 0, W, Math.max(H, Z.on ? DEEP_H : 0)); g.restore();
 }
@@ -4989,6 +5047,8 @@ function drawVegCrate() {
   wood(x - 40, y - 46, 80, 30, '#A9774B', 1.4);
   for (let j = 0; j < Math.round(full * 8); j++) ell(x - 30 + (j % 4) * 20, y - 48 - Math.floor(j / 4) * 7, 8, 5.5, ['#D9534F', '#5E9B5A', '#E8873A'][j % 3], INK, .7);
   text(`蔬果 ${n} 份`, x, y - 25, 11, '#FFF6EA', 'center', FONT, 700);
+  // little forecast board on the crate, so the gardener knows whether tonight's rain will do the watering
+  const tw = wxOf(G.day + 1, 2); rrect(x - 44, y - 96, 88, 24, 6, '#FFF6EA', INK, 1.1); text(`明天 ${wxIcon(tw)} ${wxName(tw)}`, x, y - 79, 12, '#6B5747', 'center', FONT, 700);
 }
 function floorAlerts(f) {
   const a = [];
@@ -5237,6 +5297,7 @@ function nearbyActions() {
   const add = (x, y, label, fn) => list.push({ label, fn, d: Math.hypot(m.x - x, (m.y - y) * 1.6) });
   const hk = heldCat();
   if (hk && (f !== 3 || LAYOUT.LINKS)) return [{ label: '放下' + hk.name, fn: () => putDown(hk), d: 0 }]; // holding a cat: the action button only puts it down
+  for (const c of S.customers) if (c.floor === f && c.table?.up && c.state === 'waitFood' && !c.assigned) { add(c.x, c.y, '送餐', () => actServe(c)); list[list.length - 1].d *= .4; } // eating on a 3F/4F cushion
   for (const t of S.tables) if ((t.f || 1) === f) {
     if (t.cust && t.cust.state === 'waitFood' && !t.cust.assigned) { add(t.x, t.y, '送餐', () => actServe(t.cust)); list[list.length - 1].d *= .4; } // serving reaches ~2.5x as far and beats chatting or petting nearby
     else if (t.dirty) add(t.x, t.y, '收桌子', () => actClear(t));
@@ -5332,7 +5393,9 @@ function hudTick(dt) {
   $('shopLogo').textContent = G.shopName;
   const lv = shopLv(); $('lv').textContent = lv < MAX_LV ? `Lv.${lv}・經驗 ${G.exp}/${LV_EXP[lv]}` : `Lv.${lv}・滿級`;
   $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm - mm % 5).padStart(2, '0')}`;
-  $('phase').textContent = (S.wx ? (S.rain && SEA === 'win' ? '🌨️' : WX[S.wx].icon) + ' ' : '') + phaseName();
+  $('phase').textContent = (S.wx ? wxIcon(S.wx) + ' ' : '') + phaseName();
+  { const fc = forecast(G.day + 1), me = fc.find(f => f.id === G.at); $('fcast').textContent = me ? wxIcon(me.wx) + ' ' + wxName(me.wx) : '—';
+    $('fcastAll').hidden = fc.length < 2; $('fcastAll').textContent = '明天天氣預報　' + fc.map(f => `${f.name} ${wxIcon(f.wx)}`).join('・'); }
   $('cash').textContent = yen(G.cash);
   $('debtWrap').hidden = G.debt <= 0; $('debt').textContent = yen(G.debt);
   const r = S.today.ratings; $('rating').textContent = r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) + '★' : '—';
@@ -5647,7 +5710,7 @@ function renderPhone() {
         h += `<div class="row" style="margin:0 0 8px"><button id="ivBack">← 回到職缺</button></div><p class="muted">${R.title}今天有 3 位來應徵。店長要親自面試，聽完回答再決定要錄用誰。選錯人會做得很慢，客人也會變少。錄用時付一次雇用費。</p>`;
         for (const a of applicants(ivRole)) {
           const k = ivRole + a.i, seen = ivSeen[k];
-          h += `<div class="item"><div class="top"><span class="nm">${a.name}・${a.age} 歲${a.tier === 'kid' ? '（小學生）' : ''}</span><b>雇用費 ${yen(a.fee)}</b></div>
+          h += `<div class="item"><div class="top"><span class="nm">${a.name}・${a.age} 歲${a.tier === 'kid' ? '（小學生）' : ''}</span><b>雇用費 ${yen(a.fee)}${window.STARTER && STARTER.letter() ? '（推薦信半價）' : ''}</b></div>
             ${seen ? IV_Q.map((qq, j) => `<div class="sub"><b>店長：</b>${qq}<br><b>${a.name}：</b>「${a.ans[j]}」</div>`).join('') : ''}
             ${seen && ivAsk === k ? `<div class="sub" style="color:var(--bad)"><b>確定要錄用${a.name}嗎？</b>要付雇用費 ${yen(a.fee)}。</div>` : ''}
             <div class="row" style="margin:0">${!seen ? `<button class="primary" data-iv="${k}">面試</button>` : ivAsk === k ? `<button data-hirecancel="1">再想想</button><button class="primary" data-hire="${ivRole}:${a.i}" ${blocked || S.phase === 'settle' || G.cash < a.fee ? 'disabled' : ''}>確定錄用</button>` : `<button class="primary" data-askhire="${k}" ${blocked || S.phase === 'settle' || G.cash < a.fee ? 'disabled' : ''}>${G.cash < a.fee ? '錢不夠' : '錄用'}</button>`}</div></div>`;
@@ -5733,7 +5796,8 @@ function renderPhone() {
             (has && !paid ? `<button class="primary" data-bpay="${b.id}" style="margin-top:6px;padding:4px 8px;font-size:12px">領 ${yen(c)}</button>` : `<div class="sub" style="font-size:11px;margin-top:4px">${has ? '✓ 已領' : '獎金'} ${yen(c)}</div>`) + `</div>`; }).join('') + '</div>';
     } else if (phoneApp === 'game') {
       const M = mgOf(PG.sel || mgToday()), paid = S.mgPaid || {};
-      h += `<div class="row" style="margin:0 0 6px;gap:6px;flex-wrap:wrap">${mgList().map(m => `<button data-mg="${m.id}" ${m.id === M.id ? 'class="primary"' : ''}>${m.icon} ${m.name}${m.id === mgToday() ? ' ⭐' : ''}${paid[m.id] ? ' ✓' : ''}</button>`).join('')}</div>
+      // 封面卡片 (assets/mgc_<id>.webp, daughter's notes 2026-12-26 「小遊戲 App 封面好看一點」); games without a cover show their emoji
+      h += `<div class="mgcov">${mgList().map(m => `<button data-mg="${m.id}" class="${m.id === M.id ? 'on' : ''}"><span class="mgi">${m.cny ? '' : `<img src="assets/mgc_${m.id}.webp" alt="" onerror="this.remove()">`}<i>${m.icon}</i>${m.id === mgToday() ? '<em>⭐ 推薦</em>' : ''}${paid[m.id] ? '<u>✓</u>' : ''}</span><b>${m.name}</b></button>`).join('')}</div>
         <p class="muted">${M.help}每款小遊戲每天第一次玩都有零用錢，⭐ 是今日推薦，零用錢雙倍。最高紀錄 ${G.stats[M.best] || 0} 分。</p>
         <canvas id="pgame" width="300" height="360" style="width:100%;max-width:300px;align-self:center;border-radius:14px;border:1px solid var(--line);touch-action:none"></canvas>
         <p id="pgOut" style="text-align:center;margin:6px 0"></p><div class="row" style="margin:0;justify-content:center"><button class="primary" id="pgStart">開始</button></div>${window.MG2 ? MG2.html(M.id) : ''}`;
@@ -5757,7 +5821,7 @@ function renderPhone() {
             const full = dutyList(id).length >= dutyCapOf(id);
             return `<button class="${full ? '' : 'primary'}" data-move="${c.id}:${id}" ${full ? 'disabled' : ''}>${full ? (nm || '上班') + '名額滿了' : nm ? `到${nm}上班` : '排上班'}</button>`; }).join('');
           h += `<div class="item"><div class="top"><span class="nm">${catThumb(d, 30)} ${catNameOf(c.id)}${d.honmei ? '<span style="font-size:11px;padding:1px 6px;border-radius:8px;color:#5D4037;background:#F5C16C;margin-left:4px">⭐ 本命貓</span>' : d.real ? REALTAG : rtag(d)}</span><b>♥ ${v}</b></div>
-            <div class="sub">${d.honmei || d.real ? '' : `No.${String(d.no).padStart(3, '0')}・`}${d.desc}${d.honmei ? '，親密度長得比較快' : ''}。來店第 ${days} 天（${catRank(days)}）・${BOND[bondLvV(v)].title}・${st}</div>
+            <div class="sub">${d.honmei || d.real ? '' : `No.${String(d.no).padStart(3, '0')}・`}${window.KITTY ? KITTY.desc(c.id, d) : d.desc}${d.honmei ? '，親密度長得比較快' : ''}。來店第 ${days} 天（${catRank(days)}）・${BOND[bondLvV(v)].title}・${st}</div>${window.KITTY ? KITTY.info(c.id) : ''}
             <div class="row" style="margin:0;flex-wrap:wrap">${window.DIARY ? DIARY.btn(c.id) : ''}<button data-rename="${c.id}">改名</button>${btns}${G.owned.includes(3) && !d.mine ? `<button data-rehome="${c.id}" ${S.phase === 'settle' ? 'disabled' : ''}>送養</button>` : ''}${d.real && d.link ? `<button data-rclink="${c.id}">看${d.shop} ↗</button>` : ''}</div></div>`;
         }
         if (G.letters?.length) h += `<p class="kh">💌 新家寄來的信</p>` + G.letters.slice().reverse().map(l => `<div class="item"><div class="top"><span class="nm">${catThumb(CAT_DEFS[l.id], 26)} ${l.nm}</span><span class="sub">第 ${l.d} 天送養</span></div><div class="sub">${l.fam}：「謝謝你們照顧${l.nm}，牠在新家過得很好！」</div></div>`).join('');
@@ -5765,7 +5829,7 @@ function renderPhone() {
       } else if (tab === 'real' && window.REALCAT && REALCAT.open) {
         h += REALCAT.tabHtml();
       } else if (tab === 'adopt') {
-        h += `<p class="muted">中途之家每天會送來 4 隻新的貓，明天會換一批。店鋪 Lv.2 開始會出現「少見」的貓，Lv.4「稀有」，Lv.6「傳說」。領養要付現金，不能賒帳。</p>`;
+        h += `<p class="muted">中途之家每天會送來 4 隻新的貓，明天會換一批。店鋪 Lv.2 開始會出現「少見」的貓，Lv.4「稀有」，Lv.6「傳說」。領養要付現金，不能賒帳。「還是小貓」的貓陪你 14 天會長成大貓，每隻貓都會過生日、學把戲。</p>`;
         const offers = (S.offers || []).filter(id => !G.cats.some(c => c.id === id)).concat(CAT_IDS.filter(id => CAT_DEFS[id].orig && !G.cats.some(c => c.id === id)));
         if (!offers.length) h += '<p class="muted">今天的貓都被領養了，明天再來看看吧！</p>';
         for (const id of offers) {
@@ -6095,6 +6159,7 @@ function cleanMg(o) {
   if (Array.isArray(o.tut)) out.tut = [...new Set(o.tut.filter(id => typeof id === 'string' && /^[a-z]{2,10}$/.test(id)))].slice(0, 20);
   out.pz = clamp(Math.floor(num(o.pz, 0)), 0, 20); out.pzd = clamp(Math.floor(num(o.pzd, 0)), 0, 999999);
   if (o.fish && typeof o.fish === 'object') for (const [k, v] of Object.entries(o.fish)) if (/^[a-z]{2,10}$/.test(k)) { const n = clamp(Math.floor(num(v, 0)), 0, 999999); if (n) out.fish[k] = n; }
+  if (o.box && typeof o.box === 'object') { out.box = {}; for (const [k, v] of Object.entries(o.box)) if (/^[a-z]{2,10}$/.test(k)) { const n = clamp(Math.floor(num(v, 0)), 0, 99); if (n) out.box[k] = n; } } // 🪣 魚桶
   return out;
 }
 function cleanDiary(o, day) {
@@ -6137,6 +6202,7 @@ function decodeSave(code) {
       sched: Object.fromEntries(Object.keys(s.sched || {}).filter(r => validKey(r) && s.sched[r]).map(r => [r, { shift: SHIFTS[s.sched[r].shift] ? s.sched[r].shift : 'all', brk: [0, ...BREAK_HOURS].includes(s.sched[r].brk) ? s.sched[r].brk : defSched(r).brk }])),
       duty: Array.isArray(s.duty) ? [...new Set(s.duty.filter(x => CAT_DEFS[x]))] : null,
       toys: id === 3 && Array.isArray(s.toys) ? [...new Set(s.toys.filter(t => TOYS[t]))] : [], elev: id === 3 && s.elev === true,
+      light: s.light && typeof s.light === 'object' && (/^[a-z]{2,8}$/.test(s.light.k) || [-1, 1].includes(s.light.b)) ? { k: /^[a-z]{2,8}$/.test(s.light.k) ? s.light.k : '', b: [-1, 1].includes(s.light.b) ? s.light.b : 0 } : null, // 佈置 → 💡 燈光 (deco.js)
       floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
@@ -6170,7 +6236,8 @@ function decodeSave(code) {
     cats: (() => { const seen = new Set(), day = Math.max(1, Math.floor(num(o.day, 1)));
       const list = (Array.isArray(o.cats) ? o.cats : START_CATS.map(id => ({ id, since: 1 })))
         .filter(c => c && CAT_DEFS[c.id] && !seen.has(c.id) && seen.add(c.id))
-        .map(c => { const r = { id: c.id, since: clamp(Math.floor(num(c.since, 1)), 1, day), pets: Math.max(0, Math.floor(num(c.pets, 0))) }; const nm = cleanName(c.nm, '', 6); if (nm) r.nm = nm; return r; });
+        .map(c => { const r = { id: c.id, since: clamp(Math.floor(num(c.since, 1)), 1, day), pets: Math.max(0, Math.floor(num(c.pets, 0))) }; const nm = cleanName(c.nm, '', 6); if (nm) r.nm = nm;
+          if (c.gr) r.gr = 1; if (Number.isInteger(c.tk)) r.tk = clamp(c.tk, 0, 9); if (c.bd) r.bd = clamp(Math.floor(num(c.bd, 0)), 0, day); return r; });
       return list.length ? list : START_CATS.map(id => ({ id, since: 1, pets: 0 })); })(),
     landReady: !!o.landReady, mgrName: cleanName(o.mgrName, base.mgrName, 8), mgrSex: o.mgrSex === 'm' ? 'm' : 'f',
     music: MUSIC[o.music] && !MUSIC[o.music].hidden ? o.music : base.music, sfx: o.sfx !== false,
@@ -6198,6 +6265,7 @@ function decodeSave(code) {
     sign: { n: clamp(Math.floor(num(o.sign?.n, 0)), 0, 99999), last: typeof o.sign?.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.sign.last) ? o.sign.last : '',
       ...(o.sign?.m && typeof o.sign.m === 'object' ? { m: Object.fromEntries(Object.entries(o.sign.m).filter(([k, v]) => /^\d{4}-\d\d$/.test(k) && Number.isInteger(v) && v > 0 && v < 2 ** 31).slice(-60)) } : {}) },
     diary: cleanDiary(o.diary, Math.floor(num(o.day, 1))),
+    starter: window.STARTER ? STARTER.clean(o.starter) : (o.starter && typeof o.starter === 'object' ? o.starter : undefined), // 新手三天的小目標、推薦信 (starter.js)
     mg: cleanMg(o.mg), // 小遊戲：看過的教學、拼圖關卡與拼好幾幅、魚圖鑑 (minigames.js)
     letters: Array.isArray(o.letters) ? o.letters.filter(l => l && CAT_DEFS[l.id]).slice(-LETTER_KEEP).map(l => ({ id: l.id, nm: cleanName(l.nm, CAT_DEFS[l.id].name, 6), fam: cleanName(l.fam, '新家', 8), d: Math.max(1, Math.floor(num(l.d, 1))) })) : [],
     ig: Array.isArray(o.ig) ? o.ig.filter(p => p && typeof p.id === 'string').slice(0, IG_KEEP).map(p => ({ id: p.id.replace(/[^a-z0-9]/g, '').slice(0, 12), d: Math.max(1, Math.floor(num(p.d, 1))), t: clamp(num(p.t, 0), 0, 1440), f: clamp(Math.floor(num(p.f, 1)), 1, 3), cap: cleanName(p.cap, '', 40), likes: Math.max(0, Math.floor(num(p.likes, 0))), ...(num(p.sid, 0) > 0 ? { sid: Math.floor(p.sid), rl: Math.max(0, Math.floor(num(p.rl, 0))) } : {}), com: (Array.isArray(p.com) ? p.com : []).slice(0, 6).map(c => [cleanName(c?.[0], '路人', 12), cleanName(c?.[1], '', 40)]) })) : [],
@@ -6765,7 +6833,7 @@ function updClosing(dt) {
   if (C.t > 45) for (const c of S.customers) { // nobody could bring their food: refund and send them home kindly
     if (c.state !== 'waitFood' || c.assigned) continue;
     const p = G.prices[c.order.dish]; G.cash -= p; S.today.dessert -= p; S.today.refunds++; S.today.ratings.push(2);
-    if (c.table) { c.table.cust = null; c.table = null; }
+    freeTable(c);
     c.state = 'leaving'; sayFor(c, '沒關係，下次再來吃'); routeTo(c, 1, DOOR.x, DOOR.y);
   }
   if (C.t > 100) S.customers.forEach(c => c.gone = true); // never leave the night hanging on someone stuck somewhere
@@ -6803,11 +6871,13 @@ function memoriesHtml(day, T, gained, away = []) {
   const rare = Object.keys(S.rareToday).filter(id => !isStar(guestOf(id))).map(id => guestOf(id).name), star = Object.keys(S.rareToday).filter(id => isStar(guestOf(id)));
   if (star.length) items.push(['🌟', `明星來店裡了：${star.map(id => guestOf(id).name).join('、')}`]);
   if (rare.length) items.push(['✨', `遇到了稀有顧客：${rare.join('、')}`]);
+  if (window.KITTY) items.push(...KITTY.mem(T));
   if (T.fed) items.push(['🐟', `客人餵貓咪吃了 ${T.fed} 次肉泥`]);
   const nights = Object.keys(S.close?.night || {}).length;
   if (nights) items.push(['🌙', `你跟 ${nights} 隻貓咪說了晚安`]);
   if (gained.length) items.push(['🎉', `店鋪升到了 Lv.${gained[gained.length - 1]}！`]);
   for (const a of away) items.push(['🏠', `${a.name}的員工今天招待了 ${a.guests} 位客人`]);
+  if (window.STARTER) items.push(...STARTER.memRows(day));
   return `<h2>第 ${day} 天的回憶</h2><p class="muted">打烊後的${G.shopName}，貓咪們都睡著了</p>
     <div class="mem">${items.map(([i, t]) => `<div class="memrow"><span class="ic">${i}</span><span>${t}</span></div>`).join('')}${dyRow}</div>
     <div class="row"><button class="primary" id="seeMoney">看今天的營業額</button></div>`;
@@ -6907,6 +6977,7 @@ function closeDay() {
     ${dailyLine}
     ${night ? `<p class="muted">🌱 頂樓菜園${T.harvN ? `今天收成 ${T.harvN} 次（+${T.harvAmt} 份）` : ''}${night.got ? `${T.harvN ? '，' : ''}員工幫忙收成 +${night.got} 份` : ''}${T.harvN || night.got ? '・' : ''}種下的菜晚上會繼續長${night.ripe ? `，明天有 ${night.ripe} 格可以收成` : ''}・庭院蔬果現有 ${shopRec(2).stock.garden} 份</p>` : ''}
     ${review}
+    ${fcastHtml(G.day)}
     <p style="margin-top:14px">店鋪 Lv.${lvNow}${lvNow < MAX_LV ? `・經驗 ${G.exp}/${nx}` : '・已滿級'}${gained.length ? `　🎉 今天升了 ${gained.length} 級！` : ''}</p>
     <div class="prog"><i style="width:${lvPct}%"></i></div>
     ${gained.length ? `<ul class="unl">${gained.map(l => `<li>Lv.${l} 解鎖：${unlockNames(l)}</li>`).join('')}</ul>` : ''}
@@ -7037,6 +7108,7 @@ if (document.fonts) document.fonts.ready.then(() => prerender());
 window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goShop, loadShop, applyLayout, feedStray, actPlot, awayDay, closeDay, startCook, cookPress, cookRelease, setMusic, shopLv, actBake, actBowl, actPet, actOrder, actServe, actClear, buy, hire, takeOrder, adoptCat, actSit, doExpand, startCall };
 </script>
 <script src="tutorial.js"></script>
+<script src="starter.js"></script>
 <script src="friends.js"></script>
 <script src="invite.js"></script>
 <script src="igpub.js"></script>
@@ -7051,8 +7123,10 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="cards.js"></script>
 <script src="realcat.js"></script>
 <script src="diary.js"></script>
+<script src="grow.js"></script>
 <script src="deco.js"></script>
 <script src="visit.js"></script>
+<script src="contest.js"></script>
 <script src="week.js"></script>
 <script src="cny.js"></script>
 <script src="val.js"></script>
