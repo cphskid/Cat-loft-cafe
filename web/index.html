@@ -259,6 +259,10 @@ button.cald.today{font:inherit;border:0;cursor:pointer;animation:calpulse 1.4s e
 .game.joy-mini .joy span{display:none}.game.joy-mini .knob{width:36px;height:36px;margin:-18px 0 0 -18px}
 .game.act-mini .actbtn{width:46px;height:46px;font-size:12px;right:calc(4px + env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom));opacity:.65}
 .game.joy-off .joy,.game.act-off .actbtn{display:none}
+.wk-chips{display:flex;gap:4px;margin:8px 0 0}.wk-chips button{flex:1;padding:4px 2px;font-size:18px;line-height:1.1;display:flex;flex-direction:column;align-items:center;border-color:var(--c)}.wk-chips button small{font-size:10px}.wk-chips button.on{background:var(--c);color:#fff;font-weight:700}
+.wk-me{display:flex;gap:10px;align-items:center;margin:8px 0 0;padding:8px 10px;border:2px solid var(--c);border-radius:12px;background:#FFFBF2}.wk-badge{font-size:38px;line-height:1}.wk-badge.big{font-size:64px}.wk-res{text-align:center}
+.wk-how{margin:6px 0;font-size:13px}.wk-how summary{cursor:pointer;color:var(--wood)}.wk-up{border-left:4px solid #6FAE5B}.wk-rk{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#EDE3D6;text-align:center;font-style:normal;font-size:12px;margin-right:6px}.wk-rk.t1{background:#E8B931;color:#fff}.wk-rk.t2{background:#A9B3BD;color:#fff}.wk-rk.t3{background:#C58A57;color:#fff}.seg.s5 button{font-size:12px;padding:6px 2px;white-space:nowrap}
+.wk-line{text-align:center;font-size:12px;color:#5E8F4C;margin:4px 0;border-top:1px dashed #6FAE5B;padding-top:3px}
 .seg{display:flex;gap:6px;margin:6px 0 0}.seg button{flex:1;padding:6px 4px;font-size:13px}.seg button.on{background:var(--wood);border-color:var(--wood);color:#fff;font-weight:700}
 #phoneBtn .badge{background:var(--accent)}
 @media (max-height:460px){.joy{width:100px;height:100px}.actbtn{width:56px;height:56px;font-size:15px}.rbtns{gap:6px}.rb{width:42px;height:42px}.lbtns{top:calc(58px + env(safe-area-inset-top));flex-direction:row}.drawer{left:calc(10px + env(safe-area-inset-left));top:calc(108px + env(safe-area-inset-top));max-height:calc(100% - 118px);width:min(440px,55%)}}
@@ -5297,7 +5301,7 @@ function renderPhone() {
                   ['wallet', '喵錢包', '借錢・還款', '#B8925A', '¥'], ['music', '喵音樂', '選背景音樂', '#C77B8B', '♪'], ['myshop', '我的店', '等級・擴建', '#6F9A9A', '店'], ['map', '分店地圖', G.owned.length > 1 ? `${G.owned.length} 家店` : G.landReady ? '可以開分店了！' : '開第二家店', '#5E9B7A', '分'],
                   ['promo', '喵喵宣傳', '傳單・試吃', '#E08A5A', '宣'], ['ig', '喵IG', G.ig.length ? `${G.ig.length} 篇貼文` : '拍照・按讚', '#D9567A', '📷'], ...(window.PHOTO ? [['photo', '喵喵寫真館', PHOTO.sub(), '#C86B8A', '寫']] : []), ...(window.CARDS ? [['cards', '貓咪卡冊', CARDS.sub(), '#D98A4E', '卡']] : []), ['badge', '徽章', `${G.badges.length}/${BADGES.length}`, '#D9A23A', '徽'], ['game', '小遊戲', `${mgList().length} 款`, '#7FA06C', '玩'], ['phone', '電話', '打給阿嬤・外送', '#6FA57E', '☎'], ['cats', '喵喵家族', `${G.cats.length} 隻貓`, '#B07A5A', '貓'], ['guests', '客人圖鑑', `${Object.keys(G.guests).length}/${GUEST_DEX.length} 種`, '#8A7FB0', '客'], ['closet', '衣櫃', '店長換衣服', '#C98FA0', '衣'], ['daily', '每日任務', `${S.daily.filter(q => q.got).length}/3`, '#5E8C9A', '任'], ['sign', '每日簽到', window.CHECKIN ? CHECKIN.sub() : '', '#6FA35A', '簽'], ['bank', '喵喵銀行', window.BANK ? BANK.sub() : '', '#4F8A8B', '銀'], ['record', '我的紀錄', window.RECORD ? RECORD.sub() : '', '#A0795A', '錄'], ['review', '喵評論', `${G.revTotal} 則留言`, '#C9897A', '評'], ['collab', '聯名合作', collabNow() ? collabNow().co : '跟公司合作', '#5B8DB8', '聯'],
                   ['save', '存檔碼', '複製進度', '#7A8DA6', '存'], ['settings', '設定', '搖桿・動作鍵', '#8A8A8A', '⚙']];
-    if (CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['rank', '排行榜', '營收・佈置按讚', '#C9A03A', '榜']);
+    if (CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['rank', '排行榜', '每週分級・營收・按讚', '#C9A03A', '榜']);
     if (CLOUD.sb && !CLOUD.db && window.FRIENDS) apps.splice(apps.length - 2, 0, ['friend', '好友', FRIENDS.sub(), '#D98AA0', '友']);
     if (window.MEOW) apps.splice(apps.length - 2, 0, ['quiz', '喵型測驗', MEOW.sub(), '#E0A040', '喵']);
     if (window.REALCAT && REALCAT.open && CLOUD.sb && !CLOUD.db) apps.splice(apps.length - 2, 0, ['realcat', '我的真實店貓', REALCAT.sub(), '#6E9B4E', '🏠']);
@@ -5635,7 +5639,8 @@ function renderPhone() {
   if (phoneApp === 'cats' && window.DIARY) DIARY.bind(sc);
   sc.querySelectorAll('[data-bpay]').forEach(b => b.onclick = () => { payBadges(b.dataset.bpay === 'all' ? badgeUnpaid() : [b.dataset.bpay]); renderPhone(); });
   sc.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.lock) { appLockToast(b.dataset.app); return; } sfx('app_switch'); if (b.dataset.app === 'report') { openFeedback(); return; } if (b.dataset.app === 'quiz') MEOW.reset(); if (b.dataset.app === 'cards' && window.CARDS) CARDS.reset(); if (window.DIARY) DIARY.cur = null; phoneApp = b.dataset.app; renderPhone(); });
-  sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; renderPhone(); });
+  sc.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { BOARD.tab = b.dataset.rank; BOARD.pick = true; renderPhone(); });
+  if (phoneApp === 'rank' && BOARD.tab === 'week' && window.WEEK) WEEK.bind(sc);
   sc.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.ui.split(':'); UI[k] = v; saveUi(); applyUi(); renderPhone(); });
   const q = s => sc.querySelector(s);
   q('#pClose') && (q('#pClose').onclick = closePhone);
@@ -6419,7 +6424,10 @@ async function boardLoad(tab) {
 function boardHtml() {
   const tab = BOARD.tab, B = BOARD[tab];
   if (B && Date.now() - B.at > 30000) boardLoad(tab);
-  let h = `<div class="seg">${[['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (tab === 'all' && !BOARD.pick && window.WEEK?.ok) BOARD.tab = 'week'; // 本週 is the default once it is available
+  if (BOARD.tab !== tab) return boardHtml();
+  let h = `<div class="seg${window.WEEK?.ok && window.VISIT ? ' s5' : ''}">${[...(window.WEEK?.ok || tab === 'week' ? [['week', '本週']] : []), ['all', '全部玩家'], ['today', '今天'], ...(window.VISIT ? [['decor', '佈置按讚']] : []), ['puzzle', '拼圖']].map(([v, t]) => `<button data-rank="${v}" class="${tab === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (tab === 'week') return h + WEEK.html(); // 每週排行・分級 (week.js)
   if (tab === 'decor') return h + VISIT.html(); // 佈置按讚 (visit.js)
   if (tab === 'puzzle') { // 拼圖: total puzzles finished, all time (minigames.js keeps G.mg.pzd)
     h += `<p class="muted" style="margin:0">比一比誰拼好最多幅拼圖（小遊戲「拼拼圖」）。永遠累計，不是只算今天，沒上線也看得到。只列出前 100 名。</p>`;
@@ -6599,7 +6607,7 @@ function closeDay() {
   G.qy = { serve: T.ratings.length, five: T.ratings.filter(r => r === 5).length, loft: T.loftN, review: T.reviews, earn: T.dessert + T.loft + T.beans + T.treat }; // tomorrow's 每日任務 aim from here
   G.day = day + 1;
   saveProgress();
-  boardSubmit(revenue, day); window.FRIENDS?.sync();
+  boardSubmit(revenue, day); window.WEEK?.submit(T, dailyDone, day); window.FRIENDS?.sync();
   const code = encodeSave(G);
   const xq = T.xiaoqing;
   const hrs = []; for (let h = 8; h < 21; h++) hrs.push([h, T.hours[h] || 0]);
@@ -6609,7 +6617,7 @@ function closeDay() {
     <div style="display:flex;gap:3px">${hrs.map(([h]) => `<small style="flex:1;text-align:center;font-size:10px;color:var(--muted,#8B776B)">${h}</small>`).join('')}</div>`;
   const todayRev = G.reviews.filter(r => r.d === day).slice(0, 3);
   const comments = `<p style="margin-top:12px">今天收到 ${T.reviews} 則留言（累計 ${G.revTotal} 則）</p>` + todayRev.map(r => `<div class="review"><span class="st">${starsTxt(r.s)}</span> 「${r.t}」<span class="muted">— ${r.w}</span></div>`).join('');
-  const dailyLine = `<p class="muted">每日任務完成 ${dailyDone}/3${unclaimed.length ? `（沒領的 ${unclaimed.length} 個獎勵已自動入帳）` : ''}</p>`;
+  const dailyLine = `<p class="muted">每日任務完成 ${dailyDone}/3${unclaimed.length ? `（沒領的 ${unclaimed.length} 個獎勵已自動入帳）` : ''}</p>` + (window.WEEK ? WEEK.line() : '');
   let review = '';
   if (day === 1 && xq) {
     review = xq.stars >= 4
@@ -6797,6 +6805,7 @@ window.__game = { get G() { return G; }, get S() { return S; }, openBranch, goSh
 <script src="diary.js"></script>
 <script src="deco.js"></script>
 <script src="visit.js"></script>
+<script src="week.js"></script>
 <script src="cny.js"></script>
 <script src="minigames.js"></script>
 </body>
