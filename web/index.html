@@ -1114,7 +1114,7 @@ function applyLayout(id) {
   WALLWALK = L.WALLWALK ? { ...L.WALLWALK } : { x: 82, y: 304 }; PROP.record = PROP.record || { x: 721, y: 480 }; PROP.bed = PROP.bed || { x: 206, y: 466 };
   for (const t of TOY_IDS) { TOYS[t].x = TOY_BASE[t].x; TOYS[t].y = TOY_BASE[t].y; TOYS[t].seat = { ...TOY_BASE[t].seat }; }
   tagPlaces(id); applyPlace();
-  if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...GUESTS2.map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
+  if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...LOCALS(2).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
   if (id === 3) for (const n of [...shopArt(3), ...TOY_IDS.map(t => TOYS[t].img)]) art(n);
   if (id === 4) for (const n of shopArt(4)) art(n);
   prerender();
@@ -1327,6 +1327,18 @@ const GUEST_DEX = [
   { id: 'c5', r: 0, name: '牛仔外套女孩', desc: '每次都拍一堆貓咪照片' },
   { id: 'c7', r: 0, name: '帽T少年', desc: '假裝很酷，其實一直偷摸貓' },
   { id: 'c8', r: 0, name: '優雅的阿姨', desc: '紫色上衣，總是點一杯拿鐵' },
+  { id: 'c34', r: 0, name: '加班的工程師', desc: '背著筆電來寫程式，卡關就去摸貓' },
+  { id: 'c35', r: 0, name: '下班的護理師', desc: '值完大夜班，來這裡讓貓咪療癒一下' },
+  { id: 'c36', r: 0, shop: 4, name: '看報紙的阿公', desc: '每天早上帶著報紙來，跟貓咪分享新聞' },
+  { id: 'c37', r: 0, name: '戴毛帽的女大生', desc: '在素描本上偷偷畫店裡的貓' },
+  { id: 'c38', r: 0, shop: 4, name: '外送員大哥', desc: '送完最後一單，進來喝杯咖啡再回家' },
+  { id: 'c39', r: 0, shop: 4, name: '健身教練', desc: '練完腿來吃甜點，說是獎勵自己' },
+  { id: 'c40', r: 0, shop: 4, name: '花襯衫大叔', desc: '笑聲很大，每隻貓都被他取了綽號' },
+  { id: 'c41', r: 0, name: '圍巾小姐', desc: '冬天最愛點熱飲，手捧著杯子暖手' },
+  { id: 'c42', r: 0, shop: 3, name: '揹寶寶的爸爸', desc: '寶寶睡著了，爸爸終於可以喝杯咖啡' },
+  { id: 'c43', r: 0, shop: 3, name: '打毛線的奶奶', desc: '一邊打毛線一邊看貓咪玩毛線球' },
+  { id: 'c44', r: 0, shop: 3, name: '戴漁夫帽的設計師', desc: '用平板畫貓咪，說要做成貼圖' },
+  { id: 'c45', r: 0, shop: 3, name: '瑜伽老師', desc: '上完課來放鬆，跟貓咪一起伸懶腰' },
   { id: 'c6', r: 1, name: '高中生 小晴', desc: '第一位客人，把這家店推薦給全班', special: true },
   { id: 'c9', r: 1, name: '攝影師小林', desc: '來拍貓咪寫真集，會幫店裡宣傳', say: '可以讓我拍幾張嗎？' },
   { id: 'c10', r: 1, name: '貓咪部落客', desc: '一邊吃一邊直播，粉絲很多', say: '大家好～今天來到一家貓咪咖啡廳！' },
@@ -1356,7 +1368,6 @@ const GUEST_DEX = [
   { id: 'c32', r: 4, name: '童星 糖糖', desc: '演過貓咪電影的小童星，帶著劇本來背台詞', say: '我演過貓咪電影喔！' },
   { id: 'c33', r: 4, name: '鋼琴家 白予安', desc: '世界巡迴演出的鋼琴家，回國第一站就來這裡', say: '店裡放的鋼琴曲…好熟悉' },
 ];
-const GUESTS2 = ['c21', 'c22', 'c23', 'c24']; // the regulars that only come to 貓咪庭院
 const GUEST_R = [
   { name: '普通', color: '#7E9A6C', lv: 1, chance: 0,   tip: 0,   fans: 0, exp: 0 },
   { name: '少見', color: '#5E8CB0', lv: 2, chance: .14, tip: 20,  fans: 1, exp: 2 },
@@ -2165,7 +2176,9 @@ function pawPrint(x, y, s, c) {
 const ART = {};
 const CORE_ART = []; // backgrounds, people and cats: the game waits for these before opening the shop (see artReady)
 const PEOPLE = ['mgr', 'mgrm', 'cook', 'server', 'cashier', 'feeder', 'sitter', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
-const GUESTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c8']; // c6 is 小晴 in her school uniform
+const GUESTS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c7', 'c8', 'c34', 'c35', 'c37', 'c41']; // c6 is 小晴 in her school uniform; c34+ load lazily
+// each later shop also has its own neighbourhood regulars (GUEST_DEX shop), who only come there (Chuck 2026-12-26: different areas unlock different guests)
+const LOCALS = at => GUEST_DEX.filter(x => x.r === 0 && x.shop === at).map(x => x.id);
 (function loadArt() {
   const names = ['bg1', 'bg2', 'bg3', 'counter', 'table', 'cushion', 'bowl', 'litter', 'basket', 'record', 'warmer', 'petbed', 'deodor', 'lightbox', 'plant', 'lamp', 'cattree', 'chalkboard', 'bookshelf', 'winbar', 'showcase', 'beanbag', 'eggchair', 'wallwalk', 'mural'];
   for (const id of PEOPLE) for (let i = 0; i < 3; i++) names.push(`${id}_${i}`);
@@ -2189,7 +2202,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|1\d|2\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[234]\w+)_\d|c\d+_3|acc_\w+|s[234]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -3577,7 +3590,8 @@ function spawnCustomer(special) {
     stars: 5, notes: [], shirt: pick(SHIRTS), pants: pick(['#5E6B7A', '#6B5B4E', '#4D4A48', '#7C8B70']), hair: pick(HAIRS), long: Math.random() < .45,
     order: null, special: !!special, name: null, sawCat: false, look: special ? 'c6' : pickGuestLook() };
   if (special) { c.name = '小晴'; c.pat = c.maxPat = 80 * patMul(); c.shirt = '#F2F0EA'; c.pants = '#41556E'; c.hair = '#2E2420'; c.long = true; }
-  const gd = guestOf(c.look); c.rare = gd.r; art(c.look + '_0');
+  const gd = guestOf(c.look); c.rare = gd.r; for (let i = 0; i < 4; i++) art(`${c.look}_${i}`); // walk and sit poses load while they queue
+  S.lastLooks = (S.lastLooks || []).concat(c.look).slice(-6);
   if (gd.r && !special) { c.name = gd.name; c.pat = c.maxPat = (50 + gd.r * 10) * patMul(); if (gd.say) later(1.5, () => { if (!c.gone) say(c, gd.say); }); }
   if (isStar(gd)) { toast(`🌟 明星「${gd.name}」來店裡了！吃過的菜會在菜單上留下簽名`); sfx('fan', 1);
     later(3, () => { const fan = S.customers.find(o => o !== c && !o.gone && !o.special && !o.rare && !o.say && o.floor === c.floor); if (fan) sayFor(fan, pick([`那不是${starShort(c.look)}嗎？！`, `哇！是${starShort(c.look)}本人！`, `${starShort(c.look)}也來這家店耶`])); }); }
@@ -3596,7 +3610,17 @@ function pickGuestLook() {
     const list = GUEST_DEX.filter(x => x.r === r && !x.special && (!x.shop || x.shop === G.at) && !(r >= 2 && S.rareToday[x.id]) && !S.customers.some(c => c.look === x.id && !c.gone));
     if (list.length) { const x = pick(list); S.rareToday[x.id] = true; return x.id; }
   }
-  return pick(G.at === 2 ? GUESTS.concat(GUESTS2, GUESTS2) : GUESTS);
+  return freshLook(GUESTS.concat(LOCALS(G.at)));
+}
+// regulars: someone who isn't in the shop right now and didn't just come in, so the shop doesn't fill up with twins.
+// When every look is already inside (a very full shop), the one with the fewest copies that came longest ago repeats.
+function freshLook(pool) {
+  const inside = {}, last = S.lastLooks || [];
+  for (const c of S.customers) if (!c.gone) inside[c.look] = (inside[c.look] || 0) + 1;
+  const score = id => (inside[id] || 0) * 100 + Math.max(0, last.lastIndexOf(id) + 1 - Math.max(0, last.length - Math.min(4, pool.length - 1))) * 10;
+  const best = Math.min(...pool.map(score));
+  const ok = pool.filter(id => score(id) === best);
+  return pick(ok.concat(ok.filter(id => guestOf(id).shop))); // a shop's own regulars come a bit more often there
 }
 function updQueue() { S.queue.forEach((c, i) => { if (c.slot !== i) { c.slot = i; routeTo(c, 1, QUEUE[i].x, QUEUE[i].y); } }); }
 // green up to 25% over the base price, yellow (some guests hesitate) up to 60% over, red beyond that
@@ -5439,7 +5463,7 @@ function renderPhone() {
         for (const x of list) {
           const v = G.guests[x.id];
           h += v ? `<div class="item" style="margin:0;padding:8px;border-color:${R.color}"><div style="display:flex;gap:8px;align-items:center"><img src="assets/${x.id}_0.webp" alt="" style="height:76px;width:34px;flex:none;object-fit:contain" onerror="this.remove()"><div><div class="nm" style="font-size:13px">${x.name}</div><div class="sub" style="font-size:11px">${x.desc}</div><div class="sub" style="font-size:11px;color:${R.color}">來了 ${v.n} 次・${regularTitle(v.n)}・第 ${v.d} 天初次光臨</div>${isStar(x) ? starAte(x.id) : ''}</div></div></div>`
-            : `<div class="item" style="margin:0;padding:8px;opacity:.5"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:30px;width:34px;text-align:center">？</span><div><div class="nm" style="font-size:13px">？？？</div><div class="sub" style="font-size:11px">${x.special ? '第一天的那位客人' : R.lv > shopLv() ? `店鋪 Lv.${R.lv} 以後可能出現` : '還沒來過，再等等看'}</div></div></div></div>`;
+            : `<div class="item" style="margin:0;padding:8px;opacity:.5"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:30px;width:34px;text-align:center">？</span><div><div class="nm" style="font-size:13px">？？？</div><div class="sub" style="font-size:11px">${x.special ? '第一天的那位客人' : x.shop ? `只在「${SHOP_DEFS[x.shop].name}」出現` : R.lv > shopLv() ? `店鋪 Lv.${R.lv} 以後可能出現` : '還沒來過，再等等看'}</div></div></div></div>`;
         }
         h += '</div>';
       }

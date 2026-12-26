@@ -51,5 +51,7 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
 - Both call `gen2.py`; the Gemini key comes from the environment only.
 
+## 更多一般客人（c34-c45，2026-12-26）
+So a busy shop doesn't fill up with look-alike guests (`freshLook` in index.html picks a regular who isn't inside and didn't just arrive), twelve more everyday guests were painted with the `people2.py` prompt (`COMMON` + one line per person) using c9's three poses on white as the reference, cut with cut.py (threshold 235) and scaled like c9 (stand 300 px tall, chair sit 244 px). Their kneeling pose `_3` came from `seatpose.py`.
 ## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
 12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
