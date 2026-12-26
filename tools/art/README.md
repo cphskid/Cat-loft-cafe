@@ -50,3 +50,6 @@ Six made-up celebrities (not real people), painted with the same prompt as `peop
 - `deepfloor.py` repaints each background's floor deeper (`<bg>d.webp`, world W×920, original wall pasted back above FLOOR). Prompts per background are in its CFG.
 - `seatpose.py` paints each guest's other sitting pose as `c<N>_3.webp` (c1–c8 sit on a chair, the rest kneel), cut with `cut.py`.
 - Both call `gen2.py`; the Gemini key comes from the environment only.
+
+## 店長等級頭像框（frame_leaf … frame_legend，2026-12-26）
+12 frames for 店長 Lv.5/10/20/30/50/80/100/150/200/300/500/1000 (`LV_FRAMES` in index.html), each one gen2.py call with `frame_cny` as the style reference ("round avatar frame with two cat ears, <theme>, inside and background plain white, no text"). `framecut.py` makes the white transparent and lines the hole up with frame_cny's, leaving 70 px around for wings/rays; saved 372x346 webp.
