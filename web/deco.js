@@ -204,6 +204,16 @@
     for (const f of order) { const sp = spotOn(it, f); if (sp) { G.place[key] = { dx: sp.x, dy: sp.y, f }; applyPlace(); return f; } }
     return null;
   }
+  // where the next table bought would go on 1F: its layout spot when that is free, else the first free spot (null = 1F is full)
+  function tableSpot() {
+    if (!G || G.tables >= TABLE_POS.length) return null;
+    G.tables++;
+    try { ITEMS = items(); const it = ITEMS.find(o => o.key === 't' + (G.tables - 1)); if (!it) return null;
+      const p = it.ref, home = p.bx || p.by ? { x: p.bx, y: p.by } : null;
+      if (home) { const dx = home.x - p.x, dy = home.y - p.y; if (!why(it, home.x, home.y, 1) && (!dx && !dy || roomy(it, home.x, home.y, 1))) return home; }
+      return spotOn(it, 1);
+    } finally { G.tables--; ITEMS = items(); }
+  }
   function moved(it) { applyPlace(); seatSync(); catsOff(it); }
   function clean(k) { const r = G.place[k]; if (r) { for (const f of ['dx', 'dy', 'f']) if (!r[f]) delete r[f]; if (!r.flip) delete r.flip; if (!r.hide) delete r.hide; if (!r.col) delete r.col; if (!Object.keys(r).length) delete G.place[k]; } }
   // 換樓層: carry a piece to floor f (it lands on a free spot there and the view follows it)
@@ -368,7 +378,7 @@
     if (c === 'table') L.push({ key: 'table', name: '原木矮桌＋坐墊', img: 'table', price: tablePrice(), lv: 1, full: G.tables >= maxTables() ? '放不下了' : '', sub: `${G.tables}/${maxTables()} 張` });
     for (const id of Object.keys(FURN)) if (FURN_CAT_OF[id] === c) L.push({ key: id, name: FURN[id].name, img: THUMB[id], price: FURN[id].price, lv: FURN[id].lv, full: ownF(id) ? '已經有了' : '' });
     for (const d of Object.keys(DECOR)) if (DECOR[d].cat === c && !DECOR[d].cny) { const n = (G.decos || {})[d] || 0;
-      L.push({ key: 'd:' + d, name: DECOR[d].name, img: 'fx_' + d, price: DECOR[d].price, lv: DECOR[d].lv, full: n >= DECO_MAX ? `買滿 ${DECO_MAX} 件了` : '', sub: `${n}/${DECO_MAX} 件` }); }
+      L.push({ key: 'd:' + d, name: DECOR[d].name, img: 'fx_' + d, price: DECOR[d].price, lv: DECOR[d].lv, full: n >= decoMax(d) ? `買滿 ${decoMax(d)} 件了` : '', sub: decoMax(d) > DECO_MAX ? `${n} 件` : `${n}/${DECO_MAX} 件` }); }
     return L;
   }
   function buyHtml() {
@@ -561,5 +571,5 @@
   $('decoBtn').onclick = open;
 
   const barH = () => { const b = $('decoBar'); return b ? b.offsetHeight + 12 : 0; };
-  window.DECO = { barH, light, LIGHTS, chosen: () => !!lightOf().k, scale, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
+  window.DECO = { tableSpot, barH, light, LIGHTS, chosen: () => !!lightOf().k, scale, fx, tinted, refresh, render, draw, down, move, up, open, close, autoPlace, COLORS };
 })();

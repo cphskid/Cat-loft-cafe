@@ -609,7 +609,8 @@ const FURN_CAT_OF = { plant: 'plant', lamp: 'lamp', record: 'cab', bar: 'seat', 
 // More furniture (Chuck 2026-11-15): placed with 佈置, up to DECO_MAX of each (each piece has its own colour), and the effects stack.
 // Art: assets/fx_<id>.webp (tools/art/README). w/h = size in the scene; mode = wall (stands by the wall: left/right only) / floor / hang (on the wall);
 // f = the floor a new one goes to; fx = effect; seats = loft seats it adds ([dx, lift]); perch = where a cat sits (fraction of h up, px = fraction of w across)
-const DECO_MAX = 3;
+const DECO_MAX = 3, SEAT_MAX = 12;
+const decoMax = d => DECOR[d] && DECOR[d].cat === 'seat' && !DECOR[d].val && !DECOR[d].cny ? SEAT_MAX : DECO_MAX; // seats: as many as fit (up to SEAT_MAX)
 const DECOR = {
   lantern:   { name: '紙燈籠立燈',     cat: 'lamp',  lv: 2, price: 150, w: 41, h: 130, mode: 'wall', f: 1, fx: 'lamp',   desc: '跟暖光立燈一樣：客人給 4 星以上，經驗 +1' },
   lily:      { name: '鈴蘭花立燈',     cat: 'lamp',  lv: 3, price: 180, w: 47, h: 125, mode: 'wall', f: 1,                desc: '彎彎的花莖掛著三朵鈴蘭燈，純裝飾' },
@@ -829,11 +830,15 @@ let TABLE_POS = [{ x: 672, y: 524 }, { x: 790, y: 528 }, { x: 785, y: 594 }, { x
 const TABLE_PRICE = 150; let MAX_TABLES = TABLE_POS.length;
 // expanding the shop: each step needs a shop level and money, and makes room for more guests
 let EXPANSIONS = [
-  { lv: 3, price: 4000, name: '一樓座位區加大', desc: '1F 多一張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 700, y: 522 }, { x: 800, y: 524 }], flow: 1.2 },
-  { lv: 5, price: 15000, name: '打通隔壁、門口掛大招牌', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊、排隊不容易滿，客人上門速度 ×1.45', cushions: [{ x: 640, y: 596 }, { x: 836, y: 598 }], flow: 1.45 },
+  { lv: 3, price: 4000, name: '一樓座位區加大', desc: '2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 700, y: 522 }, { x: 800, y: 524 }], flow: 1.2 },
+  { lv: 5, price: 15000, name: '打通隔壁、門口掛大招牌', desc: '2F 再多 2 個坐墊、排隊不容易滿，客人上門速度 ×1.45', cushions: [{ x: 640, y: 596 }, { x: 836, y: 598 }], flow: 1.45 },
 ];
 let TABLE_CAPS = [5, 6, 8]; // how many tables fit before / after each expansion
-const maxTables = () => TABLE_CAPS[G.expand] || MAX_TABLES;
+// Seats (Chuck 2026-12-29): as many as the floor has room for, the player weighs the crowding. TABLE_POS holds the layout's
+// spots; tables past them start at 0,0 and are placed (G.place['t'+i] dx/dy) on a free spot when bought. The hard caps only
+// keep phones from slowing down and are not meant to be reached.
+const TABLE_HARD = 24, LOFT_HARD = 30;
+const maxTables = () => TABLE_HARD;
 const expName = E => (G.decor === 'eu' && E.eu) || E.name; // 貓咪室內樂園 in 歐洲風 names its expansions to match
 const expandFlow = () => G.expand ? EXPANSIONS[G.expand - 1].flow : 1;
 const expandCushions = () => EXPANSIONS.slice(0, G.expand).flatMap(e => e.cushions);
@@ -1144,8 +1149,8 @@ const LAYOUTS = {
        TABLE_POS: [{ x: 720, y: 526 }, { x: 860, y: 526 }, { x: 1272, y: 526 }, { x: 1400, y: 526 }, { x: 720, y: 596 }, { x: 860, y: 596 }, { x: 1272, y: 596 }, { x: 1400, y: 596 }, { x: 1000, y: 526 }, { x: 1000, y: 596 }],
        MAX_TABLES: 10, TABLE_CAPS: [6, 8, 10],
        EXPANSIONS: [
-         { lv: 3, price: 60000, name: '庭院鋪上石板步道', desc: '1F 再多 2 張桌子的位置、2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 1290, y: 600 }, { x: 680, y: 600 }], flow: 1.2 },
-         { lv: 5, price: 150000, name: '庭院搭起木頭涼棚、掛上燈串', desc: '1F 再多 2 張桌子的位置、2F 再多 2 個坐墊，客人上門速度 ×1.45', cushions: [{ x: 900, y: 600 }, { x: 1120, y: 600 }], flow: 1.45 },
+         { lv: 3, price: 60000, name: '庭院鋪上石板步道', desc: '2F 多 2 個坐墊，客人上門速度 ×1.2', cushions: [{ x: 1290, y: 600 }, { x: 680, y: 600 }], flow: 1.2 },
+         { lv: 5, price: 150000, name: '庭院搭起木頭涼棚、掛上燈串', desc: '2F 再多 2 個坐墊，客人上門速度 ×1.45', cushions: [{ x: 900, y: 600 }, { x: 1120, y: 600 }], flow: 1.45 },
        ],
        CUSHION_POS: [{ x: 680, y: 546 }, { x: 790, y: 586 }, { x: 900, y: 546 }, { x: 1010, y: 586 }],
        BEDS: {},
@@ -1186,10 +1191,10 @@ const LAYOUTS = {
        MAX_TABLES: 10, TABLE_CAPS: [6, 7, 8, 9, 10],
        // four expansions (the other shops have two); each opens more seats upstairs on 3F (5) or 4F (6)
        EXPANSIONS: [
-         { lv: 2, price: 200000, name: '3F 擺上屏風雅座', eu: '3F 擺上絲絨沙龍雅座', desc: '1F 多 1 張桌子的位置、3F 多 2 個坐墊、多 2 隻貓的位置，客人上門速度 ×1.15', cushions: [{ f: 5, x: 920, y: 586 }, { f: 5, x: 1040, y: 546 }], flow: 1.15 },
-         { lv: 3, price: 400000, name: '4F 鋪上龍鳳地毯', eu: '4F 鋪上玫瑰花紋地毯', desc: '1F 再多 1 張桌子的位置、4F 多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.3', cushions: [{ f: 6, x: 500, y: 600 }, { f: 6, x: 1180, y: 556 }], flow: 1.3 },
-         { lv: 5, price: 700000, name: '掛滿宮燈、打通 3F 側廳', eu: '掛滿水晶吊燈、打通 3F 側廳', desc: '1F 再多 1 張桌子的位置、3F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.45', cushions: [{ f: 5, x: 1160, y: 586 }, { f: 5, x: 360, y: 586 }], flow: 1.45 },
-         { lv: 7, price: 1200000, name: '金色大殿：4F 貴賓席', eu: '金色宮廷大廳：4F 貴賓席', desc: '1F 再多 1 張桌子的位置、4F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.6', cushions: [{ f: 6, x: 680, y: 520 }, { f: 6, x: 1000, y: 520 }], flow: 1.6 },
+         { lv: 2, price: 200000, name: '3F 擺上屏風雅座', eu: '3F 擺上絲絨沙龍雅座', desc: '3F 多 2 個坐墊、多 2 隻貓的位置，客人上門速度 ×1.15', cushions: [{ f: 5, x: 920, y: 586 }, { f: 5, x: 1040, y: 546 }], flow: 1.15 },
+         { lv: 3, price: 400000, name: '4F 鋪上龍鳳地毯', eu: '4F 鋪上玫瑰花紋地毯', desc: '4F 多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.3', cushions: [{ f: 6, x: 500, y: 600 }, { f: 6, x: 1180, y: 556 }], flow: 1.3 },
+         { lv: 5, price: 700000, name: '掛滿宮燈、打通 3F 側廳', eu: '掛滿水晶吊燈、打通 3F 側廳', desc: '3F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.45', cushions: [{ f: 5, x: 1160, y: 586 }, { f: 5, x: 360, y: 586 }], flow: 1.45 },
+         { lv: 7, price: 1200000, name: '金色大殿：4F 貴賓席', eu: '金色宮廷大廳：4F 貴賓席', desc: '4F 再多 2 個坐墊、再多 2 隻貓的位置，客人上門速度 ×1.6', cushions: [{ f: 6, x: 680, y: 520 }, { f: 6, x: 1000, y: 520 }], flow: 1.6 },
        ],
        // loft guests sit on 2F, 3F and 4F
        CUSHION_POS: [{ x: 680, y: 546 }, { x: 790, y: 586 }, { x: 900, y: 546 }, { x: 1010, y: 586 },
@@ -1243,8 +1248,8 @@ LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, DEEP: { 1: {}, 3: { B: 530 } }, LOFT_F: 
   TABLE_POS: [{ x: 700, y: 526 }, { x: 840, y: 526 }, { x: 700, y: 596 }, { x: 840, y: 596 }, { x: 980, y: 596 }, { x: 980, y: 526 }],
   MAX_TABLES: 6, TABLE_CAPS: [4, 5, 6],
   EXPANSIONS: [
-    { lv: 3, price: 60000, name: '巷口掛上紅燈籠', desc: '多 1 張桌子的位置、貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
-    { lv: 5, price: 150000, name: '打通隔壁的小倉庫', desc: '再多 1 張桌子的位置、貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 },
+    { lv: 3, price: 60000, name: '巷口掛上紅燈籠', desc: '貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
+    { lv: 5, price: 150000, name: '打通隔壁的小倉庫', desc: '貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 },
   ],
   CUSHION_POS: [{ f: 1, x: 1170, y: 560 }, { f: 1, x: 1290, y: 566 }, { f: 1, x: 1400, y: 556 }],
   BEDS: {},
@@ -1260,11 +1265,11 @@ LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, DEEP: { 1: {}, 3: { B: 530 } }, LOFT_F: 
   WINDOWS: { 1: [[930, 196, 146, 180], [1316, 182, 78, 120]] }, RUG: { x: 1280, rx: 160 } };
 // 海邊小屋 / 山上茶屋: the same one-floor plan as the alley shop (their paintings were repainted from s4bg1), own expansions
 LAYOUTS[5] = { ...LAYOUTS[4], EXPANSIONS: [
-  { lv: 3, price: 60000, name: '門口加蓋木棧平台', desc: '多 1 張桌子的位置、貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
-  { lv: 5, price: 150000, name: '掛上海風遮陽棚', desc: '再多 1 張桌子的位置、貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
+  { lv: 3, price: 60000, name: '門口加蓋木棧平台', desc: '貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
+  { lv: 5, price: 150000, name: '掛上海風遮陽棚', desc: '貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
 LAYOUTS[6] = { ...LAYOUTS[4], EXPANSIONS: [
-  { lv: 3, price: 60000, name: '門口掛上茶旗', desc: '多 1 張桌子的位置、貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
-  { lv: 5, price: 150000, name: '打通旁邊的茶葉倉庫', desc: '再多 1 張桌子的位置、貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
+  { lv: 3, price: 60000, name: '門口掛上茶旗', desc: '貓咪角落多 1 個坐墊，客人上門速度 ×1.2', cushions: [{ f: 1, x: 1240, y: 604 }], flow: 1.2 },
+  { lv: 5, price: 150000, name: '打通旁邊的茶葉倉庫', desc: '貓咪角落再多 1 個坐墊，客人上門速度 ×1.45', cushions: [{ f: 1, x: 1340, y: 604 }], flow: 1.45 }] };
 const LOFT_F = () => LAYOUT.LOFT_F || 2; // the floor loft guests, the bowl and the litter box are on
 let LAYOUT = LAYOUTS[1], OUT_X = 99999;
 // switch every floor-plan constant over to shop `id`
@@ -1274,6 +1279,7 @@ function applyLayout(id) {
   const C = JSON.parse(JSON.stringify({ PROP: L.PROP, SHOWCASE: L.SHOWCASE, CUSHION_EXTRA: L.CUSHION_EXTRA, BAR_SEATS: L.BAR_SEATS, BEANBAG_SEATS: L.BEANBAG_SEATS, HAMMOCK_SEATS: L.HAMMOCK_SEATS, MURAL: L.MURAL, TABLE_POS: L.TABLE_POS, CUSHION_POS: L.CUSHION_POS, EXPANSIONS: L.EXPANSIONS }));
   ({ PROP, SHOWCASE, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, CUSHION_POS, EXPANSIONS } = C);
   ({ WARMER, MAX_TABLES, TABLE_CAPS, BEDS, EXTRA_BEDS, OUT_X } = L);
+  while (TABLE_POS.length < TABLE_HARD) TABLE_POS.push({ x: 0, y: 0 });
   ROOM = L.ROOM || ROOM1; SOFA_SEATS = ROOM.sofa; COFFEE = ROOM.coffee;
   BOWL = L.BOWL || BOWL1; LITTER = L.LITTER || LITTER1;
   WALLWALK = L.WALLWALK ? { ...L.WALLWALK } : { x: 82, y: 304 }; PROP.record = PROP.record || { x: 721, y: 480 }; PROP.bed = PROP.bed || { x: 206, y: 466 };
@@ -5819,13 +5825,13 @@ function renderPhone() {
           h += `<div class="fchead"><button data-fcat="">‹ 回到種類</button><b>${FURN_CATS[furnCat]}</b></div>`;
           for (const id of inCat(furnCat)) {
             if (id === 'table') {
-              const full = G.tables >= maxTables();
-              h += `<div class="item"><div class="top"><span class="nm"><img class="thumb" src="assets/table.webp" alt="" onerror="this.remove()">原木矮桌＋坐墊</span><b>${yen(cost(tablePrice()))}</b></div><div class="sub">1F 多一個座位，客人比較不用等空桌・目前 ${G.tables}/${maxTables()} 張${G.expand < EXPANSIONS.length ? `（擴大店面後可以放 ${TABLE_CAPS[G.expand + 1]} 張）` : ''}${G.at === 2 ? '・第 3、4、7、8 張在庭院，下雨天不能坐' : ''}</div>
-                <div class="row" style="margin:0">${full ? '<button disabled>店裡放不下了</button>' : btn('table', cost(tablePrice()))}</div></div>`;
+              const room = G.tables < maxTables() && (!window.DECO || DECO.tableSpot());
+              h += `<div class="item"><div class="top"><span class="nm"><img class="thumb" src="assets/table.webp" alt="" onerror="this.remove()">原木矮桌＋坐墊</span><b>${yen(cost(tablePrice()))}</b></div><div class="sub">1F 多一個座位，客人比較不用等空桌・目前 ${G.tables} 張，放得下就能再買${G.at === 2 ? '・在庭院的桌子下雨天不能坐' : ''}</div>
+                <div class="row" style="margin:0">${!room ? `<button disabled>${G.tables >= maxTables() ? `已經 ${maxTables()} 張了` : '1F 放不下了，先用佈置挪一挪'}</button>` : btn('table', cost(tablePrice()))}</div></div>`;
             } else if (id.startsWith('d:')) {
               const d = id.slice(2), D = DECOR[d], n = (G.decos || {})[d] || 0, locked = D.lv > shopLv();
-              h += `<div class="item${locked ? ' locked' : ''}"><div class="top"><span class="nm"><img class="thumb" src="assets/fx_${d}.webp" alt="" onerror="this.remove()">${locked ? '🔒 ' : ''}${D.name}<span class="newtag">新</span></span><b>${yen(cost(D.price))}</b></div><div class="sub">${D.desc}・已經有 ${n}/${DECO_MAX} 件</div>
-                <div class="row" style="margin:0">${n >= DECO_MAX ? `<button disabled>已經買滿 ${DECO_MAX} 件了</button>` : locked ? `<button disabled>店鋪 Lv.${D.lv} 解鎖</button>` : btn(id, cost(D.price))}</div></div>`;
+              h += `<div class="item${locked ? ' locked' : ''}"><div class="top"><span class="nm"><img class="thumb" src="assets/fx_${d}.webp" alt="" onerror="this.remove()">${locked ? '🔒 ' : ''}${D.name}<span class="newtag">新</span></span><b>${yen(cost(D.price))}</b></div><div class="sub">${D.desc}・已經有 ${n}${decoMax(d) > DECO_MAX ? ' 件，放得下就能再買' : `/${DECO_MAX} 件`}</div>
+                <div class="row" style="margin:0">${n >= decoMax(d) ? `<button disabled>已經買滿 ${decoMax(d)} 件了</button>` : locked ? `<button disabled>店鋪 Lv.${D.lv} 解鎖</button>` : btn(id, cost(D.price))}</div></div>`;
             } else {
               const F = FURN[id], own = ownF(id), locked = F.lv > shopLv(), th = TH[id];
               h += `<div class="item${locked ? ' locked' : ''}"><div class="top"><span class="nm">${th ? `<img class="thumb" src="assets/${th}.webp" alt="" onerror="this.remove()">` : ''}${locked ? '🔒 ' : ''}${F.name}</span><b>${yen(cost(F.price))}</b></div><div class="sub">${F.desc}</div>
@@ -6272,8 +6278,11 @@ function buy(id, credit) {
   let name, price;
   if (id === 'table') {
     if (G.tables >= maxTables()) return;
+    const sp = window.DECO && DECO.tableSpot(); if (window.DECO && !sp) return toast('1F 放不下了，先用「佈置」把傢俱挪一挪');
     name = '原木矮桌'; price = tablePrice();
-    G.tables++; const p = TABLE_POS[G.tables - 1]; S.tables.push({ ...p, cust: null, dirty: false, busy: false, out: isOut(p) });
+    const i = G.tables, p = TABLE_POS[i];
+    if (sp && (sp.x !== p.x || sp.y !== p.y)) { G.place = G.place || {}; G.place['t' + i] = { ...(G.place['t' + i] || {}), dx: Math.round(sp.x - p.bx), dy: Math.round(sp.y - p.by) }; delete G.place['t' + i].hide; delete G.place['t' + i].f; applyPlace(); }
+    G.tables++; S.tables.push({ ...p, cust: null, dirty: false, busy: false, out: isOut(p) });
   } else if (FURN[id]) {
     if (ownF(id) || FURN[id].lv > shopLv()) return;
     name = FURN[id].name; price = FURN[id].price; G.furn.push(id);
@@ -6282,10 +6291,13 @@ function buy(id, credit) {
     S.tables.push(...furnSeats(id));
   } else if (id.startsWith('d:') && DECOR[id.slice(2)]) { // newer furniture: comes out wherever there's room (or waits, put away, for 佈置)
     const d = id.slice(2), D = DECOR[d], n = (G.decos = G.decos || {})[d] || 0;
-    if (n >= DECO_MAX || D.lv > shopLv()) return;
+    if (n >= decoMax(d) || D.lv > shopLv()) return;
+    const seat = D.cat === 'seat' && decoMax(d) > DECO_MAX;
+    if (seat && S.cushions.filter(c => !c.toy).length + (D.seats || []).length > LOFT_HARD) return toast(`座位已經很多了（最多 ${LOFT_HARD} 個）`);
     name = D.name; price = D.price; G.decos[d] = n + 1;
     tagPlaces(G.at); applyPlace();
     const spot = window.DECO && DECO.autoPlace('d_' + d + '_' + n);
+    if (seat && window.DECO && !spot) { G.decos[d] = n; delete G.place['d_' + d + '_' + n]; tagPlaces(G.at); applyPlace(); return toast(`店裡放不下「${D.name}」了，先用「佈置」把傢俱挪一挪`); }
     if (!spot) later(1.2, () => toast(`店裡找不到空位，「${D.name}」先收起來了，到「佈置」選地方擺`));
     else if (spot !== S.view) later(1.2, () => toast(`「${D.name}」擺在 ${fname(spot)}，可以在「佈置」換位置`));
     seatSync();
@@ -6371,7 +6383,7 @@ function decodeSave(code) {
       stock: Object.fromEntries(Object.keys(f.stock).map(k => [k, Math.max(0, Math.floor(num(s.stock?.[k], id === 1 && !s.stock ? 0 : f.stock[k])))])),
       prices: Object.fromEntries(Object.keys(f.prices).map(k => [k, clamp(num(s.prices?.[k], f.prices[k]), 5, baseOf(k, id) * 2)])),
       bowl: clamp(num(s.bowl, 0), 0, 6), litterDirt: Math.max(0, num(s.litterDirt, 0)),
-      tables: clamp(Math.floor(num(s.tables, 4)), 4, L.MAX_TABLES), expand: clamp(Math.floor(num(s.expand, 0)), 0, L.EXPANSIONS.length),
+      tables: clamp(Math.floor(num(s.tables, 4)), 4, TABLE_HARD), expand: clamp(Math.floor(num(s.expand, 0)), 0, L.EXPANSIONS.length),
       staff: Array.isArray(s.staff) ? [...new Set(s.staff.filter(validKey))] : [],
       hired: Object.fromEntries(Object.keys(s.hired || {}).filter(r => validKey(r) && IV_A[s.hired[r]?.tier]).map(r => [r, { name: cleanName(s.hired[r].name, ROLES[roleOf(r)].name, 6), tier: s.hired[r].tier }])),
       exp: xpUp(Math.max(0, Math.floor(num(s.exp, 0))), o.xs),
@@ -6384,7 +6396,7 @@ function decodeSave(code) {
       light: s.light && typeof s.light === 'object' && (/^[a-z]{2,8}$/.test(s.light.k) || [-1, 1].includes(s.light.b)) ? { k: /^[a-z]{2,8}$/.test(s.light.k) ? s.light.k : '', b: [-1, 1].includes(s.light.b) ? s.light.b : 0 } : null, // 佈置 → 💡 燈光 (deco.js)
       floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
-      decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(DECO_MAX, Math.floor(n))])),
+      decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(decoMax(k), Math.floor(n))])),
       garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
         return { s: st, g: st === 2 ? 1 : st ? clamp(num(g.g, 0), 0, 1) : 0, wet: 0 }; }) : [],
     };
