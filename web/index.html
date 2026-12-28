@@ -1437,13 +1437,13 @@ const staffDef = (role, at = G ? G.at : 1, decor = shopDecor(at)) => ONE(at) ? {
 const roleName = role => (G && G.hired && G.hired[role] ? G.hired[role].name : staffDef(role).name);
 // up to 3 people per job (Chuck, 2026-10-26: one each could not keep up). The first keeps the plain role id
 // ('cook') so older saves still work; the 2nd and 3rd are 'cook#2' and 'cook#3', each with their own hire info and shifts.
-const ROLE_MAX = 3;
+const ROLE_MAX = 6; // Chuck 2026-12-29: more seats need more hands; each hire costs a daily wage, so the player weighs it
 const roleOf = key => key.split('#')[0];
 const slotOf = key => +(key.split('#')[1] || 1);
 const slotKey = (role, n) => n > 1 ? role + '#' + n : role;
-const validKey = k => typeof k === 'string' && /^[a-z0-9]+(#[23])?$/.test(k) && !!ROLES[roleOf(k)];
+const validKey = k => typeof k === 'string' && /^[a-z0-9]+(#[2-6])?$/.test(k) && !!ROLES[roleOf(k)];
 const keysOf = role => G.staff.filter(k => roleOf(k) === role).sort((a, b) => slotOf(a) - slotOf(b));
-const freeSlot = role => [1, 2, 3].map(n => slotKey(role, n)).find(k => !G.staff.includes(k));
+const freeSlot = role => Array.from({ length: ROLE_MAX }, (_, i) => i + 1).map(n => slotKey(role, n)).find(k => !G.staff.includes(k));
 // every person in a job wears this shop's own uniform, so the whole crew of one shop looks consistent
 function slotSpr(role, n, own) { return own; }
 // ---- job interviews: the manager picks who to hire; a poor pick works slowly and fewer guests come in (fans never drop)
@@ -1457,7 +1457,7 @@ const IV_A = {
 };
 const IV_Q_LV = { good: 1, meh: .75, lazy: .5, kid: .5 };
 const IV_NOTE = { good: '做事很可靠', meh: '表現普通，有點慢', lazy: '常常偷懶，客人會變少', kid: '還是小學生，做得很慢，客人會變少' };
-const KID_NAMES = ['小宇', '豆豆', '小安', '妞妞', '小樂', '小可'], ADULT_NAMES = ['阿明', '小晴', '阿翔', '佳佳', '阿德', '小蓉', '志明', '春嬌'];
+const KID_NAMES = ['小宇', '豆豆', '小安', '妞妞', '小樂', '小可'], ADULT_NAMES = ['阿明', '小晴', '阿翔', '佳佳', '阿德', '小蓉', '志明', '春嬌', '阿凱', '小芸', '阿豪', '怡君', '阿傑', '小婷', '阿偉', '雅婷', '阿宏', '小萱', '俊宏', '欣怡', '阿誠', '小琪', '冠宇', '佩珊', '阿文', '小雯', '家豪', '詩涵', '阿彬', '小慧', '宗翰', '美玲', '阿峰', '小青', '柏宇', '筱涵', '阿龍', '小薇', '彥廷', '曉雯'];
 function applicants(role, n = slotOf(freeSlot(role) || role)) {
   let seed = (G.day * 7349 + role.length * 131 + role.charCodeAt(0) + (n - 1) * 977) % 2147483647; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pk = a => a[Math.floor(rnd() * a.length)];
   const fee = (a, b) => Math.round((a + rnd() * (b - a)) / 100) * 100;
@@ -2268,7 +2268,7 @@ function welcomeCat(id, hello) {
   sfx('adopt'); toast(`${hello || ''}${d.name}來到${G.shopName}了！`); saveProgress();
 }
 function makeStaff(key, atDoor) {
-  const role = roleOf(key), slot = slotOf(key), R = staffDef(role), h = { ...R.home, x: R.home.x + [0, -46, 46][slot - 1] };
+  const role = roleOf(key), slot = slotOf(key), R = staffDef(role), h = { ...R.home, x: R.home.x + (slot % 2 ? 1 : -1) * 46 * Math.floor(slot / 2) };
   const s = { role, key, slot, ...R, spr: slotSpr(role, slot, R.spr), home: h, floor: atDoor ? 1 : h.f, x: atDoor ? DOOR.x : h.x, y: atDoor ? DOOR.y : h.y, path: [], speed: 230, face: 1,
     stamina: 100, task: null, mode: 'idle', actT: 0, si: 0, carry: null, cool: 0, resting: false, hidden: false,
     ...schedOf(key), away: false, brkDone: false, coffeeCool: rand(20, 60) };
