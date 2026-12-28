@@ -1025,7 +1025,9 @@ const FLOOR_COLS = {
 };
 const FLOOR_PRICE = 300;
 const FLOOR_ART = {};
-function floorTint(im, worldH, col) {
+// mask (optional): a grey picture of which pixels are floor (<deep bg>m.webp, tools/art/floormask.py), so the whole floor up to
+// the wall changes colour and nothing else; without one the floor is guessed from its colour as before
+function floorTint(im, worldH, col, mask) {
   const C = FLOOR_COLS[col]; if (!C) return im;
   const c = document.createElement('canvas'), w = c.width = im.naturalWidth || im.width, h = c.height = im.naturalHeight || im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
@@ -1042,6 +1044,11 @@ function floorTint(im, worldH, col) {
     // the floor is whatever wood colour covers the most of it; rugs and stone in other colours are left alone
     let top = 0; for (let k = 0; k < 72; k++) { const v = hist[k] + .5 * (hist[(k + 71) % 72] + hist[(k + 1) % 72]); if (v > top) { top = v; var mode = k * 5 + 2.5; } }
     const mk = new Float32Array(n); let sum = 0, cnt = 0;
+    if (mask) { // the painted-over mask says where the floor is
+      const mc = document.createElement('canvas'); mc.width = w; mc.height = h; const mx2 = mc.getContext('2d'); mx2.drawImage(mask, 0, 0, w, h);
+      const md = mx2.getImageData(0, y0, w, h - y0).data;
+      for (let j = 0; j < n; j++) { const m = md[j * 4] / 255; mk[j] = m; if (m > .5) { sum += L[j]; cnt++; } }
+    } else
     for (let j = 0; j < n; j++) { if (HU[j] < 0) continue;
       let dh = Math.abs(HU[j] - mode); dh = Math.min(dh, 360 - dh);
       const m = clamp((SA[j] - .1) / .12, 0, 1) * clamp(1 - Math.max(0, dh - 10) / 10, 0, 1) * clamp(Math.floor(j / w) / 40, 0, 1);
@@ -1057,7 +1064,10 @@ function floorTint(im, worldH, col) {
 // the background for floor f with its chosen floor colour (made once, then kept)
 function floorImg(f, im, worldH) {
   const col = G && G.floors && G.floors[f]; if (!col || !FLOOR_COLS[col]) return im;
-  const k = (im.currentSrc || im.src) + ':' + col; return FLOOR_ART[k] || (FLOOR_ART[k] = floorTint(im, worldH, col));
+  const k = (im.currentSrc || im.src) + ':' + col; if (FLOOR_ART[k]) return FLOOR_ART[k];
+  let mask = null;
+  if (worldH === DEEP_H) { mask = art(deepBg(f) + 'm'); if (!mask) return im; } // a deep floor waits for its floor mask (small, comes quickly)
+  return FLOOR_ART[k] = floorTint(im, worldH, col, mask);
 }
 const REAL_IMG = {};
 function realImg(d, pose) {
@@ -2443,7 +2453,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\dd?|s3eu\dd?|bg\dd|toy_\w+|fx_\w+|helper_\d|dish_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\d(dm?)?|s3eu\d(dm?)?|bg\ddm?|toy_\w+|fx_\w+|helper_\d|dish_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -7022,11 +7032,11 @@ function updClosing(dt) {
 function drawNight(f) {
   const d = S.close.dim;
   g.save(); g.globalCompositeOperation = 'multiply';
-  g.fillStyle = `rgba(78,70,138,${d})`; g.fillRect(0, 0, W, H);
+  g.fillStyle = `rgba(78,70,138,${d})`; g.fillRect(0, 0, W, viewH()); // a deep floor is drawn down to DEEP_H
   g.globalCompositeOperation = 'screen'; // warm pools of light: the floor lamp on 1F, and one that follows the manager
   const glow = (x, y, r, a) => { const gr = g.createRadialGradient(x, y, 8, x, y, r); gr.addColorStop(0, `rgba(255,196,120,${a})`); gr.addColorStop(1, 'rgba(255,196,120,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
   if (f === 1) glow(688, 365, 130, d * .5);
-  const m = S.mgr; if (m.floor === f) glow(m.x, m.y - 70, 160, d * .4);
+  const m = S.mgr; if (m.floor === f) glow(m.x, zy(m.y) - 70 * zs(m.y), 160 * zs(m.y), d * .4);
   g.restore();
 }
 document.getElementById('endBtn').onclick = () => { if (S && S.phase === 'closing' && S.close.wind != null) closeDay(); };
