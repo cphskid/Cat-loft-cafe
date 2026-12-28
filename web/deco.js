@@ -73,6 +73,9 @@
   // 靠牆的傢俱 stand on the wall line; the ones that aren't seats or toys may also be pulled forward onto the floor
   const wallY = (it, f) => G.at === 3 && f >= 5 ? Math.max(494, it.deco ? 0 : it.by) : it.deco ? 480 : it.by;
   const forward = it => it.mode === 'wall' && !it.seat && !TOYS[it.key];
+  // a depth gap measured on screen, in floor units: a deep floor draws each floor unit K times taller, so the same gap
+  // is K times fewer floor units there (else pieces had to stand ~4× farther apart than they look, player report #181)
+  const zd = (f, px) => px / deepK(f);
 
   // the painted box of a piece (from its images), for tapping and outlines
   function box(it, dx = 0, dy = 0) {
@@ -90,16 +93,16 @@
   const snapOn = () => { try { return localStorage.getItem('catloft-snap') !== 'off'; } catch { return true; } };
   function snap(it, x, y, free) {
     const guides = [], os = here(it.f).filter(o => o !== it && !hid(o.refs[0]) && (o.mode === 'hang') === (it.mode === 'hang'));
-    let bx = null, dbx = 10, by = null, dby = 4;
+    let bx = null, dbx = 10, by = null, dby = zd(it.f, 4);
     for (const o of os) {
       const ax = Math.abs(o.ref.x - x); if (ax < dbx) { dbx = ax; bx = o.ref.x; }
       const ay = Math.abs(o.ref.y - y); if (free && ay < dby) { dby = ay; by = o.ref.y; }
     }
-    const rowY = by ?? y, row = os.filter(o => Math.abs(o.ref.y - rowY) < 3).map(o => o.ref.x).sort((a, b) => a - b);
+    const rowY = by ?? y, row = os.filter(o => Math.abs(o.ref.y - rowY) < zd(it.f, 3)).map(o => o.ref.x).sort((a, b) => a - b);
     for (let i = 0; i + 1 < row.length; i++) { const d = row[i + 1] - row[i]; if (d < 40) continue;
       for (const c of [row[i + 1] + d, row[i] - d]) if (Math.abs(c - x) < 14 && Math.abs(c - x) <= dbx) { dbx = Math.abs(c - x); bx = c; guides.push({ even: [row[i], row[i + 1], c], y: rowY }); } }
     if (bx != null) { x = bx; guides.push({ x }); } else x = Math.round(x / 10) * 10;
-    if (free) { if (by != null) { y = by; guides.push({ y }); } else y = FLOOR_Y[0] + Math.round((y - FLOOR_Y[0]) / 6) * 6; }
+    if (free) { if (by != null) { y = by; guides.push({ y }); } else { const st = zd(it.f, 6); y = Math.round(FLOOR_Y[0] + Math.round((y - FLOOR_Y[0]) / st) * st); } }
     return { x, y, guides };
   }
 
@@ -151,17 +154,17 @@
     const dx = x - it.ref.x, dy = y - it.ref.y, b = box(it, dx, dy);
     if (b.x0 < 4 || b.x1 > fw(f) - 4) return '超出店外了';
     if (onStairs(it, b, f)) return '這裡是樓梯，不能擋住';
-    const away = it.mode === 'wall' && y > wallY(it, f) + 40; // pulled out onto the floor, clear of the wall
+    const away = it.mode === 'wall' && y > wallY(it, f) + zd(f, 40); // pulled out onto the floor, clear of the wall
     if ((it.deco || (carry(it) && f !== home(it))) && !away && onPaint(it, b, f)) return it.mode === 'hang' ? '這面牆已經有東西了' : '會擋到牆上的門窗或櫃子';
     if (it.mode !== 'hang') {
-      for (const p of blockers(f)) { if (it.ref === p.src || it.ref.staff === p.src) continue; const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < (it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
-      if (f === 1 && y < COUNTER.front + 30 && b.x1 > COUNTER.x - 10 && b.x0 < COUNTER.x + COUNTER.w + 10) return '這裡是櫃台，不能擋住';
+      for (const p of blockers(f)) { if (it.ref === p.src || it.ref.staff === p.src) continue; const ex = Math.max(0, b.x0 - p.x, p.x - b.x1); if (ex < p.r * .6 && Math.abs(p.y - y) < zd(f, it.mode === 'wall' ? 60 : 44)) return '這裡是' + p.why + '，不能擋住'; }
+      if (f === 1 && y < COUNTER.front + zd(f, 30) && b.x1 > COUNTER.x - 10 && b.x0 < COUNTER.x + COUNTER.w + 10) return '這裡是櫃台，不能擋住';
     }
     for (const o of here(f)) {
       if (o === it || hid(o.refs[0]) || (o.mode === 'hang') !== (it.mode === 'hang')) continue;
       const ob = box(o), w = Math.min(b.x1 - b.x0, ob.x1 - ob.x0), over = Math.min(b.x1, ob.x1) - Math.max(b.x0, ob.x0);
       // pieces may stand one in front of the other (the front one is drawn over), just not at the same depth; seats keep more room for the guests
-      const near = it.mode === 'hang' ? Math.min(b.y1, ob.y1) - Math.max(b.y0, ob.y0) > 10 : Math.abs(o.ref.y - y) < (it.seat || o.seat ? 26 : 10);
+      const near = it.mode === 'hang' ? Math.min(b.y1, ob.y1) - Math.max(b.y0, ob.y0) > 10 : Math.abs(o.ref.y - y) < zd(f, it.seat || o.seat ? 26 : 10);
       if (near && over > w * .3) return '會疊到「' + o.name + '」';
     }
     return '';
@@ -183,7 +186,7 @@
   function roomy(it, x, y, f) {
     const b = box(it, x - it.ref.x, y - it.ref.y);
     return !here(f).some(o => o !== it && !hid(o.refs[0]) && (o.mode === 'hang') === (it.mode === 'hang') && (() => { const ob = box(o);
-      return b.x0 < ob.x1 + 8 && b.x1 > ob.x0 - 8 && (it.mode === 'hang' ? b.y0 < ob.y1 + 8 && b.y1 > ob.y0 - 8 : Math.abs(o.ref.y - y) < 40); })());
+      return b.x0 < ob.x1 + 8 && b.x1 > ob.x0 - 8 && (it.mode === 'hang' ? b.y0 < ob.y1 + 8 && b.y1 > ob.y0 - 8 : Math.abs(o.ref.y - y) < zd(f, 40)); })());
   }
   // a free spot for a newer piece on floor f (scans along the wall / floor), or null
   function spotOn(it, f) {
@@ -273,7 +276,7 @@
     D.ev = { clientX: e.clientX, clientY: e.clientY };
     const p = toCanvas(e), it = D.it; zSet(S.view);
     let x = Math.round(p.x - D.ox), y = Math.round(zInv(p.y - D.oy)), free = true;
-    if (it.mode === 'wall') { const wy = wallY(it, it.f); free = forward(it) && y >= wy + 14; y = forward(it) ? (y < wy + 14 ? wy : Math.min(FLOOR_Y[1], y)) : it.ref.y; }
+    if (it.mode === 'wall') { const wy = wallY(it, it.f); const fw14 = wy + zd(it.f, 14); free = forward(it) && y >= fw14; y = forward(it) ? (y < fw14 ? wy : Math.min(FLOOR_Y[1], y)) : it.ref.y; }
     else if (it.mode === 'floor') y = Math.max(FLOOR_Y[0], Math.min(FLOOR_Y[1], y));
     else y = Math.max(HANG_Y[0], Math.min(HANG_Y[1], y));
     D.guides = [];
