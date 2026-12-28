@@ -61,8 +61,8 @@ button.primary:hover{background:var(--wood-d)}
 details.howto{font-size:14px;line-height:1.7}
 details.howto summary{cursor:pointer;font-family:var(--display);color:var(--wood-d)}
 details.howto ul{margin:6px 0;padding-left:20px}
-.overlay{position:fixed;inset:0;background:rgba(74,52,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-.card{background:var(--paper);border-radius:16px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.overlay{position:fixed;inset:0;background:rgba(74,52,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;z-index:10}
+.card{background:var(--paper);border-radius:16px;max-width:460px;width:100%;box-sizing:border-box;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .card h2{font-family:var(--display);font-size:24px;margin:0 0 6px;color:var(--wood-d)}
 .card p{line-height:1.7;margin:6px 0}
 .card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -73,7 +73,7 @@ details.howto ul{margin:6px 0;padding-left:20px}
 .title-card .row{justify-content:center}
 textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink);resize:vertical;min-height:60px}
 .phone{max-width:380px;width:100%;background:linear-gradient(160deg,#B08A63,#7A5A40 60%,#6A4C36);border:2px solid #5D4037;border-radius:36px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,220,.4)}
-.screen{background:linear-gradient(rgba(253,251,247,.93),rgba(253,251,247,.93)),url(assets/wall.webp) center/cover,var(--paper);border-radius:24px;min-height:520px;max-height:80vh;overflow:auto;display:flex;flex-direction:column}
+.screen{background:linear-gradient(rgba(253,251,247,.93),rgba(253,251,247,.93)),url(assets/wall.webp) center/cover,var(--paper);border-radius:24px;min-height:520px;max-height:80vh;max-height:80dvh;overflow:auto;display:flex;flex-direction:column}
 .sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px;font-size:12px;color:var(--muted)}
 .ahead{display:flex;align-items:center;gap:8px;padding:6px 14px 10px;border-bottom:1px solid var(--line)}
 .ahead h3{margin:0;font-family:var(--display);font-size:19px;color:var(--wood-d);flex:1}
@@ -162,7 +162,7 @@ textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospa
 .tpin.sel b{background:#2F7A52;color:#fff;border-color:#2F7A52;transform:scale(1.12)}
 .tcard{padding-top:0;overflow:hidden}.tphoto{display:block;width:calc(100% + 24px);margin:0 -12px 8px;aspect-ratio:16/9;object-fit:cover}
 .ttag{display:inline-block;background:#F3E7D3;border-radius:7px;padding:0 6px;margin:2px 3px 0 0;font-size:12px}
-#chooseCard{max-height:88vh;overflow:auto}
+#chooseCard{max-height:88vh;max-height:88dvh;overflow:auto}
 .sexPick{display:flex;gap:10px;margin-bottom:10px}.sexPick button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-width:2px}.sexPick button.on{border-color:#D9773E;background:#FFF1E4}.sexPick img{height:110px}
 .kh{margin:10px 0 2px;font-size:14px;color:var(--wood-d);text-align:left;font-weight:700}
 .signg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
@@ -4095,10 +4095,10 @@ function takeOrder(quiet, w) {
   const o = c.order;
   if (o.takeout) { S.queue.shift(); c.slot = null; ALLEY.pickup(c); }
   else if (o.dish) {
-    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain)) || upSeat();
+    const t = S.tables.find(t => !t.cust && !t.dirty && !t.resv && !(t.out && S.rain)) || (S.display[o.dish] > 0 ? upSeat() : null);
     if (!t) { if (!quiet) toast(S.rain && S.tables.some(t => t.out) ? `屋裡沒有乾淨的空桌（${SEA === 'win' ? '下雪' : '下雨'}天庭院的座位不能坐），先收拾桌子` : '沒有乾淨的空桌，先收拾桌子（或用手機買新桌子）'); return false; }
     S.queue.shift(); c.slot = null;
-    t.cust = c; c.table = t; if (t.up) { t.up.cust = c; c.cushion = t.up; } c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
+    t.cust = c; c.table = t; if (t.up) { t.up.cust = c; c.cushion = t.up; S.display[o.dish]--; } c.state = 'toTable'; routeTo(c, t.f || 1, t.x - 44, t.y + 2);
   } else if (o.loft) { S.queue.shift(); c.slot = null; goLoft(c); }
   else if (!o.beans) { S.queue.shift(); c.slot = null; sayFor(c, o.say || '下次再來'); leave(c); return true; }
   else { S.queue.shift(); c.slot = null; leave(c); }
@@ -4119,6 +4119,8 @@ function takeOrder(quiet, w) {
 function sayFor(c, t) { c.say = { text: t, t: 2.2 }; }
 // 貓咪室內樂園: 3F and 4F are guest floors too (player report #178), so when every 1F table is taken a guest carries
 // the order up to a free cushion there and eats on it. The seat works like a table (t.up = the cushion) but needs no clearing.
+// They take the dish from the showcase themselves (only when it's there) and don't reorder, so the servers never climb for them
+// (report #183/#184: servers were spending the whole day in the elevator).
 function upSeat() {
   if (G.at !== 3) return null;
   const free = S.cushions.filter(k => !k.cust && (k.f === 5 || k.f === 6)), cu = free[Math.floor(Math.random() * free.length)];
@@ -4142,7 +4144,7 @@ function afterEat(c) {
   } else if (c.starPick && c.order?.dish === c.starPick && !c.say && Math.random() < .6) { const st = starsOn(c.starPick); if (st.length) sayFor(c, `原來這就是${starShort(pick(st)[0])}吃過的${MENU[c.starPick].short}！`); }
   // customers linger: some order a second dessert at the same table
   const hadMeal = MENU[c.order.dish].meal; // after a meal, half of them want dessert
-  if (!c.reordered && S.phase === 'open' && Math.random() < (hadMeal ? .5 : .35) + (hasF('showcase') ? .15 : 0) + .05 * decoN('reorder')) {
+  if (!c.reordered && !c.table?.up && S.phase === 'open' && Math.random() < (hadMeal ? .5 : .35) + (hasF('showcase') ? .15 : 0) + .05 * decoN('reorder')) {
     const p = pickDish(c, hadMeal);
     if (p.dish) {
       c.reordered = true; c.order.dish = p.dish; c.state = 'waitFood'; c.pat = c.maxPat = 55 * patMul(); c.wait = 0;
@@ -4201,7 +4203,7 @@ function updCust(c, dt) {
   switch (c.state) {
     case 'queue': c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '等太久了'); break;
     case 'toPick': if (arrived) ALLEY.arrived(c); break;
-    case 'toTable': if (arrived) { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul() * (c.table?.up ? 2 : 1); c.wait = 0; c.face = 1; } break;
+    case 'toTable': if (arrived) { c.face = 1; if (c.table?.up && c.order.dish) { c.state = 'eating'; c.t = S.phase === 'closing' ? rand(5, 8) : MENU[c.order.dish].meal ? rand(16, 22) : rand(10, 14); } else { c.state = 'waitFood'; c.pat = c.maxPat = (c.special ? 70 : 55) * patMul(); c.wait = 0; } } break;
     case 'waitFood': if (S.phase === 'open') c.pat -= dt; c.wait += dt; if (c.pat <= 0) angryLeave(c, '餐點一直沒來'); break;
     case 'eating': c.t -= dt; if (c.t <= 0) afterEat(c); break;
     case 'toLoft': if (arrived) { c.state = 'petting'; c.t = S.phase === 'closing' ? rand(6, 9) : rand(18, 28); c.face = c.x > fw(c.floor) * .8 ? -1 : 1; if (c.cushion?.toy) { c.sawCat = true; sayFor(c, `${TOYS[c.cushion.toy].name}好好玩！`); } else if (window.PHOTO) PHOTO.praise(c); } break;
