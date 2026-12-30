@@ -346,6 +346,14 @@
       moved(ITEMS.find(o => o.key === key) || di); S.edit.sel = key; sfx('build'); render(); return;
     }
     const r = G.place[key]; if (!r) return;
+    // an older piece also comes out on the floor you're looking at, when it may go there (player report #186: it came back
+    // on its old floor, out of sight, so it looked like it could only be on 2F)
+    const old = ITEMS.find(o => o.key === key);
+    if (old && carry(old) && old.f !== S.view && decoFloors(old).includes(S.view)) {
+      if (!spotOn(old, S.view)) return toast(`${fname(S.view)} 沒有空位了，先挪開一點再拿出來`);
+      delete r.hide; clean(key); applyPlace(); ITEMS = items();
+      return carryTo(ITEMS.find(o => o.key === key), S.view);
+    }
     delete r.hide; clean(key); applyPlace();
     const it = ITEMS.find(o => o.key === key);
     if (it && why(it, it.ref.x, it.ref.y)) { // its last spot is taken now: try where it started
