@@ -27,7 +27,7 @@ CUT = {
   's3bg3d': [[(0, 470), (200, 470), (0, 560)], [(700, 450), (960, 450), (960, 590)]], # the staff room's side walls
   's3eu3d': [[(0, 470), (195, 470), (0, 535)], [(700, 450), (960, 450), (960, 580)]],
 }
-NONE = {'s2bg4d'}
+NONE = {'s2bg4d', 's1bg4d', 's3bg4d', 's4bg4d', 's5bg4d', 's6bg4d'}
 ALL = {'s5bg1d'} # the beach house's sun-bleached grey planks have almost no colour: the whole floor below the wall line # the rooftop garden: terrace tiles, not a wooden floor
 def hsv(im):
   r, g, b = im[..., 0], im[..., 1], im[..., 2]; mx = im.max(2); mn = im.min(2); d = mx - mn

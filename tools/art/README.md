@@ -89,3 +89,6 @@ The free days 1-3 trainee (`web/starter.js`) was painted with gen2.py from `serv
 
 ## 出去玩、貓咪卡冊、設定 圖示
 `ic_outing` / `ic_cards` / `ic_settings` (phone icons; until 2026-12-26 these three showed a plain letter) were painted together in one gen2.py 16:9 sheet using `ic_daily` / `ic_sign` / `ic_wallet` / `ic_game` on white as the style reference, cropped by their tiles (white corners flood-filled to transparent) and scaled to 144 px.
+
+## 每家店的菜園（s1bg4 / s3bg4 / s4bg4 / s5bg4 / s6bg4，2027-01-01）
+Every shop has a garden on floor 4 (index.html `GARDENS`), same layout as 貓咪庭院's roof, so each painting is `s2bg4` repainted with gen2.py (plus the style reference) keeping the tap and watering can on the left, the pergola and the small door on the right and an empty floor: 暖陽貓閣 wooden rooftop deck, 室內樂園 palace roof terrace, 秘密基地 back-alley yard, 海邊小屋 seaside boardwalk, 山上茶屋 tea-terrace earth yard. Resized to 2880x1200; `<name>d.webp` from `deepfloor.py` (CFG entries added, s6bg4d was run twice because the first try painted the fence twice). The floor masks `<name>dm.webp` are all black like `s2bg4dm` (gardens are not recoloured).

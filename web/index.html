@@ -859,7 +859,9 @@ let ROOM = ROOM1, SOFA_SEATS = ROOM1.sofa, COFFEE = ROOM1.coffee;
 const nextFloor = () => { const fl = floorsHere(), i = fl.indexOf(S.view); return i < 0 ? 2 : fl[(i + 1) % fl.length]; };
 // 貓咪室內樂園 has five floors: the two buttons go one floor down and one floor up
 const floorChoices = () => {
-  if (LAYOUT.STACK) { const st = LAYOUT.STACK, i = st.indexOf(S.view); return [st[i - 1], st[i + 1]].filter(f => f != null); }
+  if (LAYOUT.STACK) { // the garden hangs off its door's floor, outside the stack
+    const gf = GARD().from; if (S.view === 4) return [gf];
+    const st = LAYOUT.STACK, i = st.indexOf(S.view); return [st[i - 1], st[i + 1], S.view === gf ? 4 : null].filter(f => f != null).slice(0, 2); }
   const fl = floorsHere(); return fl.includes(S.view) ? fl.filter(f => f !== S.view) : [nextFloor()];
 };
 const otherFloor = () => floorsHere().filter(f => f !== S.view).find(f => floorAlerts(f).length) || nextFloor();
@@ -1134,7 +1136,7 @@ const cost = n => Math.round(n * costMul());
 // staff-room door) so the same walking routes work, and adds room on the right: every table sits right of the counter,
 // the back of 1F opens onto the courtyard (x > OUT_X), and stairs at the right end of 2F lead up to the rooftop garden (floor 4).
 const LAYOUTS = {
-  1: { FW: { 1: 960, 2: 960, 3: 960 }, DEEP: { 1: {}, 2: {}, 3: { B: 530 } }, PROP, SHOWCASE, WARMER, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, MAX_TABLES, EXPANSIONS, TABLE_CAPS, CUSHION_POS, BEDS, EXTRA_BEDS,
+  1: { FW: { 1: 960, 2: 960, 3: 960, 4: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 530 }, 4: {} }, PROP, SHOWCASE, WARMER, CUSHION_EXTRA, BAR_SEATS, BEANBAG_SEATS, HAMMOCK_SEATS, MURAL, TABLE_POS, MAX_TABLES, EXPANSIONS, TABLE_CAPS, CUSHION_POS, BEDS, EXTRA_BEDS,
        OUT_X: 99999, catCap: (lv, ex) => 3 + lv + ex, WINDOWS: { 1: [[904, 40, 56, 430]], 2: [[660, 80, 210, 330]] }, RUG: { x: 770, rx: 200 } },
   2: { FW: { 1: 1440, 2: 1440, 3: 960, 4: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 530 }, 4: {} },
        PROP: { plant: { x: 1062, y: 480 }, lamp: { x: 660, y: 480 }, chalk: { x: 290, y: 488 }, cattree: { x: 410, y: 480 }, books: { x: 1210, y: 480 }, plantAlt: { x: 1062, y: 480 } },
@@ -1170,13 +1172,14 @@ const LAYOUTS = {
   // same walking routes work; the staff elevator stands where 2F's staff-room door was (and behind the 1F counter).
   // Floor ids: 1 = 1F, 2 = 2F toy hall, 5 = 3F, 6 = 4F, 3 = 5F staff rest area (the staff room keeps id 3 everywhere).
   // A switchback stair: 2F up at the right end -> 3F, 3F up at the left end -> 4F, 4F up at the right end -> 5F's door.
-  3: { FW: { 1: 1440, 2: 1440, 3: 960, 5: 1440, 6: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 510 }, 5: {}, 6: {} },
+  3: { FW: { 1: 1440, 2: 1440, 3: 960, 5: 1440, 6: 1440, 4: 1440 }, DEEP: { 1: {}, 2: {}, 3: { B: 510 }, 5: {}, 6: {}, 4: {} },
        STACK: [1, 2, 5, 6, 3],
        LINKS: [
          { a: 1, b: 2, pts: [{ f: 1, ...STAIRS[1] }, { f: 1, ...STAIR_BOTTOM }, { f: 1, ...STAIR_TOP }, { f: 2, ...WELL_2F }, { f: 2, ...STAIRS[2] }] },
          { a: 2, b: 5, pts: [{ f: 2, x: 1384, y: 500 }, { f: 5, x: 1240, y: 540 }] },
          { a: 5, b: 6, pts: [{ f: 5, x: 90, y: 506 }, { f: 6, x: 200, y: 540 }] },
          { a: 6, b: 3, pts: [{ f: 6, x: 1384, y: 500 }, { f: 3, ...ROOM_IN }] },
+         { a: 3, b: 4, pts: [{ f: 3, x: 900, y: 506 }, { f: 4, x: 1360, y: 540 }] }, // up from 5F to the 屋頂菜園
        ],
        ELEV: { 1: { x: 565, y: 482 }, 2: { x: 563, y: 494 }, 5: { x: 868, y: 494 }, 6: { x: 563, y: 494 }, 3: { x: 262, y: 506 } },
        PROP: { plant: { x: 1062, y: 480 }, lamp: { x: 660, y: 480 }, chalk: { x: 290, y: 488 }, cattree: { x: 410, y: 480 }, books: { x: 1210, y: 480 }, plantAlt: { x: 1062, y: 480 } },
@@ -1222,6 +1225,18 @@ const LAYOUTS = {
 const ROOF_DOOR2 = { x: 1384, y: 500 }, ROOF_IN = { x: 1360, y: 540 };
 const PLOTS = [250, 380, 510, 640, 770, 900].map(x => ({ x, y: 500 }));
 const VEG_STALL = { x: 1080, y: 520 }; // the produce crate where surplus 庭院蔬果 waits to go to market
+// 每家店都有菜園 (Chuck 2027-01-01 「每家店都要有」): every shop has a garden, always floor 4 (1440 wide, same six planters, crate
+// and the door at the right end as 貓咪庭院's roof, each with its own painting s<id>bg4 / bg4). `from` is the floor its door is on,
+// `door` where that door is on that floor; `short` is the floor button's name.
+const GARDENS = {
+  1: { from: 2, door: { x: 905, y: 500 }, name: '頂樓小菜園', short: '頂樓' },
+  2: { from: 2, door: ROOF_DOOR2, name: '頂樓菜園', short: '3F' },
+  3: { from: 3, door: { x: 900, y: 506 }, name: '屋頂菜園', short: '屋頂' },
+  4: { from: 1, door: { x: 170, y: 500 }, name: '後巷小菜園', short: '菜園' },
+  5: { from: 1, door: { x: 170, y: 500 }, name: '海邊菜園', short: '菜園' },
+  6: { from: 1, door: { x: 170, y: 500 }, name: '茶園菜圃', short: '菜園' },
+};
+const GARD = (id = G ? G.at : 1) => GARDENS[id] || GARDENS[1];
 // GROW: seconds of watered time a crop needs to ripen. One watering lasts the rest of the day (rain waters too); a dry crop
 // still grows, just at DRY speed, and every crop keeps growing overnight (gardenNight), so a planted box never looks stuck.
 // (2026-11-15: players said crops "reset every day": a watering only lasted 45 s, dry crops never grew at all, and the
@@ -1233,9 +1248,9 @@ const STRAY_SPOT = { sun: { x: 1336, y: 500 }, rain: { x: 1132, y: 494 } };
 // Stage 2「街坊秘密基地」: ONE floor. The left half keeps the first shop's 1F (oven, counter, menu board, restroom) so the same
 // walking routes work; the stairs became the alley doorway and the staff-room back door, and the right end is the cat corner
 // (loft guests, the bowl, the litter box and the cats all stay on 1F). The staff room is "floor 3", through the back door.
-LAYOUTS[4] = { FW: { 1: 1440, 3: 960 }, DEEP: { 1: {}, 3: { B: 530 } }, LOFT_F: 1,
+LAYOUTS[4] = { FW: { 1: 1440, 3: 960, 4: 1440 }, DEEP: { 1: {}, 3: { B: 530 }, 4: {} }, LOFT_F: 1,
   STACK: [1, 3],
-  LINKS: [{ a: 1, b: 3, pts: [{ f: 1, x: 262, y: 506 }, { f: 3, ...ROOM_IN }] }],
+  LINKS: [{ a: 1, b: 3, pts: [{ f: 1, x: 262, y: 506 }, { f: 3, ...ROOM_IN }] }, { a: 1, b: 4, pts: [{ f: 1, x: 170, y: 500 }, { f: 4, ...ROOF_IN }] }], // out the front to the garden
   ELEV: {},
   PROP: { plant: { x: 1092, y: 480 }, lamp: { x: 662, y: 480 }, chalk: { x: 186, y: 492 }, cattree: { x: 1408, y: 482 }, books: { x: 1004, y: 480 }, plantAlt: { x: 1092, y: 480 }, record: { x: 721, y: 480 }, bed: { x: 1136, y: 500 } },
   WALLWALK: { x: 1330, y: 300 },
@@ -1282,9 +1297,11 @@ function applyLayout(id) {
   while (TABLE_POS.length < TABLE_HARD) TABLE_POS.push({ x: 0, y: 0 });
   ROOM = L.ROOM || ROOM1; SOFA_SEATS = ROOM.sofa; COFFEE = ROOM.coffee;
   BOWL = L.BOWL || BOWL1; LITTER = L.LITTER || LITTER1;
+  SIDE[4] = { door: GARD(id).door, inn: ROOF_IN }; // where this shop's garden door is (shop 1: the right end of 2F)
   WALLWALK = L.WALLWALK ? { ...L.WALLWALK } : { x: 82, y: 304 }; PROP.record = PROP.record || { x: 721, y: 480 }; PROP.bed = PROP.bed || { x: 206, y: 466 };
   for (const t of TOY_IDS) { TOYS[t].x = TOY_BASE[t].x; TOYS[t].y = TOY_BASE[t].y; TOYS[t].seat = { ...TOY_BASE[t].seat }; }
   tagPlaces(id); applyPlace();
+  art('s' + id + 'bg4'); // the garden's painting, so it is there when the manager walks out
   if (id === 2) for (const n of ['s2bg1', 's2bg2', 's2bg4', ...LOCALS(2).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => 's2' + r + '_0')]) art(n);
   if (id === 3) for (const n of [...shopArt(3), ...TOY_IDS.map(t => TOYS[t].img)]) art(n);
   if (ONE(id)) for (const n of shopArt(id)) art(n);
@@ -1361,7 +1378,7 @@ function seatSync() {
 const S3BG = (d = G && G.at === 3 ? G.decor : '') => [1, 2, 3, 5, 6].map(f => (d === 'eu' ? 's3eu' : 's3bg') + f); // 貓咪室內樂園 背景（歐洲風 = s3eu*）
 const shopArt = id => id === 2 ? ['s2bg1', 's2bg2', 's2bg4'] : ONE(id) ? ['s' + id + 'bg1', ...LOCALS(id).map(c => c + '_0'), ...Object.keys(ROLES).filter(r => !ROLES[r].only || ROLES[r].only.includes(id)).map(r => 's' + id + r + '_0')] : id === 3 ? [...S3BG((shopRec(id) || {}).decor), ...Object.keys(ROLES).filter(r => !ROLES[r].only).map(r => ((shopRec(id) || {}).decor === 'eu' ? 's3e' : 's3') + r + '_0')] : [];
 const fw = f => LAYOUT.FW[f] || 960; // width of floor f in the current shop
-const bgName = f => (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && ONE() && f !== 3 ? 's' + G.at + 'bg' : 'bg') + f; // painted background of floor f
+const bgName = f => f === 4 && G ? 's' + G.at + 'bg4' : (G && G.at === 3 ? (G.decor === 'eu' ? 's3eu' : 's3bg') : G && G.at === 2 && f !== 3 ? 's2bg' : G && ONE() && f !== 3 ? 's' + G.at + 'bg' : 'bg') + f; // painted background of floor f
 // the highest level among your shops: the adoption centre and the wardrobe go by it
 const topLv = () => Math.max(...G.owned.map(id => shopLv(shopRec(id).exp)));
 // ---- weather: one per day per shop (each shop sits in its own neighbourhood, so the sky can differ); rain closes the
@@ -1374,25 +1391,26 @@ const wxName = wx => wx === 'rain' && SEA === 'win' ? '下雪' : WX[wx].name;
 // what tomorrow's weather means for this shop, one short line
 function wxTip(id, wx) {
   const w = SEA === 'win' ? '雪' : '雨';
+  const crops = (shopRec(id).garden || []).some(p => p.s === 1), gn = GARDENS[id].name;
   if (id === 2) {
-    const crops = shopRec(2).garden.some(p => p.s === 1);
-    if (wx === 'rain') return `庭院座位會關，客人少一點${crops ? `；今晚就會下${w}，頂樓菜園不用澆水也長得好` : ''}`;
-    if (wx === 'sun') return `庭院客人會比較多${crops ? '；頂樓菜園要記得澆水' : ''}`;
-    return crops ? '頂樓菜園要記得澆水' : '';
+    if (wx === 'rain') return `庭院座位會關，客人少一點${crops ? `；今晚就會下${w}，${gn}不用澆水也長得好` : ''}`;
+    if (wx === 'sun') return `庭院客人會比較多${crops ? `；${gn}要記得澆水` : ''}`;
+    return crops ? `${gn}要記得澆水` : '';
   }
-  if (id === 3) return wx === 'rain' ? `下${w}天大家會進來躲${w}，客人多一點` : '';
-  return wx === 'rain' ? `下${w}天客人少一點` : '';
+  const veg = crops ? (wx === 'rain' ? `；今晚就會下${w}，${gn}不用澆水也長得好` : `；${gn}要記得澆水`) : '';
+  const tip = (id === 3 ? (wx === 'rain' ? `下${w}天大家會進來躲${w}，客人多一點` : '') : wx === 'rain' ? `下${w}天客人少一點` : '') + veg;
+  return tip.replace(/^；/, '');
 }
 const forecast = (day = G.day) => G.owned.map(id => ({ id, name: shopRec(id).shopName, wx: wxOf(day, id) }));
 // 貓咪室內樂園 is all indoors: on a rainy day people come in out of the rain
 const wxFlow = (at = G.at, wx = S.wx) => wx === 'rain' ? (at === 2 ? .85 : at === 3 ? 1.1 : at === 5 ? .6 : at === 6 ? .8 : .9) : wx === 'sun' && at === 2 ? 1.1 : wx === 'sun' && at === 5 ? 1.3 : 1; // the beach is busy on sunny days and quiet in the rain
 // side rooms off 2F: the staff room (3) behind the curtain, and in the second shop the rooftop garden (4) up the stairs on the right
-const SIDE = { 3: { door: ROOM_DOOR2, inn: ROOM_IN }, 4: { door: ROOF_DOOR2, inn: ROOF_IN } };
+const SIDE = { 3: { door: ROOM_DOOR2, inn: ROOM_IN }, 4: { door: ROOF_DOOR2, inn: ROOF_IN } }; // SIDE[4].door follows the shop (applyLayout)
 const isOut = t => (t.f || 1) === 1 && t.x > OUT_X; // a courtyard seat
 // the floors guests and cats use (the staff room is not one of them; in 貓咪室內樂園 it is 5F, the top of the stack)
-const floorsHere = () => G && G.at === 3 ? [1, 2, 5, 6] : G && G.at === 2 ? [1, 2, 4] : G && ONE() ? [1] : [1, 2];
-const FNAME3 = { 1: '1F', 2: '2F', 5: '3F', 6: '4F', 3: '5F' };
-const fname = f => G && G.at === 3 ? FNAME3[f] : f === 4 ? '3F' : f === 3 ? '休息室' : f + 'F'; // the rooftop is "3F" to players; the staff room keeps id 3
+const floorsHere = () => G && G.at === 3 ? [1, 2, 5, 6, 4] : G && ONE() ? [1, 4] : [1, 2, 4];
+const FNAME3 = { 1: '1F', 2: '2F', 5: '3F', 6: '4F', 3: '5F', 4: '屋頂' };
+const fname = f => G && G.at === 3 ? FNAME3[f] : f === 4 ? GARD().short : f === 3 ? '休息室' : f + 'F'; // the rooftop is "3F" to players; the staff room keeps id 3
 const dutyCap = () => Math.min(Object.keys(BEDS).length + EXTRA_BEDS.length, shopDef().cats, LAYOUT.catCap(shopLv(), G.expand));
 const onDuty = () => G.duty.filter(id => G.cats.some(c => c.id === id));
 function assignBeds(ids) {
@@ -1629,7 +1647,7 @@ function freshG() {
   return { day: 1, cash: 500, debt: 0, fans: 0, stock: { flour: 0, food: 0, ice: 0, catfood: 0, litter: 1, beans: 0, treat: 0, garden: 0 },
            prices, bowl: 0, litterDirt: 0, tables: 4, expand: 0, staff: [], hired: {},
            exp: 0, earned: 0, furn: [], place: {}, floors: {}, decos: {}, keep: {}, reviews: [], revTotal: 0, bond: {}, cats: START_CATS.map(id => ({ id, since: 1, pets: 0 })), duty: START_CATS.slice(), seen: START_CATS.slice(), outfit: 'basic', wardrobe: ['basic'], guests: {}, starSig: {}, badges: [], stats: { change: 0, perfect: 0, promo: 0, best: 0, bestLatte: 0, bestMemo: 0, bestPeek: 0, bestPuzzle: 0, bestRun: 0, bestFish: 0, bestHong: 0, guests: 0, fed: 0, tips: 0, rename: 0, adopt: 0, stray: 0, harvest: 0, rehome: 0 }, landReady: false, shopName: '暖陽貓閣', mgrName: '小暖', mgrSex: 'f', music: 'piano', sfx: true, sched: {}, ev: {}, acc: { own: [], mgr: {}, cats: {}, head: {} }, album: { m: {}, p: [], got: [], pd: [0, 0] }, collab: null, ig: [], letters: [], mtype: '', hm: '', real: {}, ref: null, inv: 0, sign: { n: 0, last: '' }, play: 0, streak: { n: 0, best: 0, last: '', days: 0, guard: 1 }, bank: { n: 0, last: '', sum: 0, won: 0 }, bpaid: [], diary: { r: {}, l: {} }, mg: { tut: [], pz: 0, pzd: 0, fish: {} }, rd: {}, rt: 0, sq: {}, sea: { w: '' }, pxp: 0, frames: [], frame: '',
-           at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: [], toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
+           at: 1, owned: [1], shops: {}, nextShop: 0, stray: null, garden: PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })), toys: [], elev: false, made: {}, xs: XP_SCALE, qy: null };
 }
 // Each shop keeps its own level, furniture, tables, staff, cats on duty, prices, stock and so on (PER_SHOP).
 // The shop you are working in today has those fields right on G, so the rest of the game never needs to know
@@ -1638,7 +1656,7 @@ const PER_SHOP = ['exp', 'furn', 'tables', 'expand', 'staff', 'hired', 'sched', 
 function freshShop(id) {
   const prices = {}; for (const k of ['loft', 'beans', 'treat', ...DISHES]) prices[k] = baseOf(k, id);
   return { exp: 0, furn: [], tables: 4, expand: 0, staff: [], hired: {}, sched: {}, duty: [], prices, stock: { flour: 10, food: 6, ice: 8, catfood: 3, litter: 3, beans: 0, treat: 10, garden: 10 },
-           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: id === 2 ? PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })) : [], toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {}, light: null };
+           bowl: 6, litterDirt: 0, keep: {}, shopName: SHOP_DEFS[id].name, garden: PLOTS.map(() => ({ s: 0, g: 0, wet: 0 })), toys: [], elev: false, place: {}, decos: {}, decor: '', floors: {}, light: null };
 }
 const shopRec = id => id === G.at ? G : G.shops[id];
 function loadShop(id) {
@@ -2280,6 +2298,7 @@ function startDay(carry) {
   if (started) sfx('morning');
   SEA = seasonNow();
   const wx = wxOf(G.day, G.at);
+  if (!Array.isArray(G.garden) || G.garden.length !== PLOTS.length) G.garden = PLOTS.map((p, i) => G.garden?.[i] || { s: 0, g: 0, wet: 0 }); // every shop has a garden now
   S = { wx, rain: wx === 'rain',
     day: G.day, phase: 'prep', time: 420, view: 1, speed: S ? S.speed : 1, paused: false, uiPause: false,
     mgr: { floor: 1, x: MGR_COUNTER.x, y: MGR_COUNTER.y, path: [], speed: 270, face: 1, task: null, carry: null, mode: 'idle', actT: 0, si: 0 },
@@ -2459,7 +2478,7 @@ window.addEventListener('online', retryMissingArt);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retryMissingArt(); });
 window.addEventListener('pageshow', retryMissingArt);
 // rare guests and outfits are fetched the first time they are needed
-const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[2-6]bg\d(dm?)?|s3eu\d(dm?)?|bg\ddm?|toy_\w+|fx_\w+|helper_\d|dish_\w+)$/;
+const LAZY_ART = /^((c(9|[1-9]\d)|mo\d+m?|s[2-6]\w+)_\d|c\d+_3|acc_\w+|s[1-6]bg\d(dm?)?|s3eu\d(dm?)?|bg\ddm?|toy_\w+|fx_\w+|helper_\d|dish_\w+)$/;
 const artOk = n => { const im = ART[n]; return !!(im && im.complete && im.naturalWidth); };
 // Wait (at most ARTWAIT ms) until every core sprite, plus the given extra ones, has arrived; onTick(done, total) shows progress.
 const ARTWAIT = 10000;
@@ -2494,10 +2513,10 @@ function tag(t, x, y, size = 11) {
 }
 function bgLabels(f) {
   if (G.at === 3 && LAYOUT.ELEV[f]) tag(G.elev ? '電梯' : '電梯（還沒裝）', LAYOUT.ELEV[f].x, f === 1 ? 222 : f === 3 ? 292 : 280);
-  if (f === 1 && ONE()) { tag('烤箱', 390, 470); tag('員工休息室', 260, 220); tag(shopDef().door, 120, 96); tag('貓咪角落', 1280, 120, 14); }
+  if (f === 1 && ONE()) { tag('烤箱', 390, 470); tag('員工休息室', 260, 220); tag('🌱 ' + GARD().name, GARD().door.x, 300); tag(shopDef().door, 120, 96); tag('貓咪角落', 1280, 120, 14); }
   else if (f === 1) { tag('烤箱', 390, 470); tag('↑ 2F', 150, 462); if (G.at === 2) tag('庭院', OUT_X + 90, 300); }
-  else if (f === 2) { tag('↓ 1F', 66, 352); if (G.at !== 3) tag('員工休息室', 557, 290); if (G.at === 2) tag('↑ 3F 頂樓菜園', ROOF_DOOR2.x - 10, 300); if (G.at === 3) { tag('↑ 3F', ROOF_DOOR2.x - 10, 300); tag('2F 貓咪玩具館', 1000, 40, 15); } }
-  else if (f === 4) { tag('↓ 2F', 1395, 312); text('頂樓菜園', 560, 40, 22, '#6B4A35', 'center', DFONT, 700); }
+  else if (f === 2) { tag('↓ 1F', 66, 352); if (G.at !== 3) tag('員工休息室', 557, 290); if (G.at === 2) tag('↑ 3F 頂樓菜園', ROOF_DOOR2.x - 10, 300); if (G.at === 1) tag('↑ ' + GARD().name, GARD().door.x - 20, 300); if (G.at === 3) { tag('↑ 3F', ROOF_DOOR2.x - 10, 300); tag('2F 貓咪玩具館', 1000, 40, 15); } }
+  else if (f === 4) { tag('↓ ' + fname(GARD().from), 1395, 312); text(GARD().name, 560, 40, 22, '#6B4A35', 'center', DFONT, 700); }
   else if (G.at === 3) { // 3F, 4F and 5F of 貓咪室內樂園
     const U = linkUp(f), D = linkDown(f), d = D.pts[D.pts.length - 1];
     if (U) tag('↑ ' + fname(U.b), U.pts[0].x + (U.pts[0].x > W / 2 ? -20 : 30), 300);
@@ -2510,7 +2529,7 @@ function bgLabels(f) {
 // ====================== static backgrounds ======================
 const BG = {};
 function prerender() {
-  const two = G && G.at === 2, draw = G && ONE() ? { 1: s4bg1, 3: bg3 } : G && G.at === 3 ? { 1: s3bg1, 2: s2bg2, 3: bg3, 5: () => s3upper(-1), 6: () => s3upper(1) } : two ? { 1: s2bg1, 2: s2bg2, 3: bg3, 4: s2bg4 } : { 1: bg1, 2: bg2, 3: bg3 }, w0 = W;
+  const two = G && G.at === 2, draw = G && ONE() ? { 1: s4bg1, 3: bg3, 4: s2bg4 } : G && G.at === 3 ? { 1: s3bg1, 2: s2bg2, 3: bg3, 5: () => s3upper(-1), 6: () => s3upper(1), 4: s2bg4 } : two ? { 1: s2bg1, 2: s2bg2, 3: bg3, 4: s2bg4 } : { 1: bg1, 2: bg2, 3: bg3, 4: s2bg4 }, w0 = W;
   for (const f of Object.keys(draw).map(Number)) {
     W = fw(f);
     const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
@@ -3620,7 +3639,7 @@ function updMgr(dt) {
     if (mag > .15 && ((m.floor === 1 && m.x < 150 && jy < -.5) || (m.floor === 2 && m.x < 120 && (jy > .5 || jx < -.6)))) { climbStairs(); return; }
     if (mag > .15 && m.floor === 2 && Math.abs(m.x - ROOM_DOOR2.x) < 46 && m.y < 500 && jy < -.5) { enterRoom(); return; }
     if (mag > .15 && m.floor === 3 && m.x < 175 && jx < -.6) { leaveRoom(); return; }
-    if (mag > .15 && G.at === 2 && m.floor === 2 && Math.abs(m.x - ROOF_DOOR2.x) < 50 && m.y < 510 && jy < -.5) { walkToFloor(4); return; }
+    if (mag > .15 && m.floor === 2 && Math.abs(m.x - GARD().door.x) < 50 && m.y < 510 && jy < -.5) { walkToFloor(4); return; }
     if (mag > .15 && m.floor === 4 && m.x > ROOF_IN.x - 20 && jx > .6) { leaveRoom(); return; }
   }
   if (mag > .15) { // joystick / arrow keys drive the manager directly; a queued task resumes on release
@@ -3900,7 +3919,7 @@ function findJob(s) {
       const mate = kind => S.staff.some(o => o !== s && o.task?.kind === kind);
       if (G.bowl <= 2 && !mate('bowl')) { if (G.stock.catfood > 0) return bowlTask(); }
       if (G.litterDirt >= 2 && !mate('litter')) { if (G.stock.litter > 0) return litterTask(); }
-      if (G.at === 2 && S.phase === 'open') return gardenJob();
+      if (S.phase === 'open') return gardenJob();
       return null;
     }
     case 'phone': return window.ALLEY ? ALLEY.job(s) : null;
@@ -4454,7 +4473,7 @@ function feedStray(w) {
   }
   sfx('adopt'); toast(`流浪貓決定留下來了！牠叫「${d.name}」${room ? '，今天就開始上班' : '，先在貓咪宿舍休息，可以在喵喵家族排牠上班'}`); saveProgress();
 }
-// rooftop garden: plant, water (or let the rain do it), harvest 庭院蔬果
+// the garden (every shop): plant, water (or let the rain do it), harvest 庭院蔬果
 const plotLabel = (p, i) => { const C = CROPS[i % CROPS.length]; return p.s === 0 ? '種' + C.name : p.s === 2 ? '收成' + C.name : p.wet > 0 || S.rain ? '' : '幫' + C.name + '澆水'; };
 function plotTask(i) {
   const p = G.garden[i], C = CROPS[i % CROPS.length], P = PLOTS[i], lbl = plotLabel(p, i);
@@ -4462,7 +4481,7 @@ function plotTask(i) {
   return { label: lbl, kind: 'garden', plot: i, steps: [{ f: 4, x: P.x + 40, y: P.y + 40, dur: p.s === 1 ? 1 : 1.4, fn: w => {
     if (p.s === 0) { p.s = 1; p.g = 0; p.wet = 0; floatText(4, P.x, P.y - 60, `種下${C.name}`, '#6E9B4E'); }
     else if (p.s === 2) { p.s = 0; p.g = 0; G.stock.garden += C.n; G.stats.harvest++; S.today.harvN = (S.today.harvN || 0) + 1; S.today.harvAmt = (S.today.harvAmt || 0) + C.n; sfx('quest', 4); floatText(4, P.x, P.y - 70, `${C.name}收成！庭院蔬果 +${C.n}`, '#6E9B4E'); say(w, pick(['大豐收！', '好新鮮～', '拿去做庭院餐點']));
-      if (!isMgr(w) && S.view !== 4 && !S.harvTold) { S.harvTold = true; toast(`${w.name}在頂樓收成了${C.name}，放進庫存（庭院蔬果現有 ${G.stock.garden} 份），多的可以在手機「商店」賣掉`); } }
+      if (!isMgr(w) && S.view !== 4 && !S.harvTold) { S.harvTold = true; toast(`${w.name}在${GARD().name}收成了${C.name}，放進庫存（庭院蔬果現有 ${G.stock.garden} 份），多的可以在手機「商店」賣掉`); } }
     else if (!(p.wet > 0)) { p.wet = WET; sfx('pour', 4); floatText(4, P.x, P.y - 60, '澆好水了', '#6E9BB8'); }
   } }], onEnd: () => { S.gardenBusy = S.gardenBusy && S.gardenBusy.filter(x => x !== i); } };
 }
@@ -4474,7 +4493,7 @@ function gardenJob() {
   return null;
 }
 function growGarden(dt) {
-  if (G.at !== 2) return;
+  if (!G.garden || !G.garden.length) return;
   for (const p of G.garden) if (p.s === 1) {
     if (S.rain) p.wet = WET;
     const wet = p.wet > 0; if (wet) p.wet -= dt;
@@ -4485,8 +4504,13 @@ function growGarden(dt) {
 // says rain tomorrow: that rain starts in the night, so checking the 天氣預報 lets the player skip a watering).
 // When the manager worked elsewhere today, that shop's feeder looked after the garden: harvest what is ripe, replant, water.
 function gardenNight() {
-  if (!G.owned.includes(2)) return null;
-  const r = shopRec(2), rain = wxOf(S.day, 2) === 'rain' || wxOf(S.day + 1, 2) === 'rain', away = G.at !== 2; // tomorrow's rain starts tonight
+  let mine = null;
+  for (const id of G.owned) { const n = gardenNightAt(id); if (id === G.at) mine = n; }
+  return mine;
+}
+function gardenNightAt(id) {
+  const r = shopRec(id), rain = wxOf(S.day, id) === 'rain' || wxOf(S.day + 1, id) === 'rain', away = G.at !== id; // tomorrow's rain starts tonight
+  if (!Array.isArray(r.garden) || !r.garden.length) r.garden = PLOTS.map(() => ({ s: 0, g: 0, wet: 0 }));
   const feeder = away && r.staff.some(k => roleOf(k) === 'feeder');
   let ripe = 0, got = 0;
   for (const [i, p] of r.garden.entries()) {
@@ -5217,7 +5241,7 @@ function drawVegCrate() {
   for (let j = 0; j < Math.round(full * 8); j++) ell(x - 30 + (j % 4) * 20, y - 48 - Math.floor(j / 4) * 7, 8, 5.5, ['#D9534F', '#5E9B5A', '#E8873A'][j % 3], INK, .7);
   text(`蔬果 ${n} 份`, x, y - 25, 11, '#FFF6EA', 'center', FONT, 700);
   // little forecast board on the crate, so the gardener knows whether tonight's rain will do the watering
-  const tw = wxOf(G.day + 1, 2); rrect(x - 44, y - 96, 88, 24, 6, '#FFF6EA', INK, 1.1); text(`明天 ${wxIcon(tw)} ${wxName(tw)}`, x, y - 79, 12, '#6B5747', 'center', FONT, 700);
+  const tw = wxOf(G.day + 1, G.at); rrect(x - 44, y - 96, 88, 24, 6, '#FFF6EA', INK, 1.1); text(`明天 ${wxIcon(tw)} ${wxName(tw)}`, x, y - 79, 12, '#6B5747', 'center', FONT, 700);
 }
 function floorAlerts(f) {
   const a = [];
@@ -5283,6 +5307,7 @@ function hitTest(x, y) {
       if (hitBowl(vx, vy)) return { act: actBowl };
       if (hitLitter(vx, vy)) return { act: actLitter };
       if (x > 222 && x < 300 && y > 230 && y < 500) return { act: actEnterRoom };
+      if (x > 130 && x < 215 && y > 60 && y < 480) return { act: () => addTask('去' + GARD().name, [{ f: 4, x: ROOF_IN.x - 80, y: ROOF_IN.y, dur: 0 }]) };
     } else if (x < 300 && y > 160 && y < 500) return { act: actStairs };
   } else if (f === 3) {
     for (const s of S.staff) if (s.floor === 3 && s.resting && hitPerson(s, x, y, true)) return { act: () => actCheer(s) };
@@ -5295,10 +5320,10 @@ function hitTest(x, y) {
     if (hitLitter(vx, vy)) return { act: actLitter };
     if (x < 145 && y > 300) return { act: actStairs };
     if (x > 516 && x < 598 && y > 296 && y < 480) return { act: actEnterRoom };
-    if (G.at === 2 && x > 1300 && y > 40 && y < 480) return { act: () => addTask('上 3F', [{ f: 4, x: ROOF_IN.x - 80, y: ROOF_IN.y, dur: 0 }]) };
+    if (!LAYOUT.LINKS && Math.abs(x - GARD().door.x) < 60 && y > 40 && y < 480) return { act: () => addTask('去' + GARD().name, [{ f: 4, x: ROOF_IN.x - 80, y: ROOF_IN.y, dur: 0 }]) };
   } else if (f === 4) {
     for (let i = 0; i < PLOTS.length; i++) { const q = at(PLOTS[i]); if (Math.abs(q.x - PLOTS[i].x) < 56 && q.y > PLOTS[i].y - 90 && q.y < PLOTS[i].y + 4) return { act: () => actPlot(i) }; }
-    if (x > 1340 && y > 300 && y < 490) return { act: () => addTask('下 2F', [{ f: 2, x: ROOF_DOOR2.x - 60, y: ROOF_DOOR2.y + 30, dur: 0 }]) };
+    if (!LAYOUT.LINKS && x > 1340 && y > 300 && y < 490) return { act: () => addTask('下 2F', [{ f: 2, x: GARD().door.x - 60, y: GARD().door.y + 30, dur: 0 }]) };
   }
   if (y > FLOOR + 8) return { act: () => actWalk(x, y), weak: true };
   return null;
@@ -5408,7 +5433,7 @@ const JOY = { x: 0, y: 0 }, KEYV = { x: 0, y: 0 }, KEYS = {};
 })();
 function enterRoom() { walkToFloor(3); }
 // back to 2F from the staff room or the rooftop, stepping out a little from the door
-function leaveRoom() { if (LAYOUT.LINKS) { walkToFloor(stackNext(S.mgr.floor, -1)); return; } const m = S.mgr, sd = SIDE[m.floor] || SIDE[3]; m.climb = true; m.manual = false; routeTo(m, 2, sd.door.x + (m.floor === 4 ? -60 : 0), sd.door.y + 30); }
+function leaveRoom() { if (LAYOUT.LINKS) { walkToFloor(S.mgr.floor === 4 ? GARD().from : stackNext(S.mgr.floor, -1)); return; } const m = S.mgr, sd = SIDE[m.floor] || SIDE[3]; m.climb = true; m.manual = false; routeTo(m, 2, sd.door.x + (m.floor === 4 ? -60 : 0), sd.door.y + 30); }
 // the manager walks (and the view follows) to floor `to`, using the stairs, the staff-room door or the rooftop stairs
 function walkToFloor(to) {
   const m = S.mgr; m.climb = true; m.manual = false;
@@ -5446,6 +5471,8 @@ const stackNext = (f, d) => { const st = LAYOUT.STACK, i = st.indexOf(f); return
 const linkUp = f => LAYOUT.LINKS.find(L => L.a === f), linkDown = f => LAYOUT.LINKS.find(L => L.b === f);
 // where the manager stops after walking from floor `from` up or down to floor `to`: a step into the room from the stairs
 function stairLanding(from, to) {
+  if (to === 4) return { x: ROOF_IN.x - 80, y: ROOF_IN.y }; // into the garden
+  if (from === 4) { const p = GARD().door; return { x: p.x + (p.x > fw(to) / 2 ? -70 : 70), y: Math.max(p.y, 530) }; }
   if (to === 1) return { x: STAIRS[1].x + 70, y: STAIRS[1].y + 6 };
   if (to === 2 && from === 1) return { x: STAIRS[2].x + 120, y: STAIRS[2].y + 6 };
   const up = LAYOUT.STACK.indexOf(to) > LAYOUT.STACK.indexOf(from), L = up ? linkDown(to) : linkUp(to), p = up ? L.pts[L.pts.length - 1] : L.pts[0];
@@ -5454,7 +5481,7 @@ function stairLanding(from, to) {
 // the stick near a staircase: up at the foot of the stairs going up, down where the stairs from below come out
 function stickStairs(m, jx, jy) {
   if (S.view !== m.floor) { walkToFloor(S.view); return true; }
-  if (ONE()) { if (m.floor === 1 && Math.abs(m.x - 262) < 50 && m.y < 520 && jy < -.5) { walkToFloor(3); return true; } if (m.floor === 3 && m.x < 175 && jx < -.6) { walkToFloor(1); return true; } return false; }
+  if (ONE()) { if (m.floor === 1 && Math.abs(m.x - 262) < 50 && m.y < 520 && jy < -.5) { walkToFloor(3); return true; } if (m.floor === 1 && Math.abs(m.x - GARD().door.x) < 40 && m.y < 520 && jy < -.5) { walkToFloor(4); return true; } if (m.floor === 3 && m.x < 175 && jx < -.6) { walkToFloor(1); return true; } if (m.floor === 4 && m.x > ROOF_IN.x - 20 && jx > .6) { walkToFloor(1); return true; } return false; }
   if ((m.floor === 1 && m.x < 150 && jy < -.5) || (m.floor === 2 && m.x < 120 && (jy > .5 || jx < -.6))) { climbStairs(); return true; }
   const U = m.floor !== 1 && linkUp(m.floor), D = m.floor !== 2 && linkDown(m.floor);
   if (U && Math.abs(m.x - U.pts[0].x) < 50 && m.y < 516 && jy < -.5) { walkToFloor(U.b); return true; }
@@ -5479,14 +5506,14 @@ function nearbyActions() {
     if (S.stray && G.stray && G.stray.last !== G.day) add(S.stray.x - 40, S.stray.y + 10, '餵流浪貓肉泥', actStray);
     if (window.OUTING) OUTING.door(add); // 出門走走 by the front door
     if (window.ALLEY) ALLEY.near(add, list);
-    if (ONE()) { add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl); add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter); add(262, 506, '進入員工休息室', () => walkToFloor(3)); }
+    if (ONE()) { add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl); add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter); add(262, 506, '進入員工休息室', () => walkToFloor(3)); add(GARD().door.x, GARD().door.y, '去' + GARD().name, () => walkToFloor(4)); }
   } else if (f === 2) {
     add(BOWL.staff.x, BOWL.staff.y, '補貓糧', actBowl);
     add(LITTER.staff.x, LITTER.staff.y, '清貓砂', actLitter);
     if (!LAYOUT.LINKS) add(ROOM_DOOR2.x, ROOM_DOOR2.y, '進入員工休息室', enterRoom);
-    if (G.at === 2) add(ROOF_DOOR2.x, ROOF_DOOR2.y, '上 3F 頂樓菜園', () => walkToFloor(4));
+    if (!LAYOUT.LINKS) add(GARD().door.x, GARD().door.y, '去' + GARD().name, () => walkToFloor(4));
   } else if (f === 4) {
-    add(ROOF_IN.x, ROOF_IN.y, '下 2F', leaveRoom);
+    if (!LAYOUT.LINKS) add(ROOF_IN.x, ROOF_IN.y, '下 2F', leaveRoom);
     G.garden.forEach((p, i) => { const l = plotLabel(p, i); if (l) add(PLOTS[i].x + 40, PLOTS[i].y + 40, l, () => actPlot(i)); });
     if (G.stock.garden > VEG_KEEP) add(VEG_STALL.x, VEG_STALL.y, '賣多的蔬果', () => { storeTab = 'stock'; openPhone('shop'); });
   } else if (f === 3) {
@@ -5582,7 +5609,7 @@ function hudTick(dt) {
     `<span class="${st.catfood < 1 ? 'low' : ''}">貓糧 <b>${st.catfood}</b> 包</span>` +
     `<span class="${st.litter < 1 ? 'low' : ''}">貓砂 <b>${st.litter}</b> 次</span>` +
     `<span>咖啡豆 <b>${st.beans}</b> 包</span>` +
-    `<span>肉泥 <b>${st.treat}</b> 條</span>` + (G.at === 2 ? `<span class="${st.garden < 3 ? 'low' : ''}">庭院蔬果 <b>${st.garden}</b> 份</span>` : '') +
+    `<span>肉泥 <b>${st.treat}</b> 條</span>` + `<span>庭院蔬果 <b>${st.garden}</b> 份</span>` +
     `<span>展示櫃 ${dispTotal() ? DISHES.filter(d => S.display[d] > 0).map(d => `${MENU[d].short} <b>${S.display[d]}</b>`).join('・') : '<b>空的</b>'}</span>` +
     `<span>貓碗 <b>${G.bowl}</b>/6</span><span>桌子 <b>${S.tables.length}</b> 張</span>`;
   $('invBadge').hidden = !(st.flour < 4 || st.catfood < 1 || st.litter < 1 || (S.stockRep && Object.keys(S.stockRep).length));
@@ -5808,10 +5835,10 @@ function renderPhone() {
       if (costMul() > 1) h += `<p class="muted">${G.shopName}在熱鬧的地段，這裡買東西都是暖陽貓閣的 ${costMul()} 倍價錢。</p>`;
       if (storeTab === 'stock') {
         h += `<p class="muted">下單後馬上送到。錢不夠時可以先賒帳，會記在負債裡。</p>`;
-        const vegTop = G.owned.includes(2) && S.view === 4; // opened from the produce crate on the roof: selling comes first
+        const vegTop = S.view === 4; // opened from the produce crate on the roof: selling comes first
         if (vegTop) h += vegSellItem();
         for (const it of SHOP) if (!it.shop || it.shop === G.at) h += `<div class="item"><div class="top"><span class="nm">${it.name}</span><b>${yen(cost(it.price))}</b></div><div class="sub">${it.desc}・現有 ${G.stock[it.id]} ${it.unit}</div><div class="row" style="margin:0">${btn(it.id, cost(it.price))}</div></div>`;
-        if (G.owned.includes(2) && !vegTop) h += vegSellItem();
+        if (!vegTop) h += vegSellItem();
       } else if (storeTab === 'furn') {
         // first pick a category, then the pieces in it (Chuck 2026-11-15: easier to find once there are many)
         const TH = { plant: 'plant', lamp: 'lamp', record: 'record', cushion: 'cushion', cattree: 'cattree', chalk: 'chalkboard', deodor: 'deodor', warmer: 'warmer', bed: 'petbed', sign: 'lightbox', books: 'bookshelf', bar: 'winbar', beanbag: 'beanbag', wallwalk: 'wallwalk', showcase: 'showcase', hammock: 'eggchair', mural: 'mural' };
@@ -6263,12 +6290,12 @@ function buyElev() {
 }
 // 賣菜: surplus 庭院蔬果 from 貓咪庭院's roof goes to the market, from any shop (it is that shop's stock)
 function vegSellItem() {
-  const have = shopRec(2).stock.garden, extra = Math.max(0, have - VEG_KEEP), shut = S.phase === 'settle';
+  const have = G.stock.garden, extra = Math.max(0, have - VEG_KEEP), shut = S.phase === 'settle';
   return `<div class="item"><div class="top"><span class="nm">🥕 賣掉多的庭院蔬果</span><b>每份 ${yen(VEG_PRICE)}</b></div><div class="sub">頂樓菜園種太多了？拿去市場賣。做成庭院餐點賺比較多，所以「多的全賣」會留 ${VEG_KEEP} 份給廚房・貓咪庭院現有 ${have} 份</div>
     <div class="row" style="margin:0">${shut ? '<button disabled>打烊了，明天再賣</button>' : `<button ${have >= 5 ? '' : 'disabled'} data-sellveg="5">賣 5 份（${yen(5 * VEG_PRICE)}）</button><button class="primary" ${extra ? '' : 'disabled'} data-sellveg="${extra}">多的全賣${extra ? `（${extra} 份，${yen(extra * VEG_PRICE)}）` : ''}</button>`}</div></div>`;
 }
 function sellVeg(n) {
-  const st = shopRec(2).stock; n = Math.min(Math.floor(n), st.garden);
+  const st = G.stock; n = Math.min(Math.floor(n), st.garden);
   if (!(n > 0) || S.phase === 'settle') return;
   const got = n * VEG_PRICE;
   st.garden -= n; G.cash += got; gainEarned(got); S.today.veg = (S.today.veg || 0) + got; S.today.vegN = (S.today.vegN || 0) + n;
@@ -6397,8 +6424,8 @@ function decodeSave(code) {
       floors: Object.fromEntries(Object.entries(s.floors && typeof s.floors === 'object' ? s.floors : {}).filter(([f, c]) => +f >= 1 && +f <= 9 && FLOOR_COLS[c])),
       place: readPlace(s.place), decor: id === 3 && s.decor === 'eu' ? 'eu' : '', // 貓咪室內樂園 裝潢：'' 中國宮廷風、'eu' 歐洲風
       decos: Object.fromEntries(Object.entries(s.decos && typeof s.decos === 'object' ? s.decos : {}).filter(([k, n]) => DECOR[k] && n > 0).map(([k, n]) => [k, Math.min(decoMax(k), Math.floor(n))])),
-      garden: id === 2 ? PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
-        return { s: st, g: st === 2 ? 1 : st ? clamp(num(g.g, 0), 0, 1) : 0, wet: 0 }; }) : [],
+      garden: PLOTS.map((p, i) => { const g = Array.isArray(s.garden) ? s.garden[i] : null; const st = [0, 1, 2].includes(g?.s) ? g.s : 0;
+        return { s: st, g: st === 2 ? 1 : st ? clamp(num(g.g, 0), 0, 1) : 0, wet: 0 }; }), // every shop has one now (older saves: empty planters)
     };
   };
   const out = {
@@ -7170,7 +7197,7 @@ function closeDay() {
     ${traffic}
     ${comments}
     ${dailyLine}
-    ${night ? `<p class="muted">🌱 頂樓菜園${T.harvN ? `今天收成 ${T.harvN} 次（+${T.harvAmt} 份）` : ''}${night.got ? `${T.harvN ? '，' : ''}員工幫忙收成 +${night.got} 份` : ''}${T.harvN || night.got ? '・' : ''}種下的菜晚上會繼續長${night.ripe ? `，明天有 ${night.ripe} 格可以收成` : ''}・庭院蔬果現有 ${shopRec(2).stock.garden} 份</p>` : ''}
+    ${night ? `<p class="muted">🌱 ${GARD().name}${T.harvN ? `今天收成 ${T.harvN} 次（+${T.harvAmt} 份）` : ''}${night.got ? `${T.harvN ? '，' : ''}員工幫忙收成 +${night.got} 份` : ''}${T.harvN || night.got ? '・' : ''}種下的菜晚上會繼續長${night.ripe ? `，明天有 ${night.ripe} 格可以收成` : ''}・庭院蔬果現有 ${G.stock.garden} 份</p>` : ''}
     ${review}
     ${fcastHtml(G.day)}
     <p style="margin-top:14px">店鋪 Lv.${lvNow}${lvNow < MAX_LV ? `・經驗 ${G.exp}/${nx}` : '・已滿級'}${gained.length ? `　🎉 今天升了 ${gained.length} 級！` : ''}</p>

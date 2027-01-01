@@ -30,8 +30,14 @@ CFG = {
   # 海邊小屋 / 山上茶屋 (2026-12-26): one-floor shops repainted from s4bg1
   's5bg1': ('pale whitewashed driftwood planks', 'This shop has only one floor: there is NO staircase, no stairwell and no railing anywhere; the right side of the floor is just plain floor in front of the wood-panelled wall. '),
   's6bg1': ('warm honey wood planks', 'This shop has only one floor: there is NO staircase, no stairwell and no railing anywhere; the right side of the floor is just plain floor in front of the wood-panelled wall. '),
+  # 每家店的菜園 (2027-01-01): gardens repainted from s2bg4
+  's1bg4': ('warm wooden deck boards of a rooftop', 'This is an open-air garden under the sky; keep the tap and watering can, the wooden pergola and the small door. '),
+  's3bg4': ('grey stone paving of a palace rooftop terrace', 'This is an open-air garden under the sky; keep the tap and watering can, the wooden pergola and the small door. '),
+  's4bg4': ('grey cement ground of a back-alley yard with a few loose red bricks', 'This is an open-air garden under the sky; keep the tap and watering can, the wooden pergola and the small door. '),
+  's5bg4': ('pale sun-bleached wooden boardwalk planks', 'This is an open-air garden under the sky; keep the tap and watering can, the wooden pergola and the small door. '),
+  's6bg4': ('flat packed earth with stone slabs', 'This is an open-air garden under the sky; keep the tap and watering can, the wooden pergola and the small door. '),
 }
-ONE_FLOOR = {'s4bg1', 's5bg1', 's6bg1'}
+ONE_FLOOR = {'s4bg1', 's5bg1', 's6bg1', 's1bg4', 's3bg4', 's4bg4', 's5bg4', 's6bg4'}
 def run(n):
     out = os.path.join(A, n + 'd.webp'); raw = os.path.join(WD, n + '_raw.png')
     bg = Image.open(os.path.join(A, n + '.webp')).convert('RGB'); w, h = bg.size; k = h / H  # px per world unit
