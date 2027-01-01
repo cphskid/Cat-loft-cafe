@@ -4067,9 +4067,22 @@ function freshLook(pool) {
 function updQueue() { S.queue.forEach((c, i) => { if (c.slot !== i) { c.slot = i; routeTo(c, 1, QUEUE[i].x, QUEUE[i].y); } }); }
 // green up to 25% over the base price, yellow (some guests hesitate) up to 60% over, red beyond that
 function zone(price, base) { const r = price / base; return r <= 1.2501 ? 'green' : r <= 1.6001 ? 'yellow' : 'red'; }
+// can the shop still serve d today: some on the showcase, in the oven, or the ingredients to make it (Chuck 2027-01-01, report #185:
+// guests kept ordering dishes the kitchen had no flour or food for and waited all day)
+// Guests who already ordered and are still waiting count against it, so the last bag of flour isn't promised to ten people.
+const waitingFor = d => S.customers.filter(c => !c.gone && c.order && c.order.dish === d && (c.state === 'toTable' || c.state === 'waitFood')).length;
+function canServe(d) {
+  const owed = x => Math.max(0, waitingFor(x) - S.display[x] - (S.baking[x] ? MENU[x].batch : 0));
+  if (S.display[d] + (S.baking[d] ? MENU[d].batch : 0) > waitingFor(d)) return true;
+  const r = RES(d); let batches = 0;
+  for (const x in MENU) if (MENU[x].batch && RES(x) === r && S.display[x] != null) batches += Math.ceil(owed(x) / MENU[x].batch);
+  return G.stock[r] > batches;
+}
 function pickDish(c, sweetOnly) {
-  const all = unlockedDishes().filter(dishOld), ok = all.filter(madeOk), un = ok.length ? ok : all, meals = un.filter(d => MENU[d].meal), sweets = un.filter(d => !MENU[d].meal);
-  let want = !sweetOnly && meals.length && Math.random() < .4 ? pick(meals) : pick(sweets);
+  const all = unlockedDishes().filter(dishOld).filter(canServe), ok = all.filter(madeOk), un = ok.length ? ok : all;
+  if (!un.length || (sweetOnly && !un.some(d => !MENU[d].meal))) return { dish: null, out: true };
+  const meals = un.filter(d => MENU[d].meal), sweets = un.filter(d => !MENU[d].meal);
+  let want = !sweetOnly && meals.length && (!sweets.length || Math.random() < .4) ? pick(meals) : pick(sweets);
   const signed = un.filter(d => starsOn(d).length && (!sweetOnly || !MENU[d].meal));
   if (signed.length && !c.rare && Math.random() < .2) { want = pick(signed); c.starPick = want; } // 「我要明星吃過的那道！」
   const z = zone(G.prices[want], baseOf(want));
@@ -4079,8 +4092,8 @@ function pickDish(c, sweetOnly) {
 }
 function decideOrder(c) {
   const o = { dish: null, loft: false, say: null };
-  if (c.special) o.dish = zone(G.prices.cookie, baseOf('cookie')) === 'red' ? null : 'cookie';
-  else if (c.rare === STAR_R || Math.random() < (hasF('showcase') ? .95 : .88)) { let p = pickDish(c); if (c.rare === STAR_R && !p.dish && !p.red) p = pickDish(c); o.dish = p.dish; if (p.red) { c.stars -= 1; c.notes.push('價格太貴'); o.say = '這價錢太貴了吧'; } else if (!p.dish) o.say = '嗯…甜點先不用'; }
+  if (c.special) o.dish = zone(G.prices.cookie, baseOf('cookie')) === 'red' || !canServe('cookie') ? null : 'cookie';
+  else if (c.rare === STAR_R || Math.random() < (hasF('showcase') ? .95 : .88)) { let p = pickDish(c); if (c.rare === STAR_R && !p.dish && !p.red) p = pickDish(c); o.dish = p.dish; if (p.red) { c.stars -= 1; c.notes.push('價格太貴'); o.say = '這價錢太貴了吧'; } else if (p.out) o.say = '想吃的好像都賣完了…'; else if (!p.dish) o.say = '嗯…甜點先不用'; }
   if (c.special || Math.random() < .62) {
     const z = zone(G.prices.loft, baseOf('loft'));
     if (z === 'red') { c.stars -= 1; c.notes.push('入場費太貴'); o.say = o.say || '樓上好貴喔'; }
